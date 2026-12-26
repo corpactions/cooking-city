@@ -1,0 +1,87 @@
+/* Every word the game can show or say. tools/list_text.py turns this into TEXT.md. */
+(function (root) {
+  'use strict';
+  root.TEXT = {
+    game: 'Cooking City',
+    // Home Screen guide
+    guideTitle: 'Put it on your Home Screen',
+    guideShare: '1. Tap Share',
+    guideAdd: '2. Add to Home Screen',
+    guideDone: '3. Tap Add',
+    guideHere: 'Play here anyway',
+    // title and first launch
+    play: 'Play',
+    grownUp: 'Grown-ups (hold)',
+    nameShop: 'Name your shop',
+    nameDefault: 'My Shop',
+    pickColor: 'Pick a color',
+    openDoors: 'Let\u2019s go',
+    // teaching
+    newBadge: 'New!',
+    gotIt: 'Got it',
+    cardPancake: 'Tap the batter. Tap again when it turns golden.',
+    cardCream: 'Tap the cream to top a pancake.',
+    cardLemon: 'Lemonade pours itself. Tap it, then your customer.',
+    cardBin: 'Wrong plate? Tap it, then tap the bin.',
+    cardSheet: 'Money in, take away food. The rest is yours.',
+    cardStars: 'Happy customers give stars. Quick ones tip coins.',
+    bookStars: 'Stars and tips',
+    bookSheet: 'Closing time',
+    gift: 'From a neighbor',
+    tryIt: 'Try it',
+    practice: 'Practice time',
+    great: 'You did it!',
+    // morning and shop
+    dayWord: 'Day',
+    hint1: 'A sunny day. Neighbors are hungry!',
+    supplies: 'Your food is all ready.',
+    open: 'Open shop',
+    full: 'Plates are full!',
+    leaveLines: ['Maybe next time!', 'I\u2019ll come back!', 'My tummy can wait.', 'Off to feed my fish!'],
+    combo: 'Quick!',
+    paused: 'Paused',
+    resume: 'Keep cooking',
+    restartDay: 'Start day again',
+    // closing
+    closed: 'Closed for today',
+    moneyIn: 'Money in',
+    onFood: 'Spent on food',
+    keep: 'Yours to keep',
+    jar: 'Your coins',
+    stars: 'Stars',
+    levelWord: 'Level',
+    served: 'Happy customers',
+    again: 'Play again',
+    done: 'All done',
+    banker: {
+      perfect: 'Everyone fed. Nothing wasted. I must dance. Seriously.',
+      burntOne: 'One burnt pancake. That\u2019s 2 coins of smoke!',
+      burntMany: '{n} burnt pancakes. That\u2019s {c} coins of smoke!',
+      leftover: 'Leftover food! {c} coins, just sitting there, being quiet.',
+      binned: 'The bin ate {c} coins. The bin did not even say thank you.',
+      missedOne: 'One customer went home hungry. I saved them a very small wave.',
+      missedMany: '{n} customers went home hungry. I counted them twice.',
+      wrong: 'A mystery plate! I wrote it down in my best pen.',
+      lemons: '{n} lemonades! My clipboard is sticky with joy.',
+      plain: 'Money in, take away food. Ahh. My favorite part.'
+    },
+    // help book
+    help: 'How to cook',
+    close: 'Close',
+    bookPancake: 'Pancake',
+    bookCream: 'Whipped cream',
+    bookLemon: 'Lemonade',
+    bookBin: 'The bin',
+    bookGold: 'Golden means now!',
+    // grown-up corner
+    adultTitle: 'Grown-up corner',
+    saveCode: 'Save code',
+    copy: 'Copy',
+    copied: 'Copied',
+    restore: 'Restore this code',
+    badCode: 'That code did not work.',
+    reset: 'Erase everything',
+    resetSure: 'Tap again to erase',
+    turn: 'Turn your iPad upright'
+  };
+})(this);

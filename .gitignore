@@ -1,0 +1,17 @@
+# Private: never publish
+SPEC.md
+IDEAS.md
+cooking-game-prompt.md
+reference/
+
+# Working files that do not need to be public
+art/out/
+art/shots/
+art/sample/
+art/svg/
+art/make_svg.py
+art/shoot.py
+tests/
+__pycache__/
+.claude/
+TEXT.md
