@@ -80,94 +80,175 @@ THEMES = {
 }
 
 
+# the customers' side of each theme: pale and cool against the warm kitchen
+def _air(wall, panel, trim, door, sky, hill, tree='#8fcf8a', cloud='#ffffff'):
+    return dict(wall=wall, panel=panel, trim=trim, door=door, sky=sky, hill=hill, tree=tree, cloud=cloud)
+
+
+SKY = ('#9fd6fb', '#b8e2fc', '#d2eefd', '#e8f7fe')
+HILL = ('#b9e2b0', '#a6d9a4')
+AIR = {
+    '': _air('#b4deee', ('#f2f8fa', '#e6f1f5'), '#4a97b8', '#3f87ad', SKY, HILL),
+    'rainbow': _air('#d9ccf6', ('#faf6ff', '#efe8fc'), '#8a6fd0', '#7b5cc0', SKY, HILL),
+    'beach': _air('#a5e4dc', ('#fffaf0', '#f6efdf'), '#2aa39a', '#1f9089', SKY, ('#f6e3b0', '#8fd6e8'), '#5fc08a'),
+    'candy': _air('#ffd3ea', ('#fff6fb', '#ffeaf5'), '#ff6fae', '#f2579b', ('#f59bd2', '#f9b1dc', '#fbc6e6', '#fedcf0'), ('#a5e6cc', '#f79ac8'), '#ffa8d0'),
+    'space': _air('#2b3270', ('#3d4690', '#444d9a'), '#9a7cf0', '#4f5ab8', ('#141a44', '#1b2355', '#242e66', '#2d3877'), ('#4a4f9a', '#5a5fae'), '#36c9a8', '#8f9ae8'),
+    'jungle': _air('#bfe6ac', ('#f4f9ea', '#e9f2db'), '#4f8f3a', '#3f7a30', SKY, ('#7fc46a', '#5fae52'), '#4a9a3f'),
+}
+
+
+def scenery(theme, th, air, Y, x0, x1, z0, z1, glow):
+    """What makes each theme's window its own. Detail stays at the sides and along the top, not behind faces."""
+    rnd = random.Random(len(theme) + 5)
+    back, front = Y + 1.6, Y + 1.0
+
+    def house(x, z, w, h, wall_c, roof_c):
+        box((x, back, z + h / 2), (w, 0.2, h), glow(wall_c, 0.72), 0.04)
+        mesh_obj('roof', [(x - w * 0.65, back - 0.12, z + h), (x + w * 0.65, back - 0.12, z + h), (x, back - 0.12, z + h + w * 0.45)],
+                 [(0, 1, 2)], glow(roof_c, 0.6), False)
+        for dx in (-0.2, 0.2):
+            box((x + dx * w, back - 0.14, z + h * 0.55), (w * 0.2, 0.05, w * 0.24), glow('#fff6c8', 0.95), 0.02)
+
+    def star(x, z, r, c, y=None):
+        ball((x, y or Y + 2.2, z), (r, 0.02, r), glow(c, 1.3))
+
+    if theme == '':
+        house(-1.75, 1.6, 0.85, 1.05, '#ffd9c2', '#d9695a')
+        house(2.2, 1.6, 0.95, 1.25, '#ffeab0', '#5f86b8')
+        for bx, bz in ((-0.7, 3.9), (-0.35, 4.02), (0.9, 4.15)):          # birds
+            tube([(bx - 0.14, Y + 2.0, bz + 0.06), (bx, Y + 2.0, bz), (bx + 0.14, Y + 2.0, bz + 0.06)], 0.02, glow('#4a6b88', 0.5))
+    elif theme == 'rainbow':
+        for i, c in enumerate(('#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa')):
+            r = 2.45 - i * 0.14
+            tube([(0.2 + r * math.cos(a / 20 * math.pi), Y + 2.1, 2.05 + r * 0.9 * math.sin(a / 20 * math.pi)) for a in range(21)],
+                 0.075, glow(c, 0.85))
+    elif theme == 'beach':
+        box((0.2, Y + 1.85, 1.95), (9, 0.1, 0.9), glow('#4fc3df', 0.75), 0)      # sea
+        for i in range(9):
+            tube([(-2.4 + i * 0.62, Y + 1.7, 2.1 + 0.12 * (i % 2)), (-2.15 + i * 0.62, Y + 1.7, 2.1 + 0.12 * (i % 2))], 0.022, glow('#ffffff', 0.9))
+        box((0.2, Y + 1.6, 1.5), (9, 0.15, 0.55), glow('#f7e2ad', 0.8), 0)       # sand
+        star(-1.85, 4.0, 0.34, '#ffd94a')
+        for i in range(8):                                                     # umbrella
+            a0, a1 = math.pi * i / 8, math.pi * (i + 1) / 8
+            mesh_obj('um', [(2.2, front, 3.0), (2.2 + 0.7 * math.cos(a0), front, 2.55 + 0.3 * math.sin(a0)), (2.2 + 0.7 * math.cos(a1), front, 2.55 + 0.3 * math.sin(a1))],
+                     [(0, 1, 2)], glow(('#ff6b6b', '#ffffff')[i % 2], 0.75), False)
+        tube([(2.2, front, 3.0), (2.2, front, 1.6)], 0.035, glow('#8a6a4a', 0.6))
+        mesh_obj('sail', [(-1.5, back, 2.35), (-1.5, back, 3.25), (-0.95, back, 2.35)], [(0, 1, 2)], glow('#ffffff', 0.9), False)
+        box((-1.35, back, 2.24), (0.75, 0.1, 0.16), glow('#e4574f', 0.7), 0.06)
+    elif theme == 'candy':
+        for x, z, r, c in ((-1.95, 3.0, 0.45, '#ff6fae'), (2.3, 3.1, 0.52, '#7bd8c4'), (1.55, 2.45, 0.3, '#ffc23a'), (-1.15, 2.35, 0.26, '#a98cf5')):
+            tube([(x, front, z), (x, front, 1.5)], 0.045, glow('#ffffff', 0.85))
+            ball((x, front, z), (r, 0.08, r), glow(c, 0.8))
+            tube([(x + (r * 0.85) * (t / 40) * math.cos(t / 40 * 14), front - 0.12, z + (r * 0.85) * (t / 40) * math.sin(t / 40 * 14)) for t in range(41)],
+                 0.028, glow('#ffffff', 0.9))
+        for i in range(60):                                                    # sprinkles in the sky
+            x, z = rnd.uniform(-2.4, 2.8), rnd.uniform(3.2, 4.45)
+            tube([(x, Y + 2.0, z), (x + rnd.uniform(-0.08, 0.08), Y + 2.0, z + 0.07)], 0.018,
+                 glow(rnd.choice(('#ff6fae', '#ffc23a', '#7bd8c4', '#a98cf5')), 0.9))
+    elif theme == 'space':
+        for i in range(90):
+            star(rnd.uniform(-2.5, 2.9), rnd.uniform(1.8, 4.5), rnd.uniform(0.012, 0.035), rnd.choice(('#ffffff', '#fff3a6', '#a6e8ff')))
+        ball((-1.65, back, 3.55), (0.52, 0.1, 0.52), glow('#ff9a5c', 0.85))
+        tube([(-1.65 + 0.85 * math.cos(a / 30 * 6.283), back - 0.2, 3.55 + 0.2 * math.sin(a / 30 * 6.283) + 0.12 * math.cos(a / 30 * 6.283)) for a in range(31)],
+             0.035, glow('#ffe3a6', 0.9))
+        ball((2.3, back, 3.9), (0.34, 0.1, 0.34), glow('#dfe6ff', 0.8))
+        rx, rz = 1.75, 2.5                                                     # rocket
+        ball((rx, front, rz), (0.2, 0.15, 0.48), glow('#f4f6ff', 0.8))
+        ball((rx, front - 0.16, rz + 0.12), (0.09, 0.03, 0.09), glow('#36c9e8', 1.0))
+        for dx in (-0.22, 0.22):
+            mesh_obj('fin', [(rx + dx * 0.6, front, rz - 0.15), (rx + dx * 1.5, front, rz - 0.55), (rx + dx * 0.6, front, rz - 0.42)], [(0, 1, 2)], glow('#e4574f', 0.75), False)
+        ball((rx, front, rz - 0.6), (0.09, 0.05, 0.2), glow('#ffb52e', 1.3))
+    elif theme == 'jungle':
+        for x, z, lean in ((-1.95, 3.35, 0.12), (2.35, 3.55, -0.18)):
+            tube([(x + lean * 2, front, 1.5), (x + lean, front, 2.4), (x, front, z)], 0.1, glow('#a9774a', 0.6))
+            for k in range(7):
+                a = -0.5 + k * 0.67
+                ball((x + math.cos(a) * 0.42, front - 0.05 * k, z + math.sin(a) * 0.3), (0.46, 0.04, 0.13), glow(('#3f9e4a', '#58b85a')[k % 2], 0.65),
+                     rot=(0, -math.degrees(a) * 0.7, 0))
+        for vx in (-2.35, -0.9, 1.1, 2.7):                                      # vines
+            pts = [(vx + 0.08 * math.sin(k), Y - 0.45, z1 - k * 0.16) for k in range(rnd.randint(4, 7))]
+            tube(pts, 0.022, mat('#3f7a30', 0.7))
+            for px, py, pz in pts[1:]:
+                ball((px + 0.08, py - 0.03, pz), (0.09, 0.02, 0.055), mat('#5fae46', 0.6), rot=(0, rnd.uniform(-40, 40), 0))
+    # bunting under the awning, and a box of flowers along the sill
+    flags = th['lights'] if theme != '' else ('#ff6b6b', '#ffd23a', '#4dabf7', '#69db7c')
+    n = 18
+    for i in range(n):
+        x = x0 + 0.12 + i * (x1 - x0 - 0.24) / (n - 1)
+        z = z1 - 0.1 - 0.2 * math.sin(math.pi * (i % 6) / 5)
+        mesh_obj('flag', [(x - 0.1, Y - 0.5, z), (x + 0.1, Y - 0.5, z), (x, Y - 0.5, z - 0.22)], [(0, 1, 2)], mat(flags[i % len(flags)], 0.6, emit=0.35), False)
+    box(((x0 + x1) / 2, Y - 0.36, z0 - 0.2), (x1 - x0 - 0.5, 0.24, 0.22), mat(air['door'], 0.5), 0.05)
+    for i in range(34):
+        x = x0 + 0.42 + i * (x1 - x0 - 0.84) / 33
+        ball((x, Y - 0.45, z0 - 0.05 + rnd.uniform(-0.02, 0.05)), (0.09, 0.05, 0.06), mat('#4f9e45', 0.6))
+        if i % 2 == 0:
+            ball((x, Y - 0.52, z0 + 0.04 + rnd.uniform(-0.02, 0.06)), 0.065, mat(flags[i // 2 % len(flags)], 0.5, emit=0.3))
+
+
 def wall(theme=''):
+    """The customers' side: pale, cool and calm, so faces and order bubbles stand out from the warm kitchen.
+    Picture space is 768 x 520 px = 7.68 x 5.2 units; z = 5.2 is the top."""
     th = THEMES[theme]
+    air = AIR[theme]
     reset(); _mats.clear()
     render_setup(samples=128, transparent=False)
     w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']
-    bg.inputs['Color'].default_value = srgb('#ffdcb8')
-    bg.inputs['Strength'].default_value = 0.45
-    light('SUN', (-3, -6, 7), 1.7, '#fff0d8', 30)
-    light('AREA', (-1.5, 1.6, 3.6), 60, '#ffe9c2', 3.0, (-1.5, 0, 1.0))
+    bg.inputs['Color'].default_value = srgb('#e8f4ff')
+    bg.inputs['Strength'].default_value = 0.38
+    light('SUN', (-3, -6, 7), 1.5, '#fffaf0', 30)
 
     Y = 3.0
-    hole = (-4.0, 0.75, 1.25, 4.35)  # window x0, x1, z0, z1
-    x0, x1, z0, z1 = hole
-    plaster = mat(th['plaster'][0], 0.9, mottle=th['plaster'][1], mottle_scale=0.8, bump=0.3, bump_scale=9)
-    for ax0, ax1, az0, az1 in ((-6, x0, -1, 7), (x1, 6, -1, 7), (x0, x1, -1, z0), (x0, x1, z1, 7)):
+    x0, x1, z0, z1 = hole = (-2.55, 2.95, 1.55, 4.55)         # one wide shop window
+    plaster = mat(air['wall'], 1.0, emit=0.42)              # self-lit, so it is one even colour
+    for ax0, ax1, az0, az1 in ((-6, x0, z0, z1), (x1, 6, z0, z1), (-6, 6, -1, z0), (-6, 6, z1, 7)):     # whole strips, so no patches
         box(((ax0 + ax1) / 2, Y + 0.2, (az0 + az1) / 2), (ax1 - ax0, 0.4, az1 - az0), plaster, 0)
-    # wooden wainscot
-    for i in range(34):
-        box((-6 + i * 0.36, Y - 0.04, 0.35), (0.34, 0.1, 1.7), mat(th['wood'][i % 2], 0.55), 0.03)
-    box((0, Y - 0.08, 1.20), (12, 0.2, 0.14), mat(th['rail'], 0.45), 0.05)
+    for i in range(34):                                        # pale panelling
+        box((-6 + i * 0.36, Y - 0.04, 0.45), (0.345, 0.08, 1.7), mat(air['panel'][i % 2], 0.7), 0.02)
+    box((0, Y - 0.08, 1.34), (12, 0.18, 0.12), mat(air['trim'], 0.45), 0.04)
 
-    # street outside
     def glow(c, e=0.9):
         return mat(c, 1.0, emit=e)
-    for i, (c, zz) in enumerate((('#8fd0f5', 4.6), ('#a9dcf8', 3.6), ('#c6e9fb', 2.8), ('#e0f3fc', 2.0))):
-        box((-1.6, Y + 2.6, zz), (9, 0.1, 1.05), glow(c, 0.85), 0)
-    for cx, cz, r in ((-3.3, 4.0, 0.34), (-2.9, 4.12, 0.46), (-2.45, 4.0, 0.32), (-0.3, 3.7, 0.26), (0.05, 3.8, 0.36)):
-        ball((cx, Y + 2.3, cz), (r, 0.05, r * 0.7), glow('#ffffff', 1.0))
-    for hx, wd, ht, c, roof in ((-3.6, 1.3, 2.1, '#f7b7a3', '#b65545'), (-2.1, 1.2, 2.55, '#ffe0a0', '#8a5ca8'),
-                                (-0.7, 1.35, 1.9, '#b8dcc0', '#3f7f8c'), (0.7, 1.1, 2.4, '#c9c2f0', '#b65545')):
-        box((hx, Y + 1.9, ht / 2), (wd, 0.3, ht), glow(c, 0.62), 0.04)
-        mesh_obj('roof', [(hx - wd * 0.6, Y + 1.72, ht), (hx + wd * 0.6, Y + 1.72, ht), (hx, Y + 1.72, ht + 0.55)],
-                 [(0, 1, 2)], glow(roof, 0.55), False)
-        for dx in (-0.26, 0.26):
-            for dz in (0.4, 0.95):
-                box((hx + dx * wd, Y + 1.72, ht - dz), (0.24, 0.05, 0.32), glow('#fff6cf', 0.9), 0.03)
-    for tx in (-2.9, -0.1):
-        for dx, dz, r in ((0, 1.75, 0.42), (-0.28, 1.55, 0.3), (0.28, 1.52, 0.3)):
-            ball((tx + dx, Y + 1.3, dz), r, glow('#77bf5e', 0.55))
+    # the street: sky, two soft hills, round trees. No small detail behind faces.
+    for c, zz in zip(air['sky'], (4.45, 3.6, 2.75, 1.9)):
+        box((0.2, Y + 2.6, zz), (9, 0.1, 0.9), glow(c, 0.62), 0)
+    for cx, cz, r in ((-1.9, 4.05, 0.3), (-1.55, 4.15, 0.4), (-1.15, 4.05, 0.28), (1.5, 3.85, 0.26), (1.85, 3.95, 0.34)):
+        ball((cx, Y + 2.3, cz), (r, 0.05, r * 0.65), glow(air['cloud'], 0.95))
+    for hx, hz, rx, rz, c in ((-1.6, 1.2, 2.6, 1.25, air['hill'][0]), (1.9, 1.1, 2.9, 1.5, air['hill'][1])):
+        ball((hx, Y + 1.9, hz), (rx, 0.1, rz), glow(c, 0.75))
+    for tx, tz, r in ((-2.1, 2.25, 0.36), (0.25, 2.45, 0.3), (2.45, 2.3, 0.42)):
+        box((tx, Y + 1.5, tz - r - 0.15), (0.09, 0.05, 0.5), glow('#a9805c', 0.6), 0.02)
+        ball((tx, Y + 1.45, tz), (r, 0.1, r), glow(air['tree'], 0.7))
 
-    frame_m = mat('#fdf1da', 0.45)
+    scenery(theme, th, air, Y, x0, x1, z0, z1, glow)
+
+    frame_m = mat('#ffffff', 0.45)
     cx, cz, ww, hh = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0
-    for loc, size in (((cx, Y - 0.05, z1), (ww + 0.3, 0.28, 0.18)), ((cx, Y - 0.12, z0), (ww + 0.45, 0.45, 0.16)),
-                      ((x0, Y - 0.05, cz), (0.18, 0.28, hh)), ((x1, Y - 0.05, cz), (0.18, 0.28, hh)),
-                      ((cx, Y, cz), (0.09, 0.1, hh)), ((cx, Y, cz + 0.55), (ww, 0.1, 0.09))):
+    for loc, size in (((cx, Y - 0.05, z1), (ww + 0.3, 0.28, 0.16)), ((cx, Y - 0.1, z0), (ww + 0.4, 0.4, 0.14)),
+                      ((x0, Y - 0.05, cz), (0.16, 0.28, hh)), ((x1, Y - 0.05, cz), (0.16, 0.28, hh))):
         box(loc, size, frame_m, 0.04)
-    # striped awning
-    for i in range(9):
-        x = x0 + (i + 0.5) * ww / 9
+    for i in range(11):                                        # striped awning
+        x = x0 + (i + 0.5) * ww / 11
         c = mat(th['awning'][i % 2], 0.7)
-        box((x, Y - 0.35, z1 + 0.28), (ww / 9, 0.55, 0.14), c, 0.03, (24, 0, 0))
-        ball((x, Y - 0.62, z1 + 0.12), (ww / 18, 0.06, 0.17), c)
-    plant(x0 + 0.55, Y - 0.35, z0 + 0.08, 0.85, 3)
+        box((x, Y - 0.3, z1 + 0.2), (ww / 11, 0.5, 0.12), c, 0.03, (24, 0, 0))
+        ball((x, Y - 0.56, z1 + 0.06), (ww / 22, 0.06, 0.15), c)
 
-    # chalkboard menu with pictures
-    bx, bz = 2.55, 3.55
-    box((bx, Y - 0.08, bz), (2.75, 0.14, 2.05), mat('#a9713d', 0.5), 0.07)
-    box((bx, Y - 0.17, bz), (2.50, 0.06, 1.80), mat('#2e4a40', 0.85, mottle='#34534a', mottle_scale=2), 0.02)
-    chalk = mat('#f6f1e4', 0.9, emit=0.25)
-    text('MENU', (bx, Y - 0.23, bz + 0.62), 0.38, chalk, font=FONT)
-    for i in range(3):  # pancakes drawn in chalk
-        ball((bx - 0.60, Y - 0.22, bz - 0.25 + i * 0.17), (0.42, 0.02, 0.085), mat('#f2bd62', 0.9, emit=0.3))
-    ball((bx - 0.60, Y - 0.24, bz + 0.22), (0.11, 0.02, 0.07), mat('#ffe66d', 0.9, emit=0.4))
-    tube([(bx + 0.38, Y - 0.23, bz + 0.18), (bx + 0.47, Y - 0.23, bz - 0.38), (bx + 0.82, Y - 0.23, bz - 0.38),
-          (bx + 0.91, Y - 0.23, bz + 0.18)], 0.028, chalk, res=1)
-    box((bx + 0.645, Y - 0.22, bz - 0.14), (0.36, 0.02, 0.38), mat('#ffd93b', 0.9, emit=0.35), 0.03)
-    tube([(bx + 0.66, Y - 0.24, bz), (bx + 0.93, Y - 0.24, bz + 0.40)], 0.03, mat('#ff7b8a', 0.8, emit=0.3))
+    # the front door at the left, where people come in
+    dx = -3.33
+    box((dx, Y - 0.1, 2.05), (1.12, 0.14, 4.1), mat(air['door'], 0.4, coat=0.5), 0.06)
+    box((dx, Y - 0.19, 2.85), (0.78, 0.06, 1.9), glow(air['sky'][1], 0.85), 0.04)
+    box((dx, Y - 0.22, 2.85), (0.07, 0.04, 1.9), frame_m, 0.01)
+    box((dx, Y - 0.19, 0.95), (0.78, 0.05, 1.2), mat(air['door'], 0.55), 0.06)
+    ball((dx + 0.38, Y - 0.24, 1.75), 0.08, mat('#f4bb35', 0.25, metal=1))
+    lathe([(0.16, 0), (0.13, 0.08), (0.08, 0.18), (0, 0.2)], mat('#f4bb35', 0.3, metal=1), loc=(dx, Y - 0.4, 4.22))
 
-    # shelf with mugs and jars
-    box((2.6, Y - 0.25, 2.05), (2.9, 0.55, 0.11), mat('#7a4526', 0.45), 0.03)
-    for i, c in enumerate(('#e4574f', '#4a8fd4', '#f2c94c', '#6fbf8b')):
-        mug(1.4 + i * 0.48, Y - 0.3, 2.11, c)
-    plant(3.72, Y - 0.35, 2.10, 0.62, 9)
-    plant(4.0, Y - 1.0, -0.4, 1.5, 12)
-
-    # hanging lamps and a string of little lights
-    for lx in (-1.55, 1.05):
-        tube([(lx, 1.6, 6.5), (lx, 1.6, 5.05)], 0.02, mat('#3b2a22', 0.6))
-        lathe([(0.52, 0), (0.46, 0.16), (0.24, 0.40), (0.07, 0.48), (0, 0.48)], mat(th['lamp'], 0.3, coat=0.6), loc=(lx, 1.6, 4.62))
-        ball((lx, 1.6, 4.66), 0.17, mat('#ffd98a', 0.5, emit=7))
-        light('POINT', (lx, 1.4, 4.35), 45, '#ffc877', 0.25)
-    for i in range(27):
+    plant(3.45, Y - 0.5, -0.1, 1.25, 12)
+    for i in range(27):                                        # string of little lights along the top
         x = -4.6 + i * 0.355
-        sag = 0.22 * math.sin((i % 9) / 8 * math.pi)
-        ball((x, Y - 0.6, 5.35 - sag), 0.055, mat(th['lights'][i % 3], 0.5, emit=5))
+        sag = 0.14 * math.sin((i % 9) / 8 * math.pi)
+        ball((x, Y - 0.7, 5.08 - sag), 0.05, mat(th['lights'][i % 3], 0.5, emit=4))
 
-    camera_front(7.68, 1040, 1536, 2.6, dist=14.0, fstop=0.32)
+    camera_front(7.68, 1040, 1536, 2.6, dist=14.0, fstop=0.28)
     shoot('bg_wall' + ('_' + theme if theme else ''))
 
 

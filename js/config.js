@@ -125,7 +125,7 @@
     themeAt: { candy: 6, space: 8, jungle: 10 },     // the level a new theme goes on sale
 
     // one small goal each day; the reward is fixed and shown before she starts
-    goals: { reward: 12, perLevel: 3, quick: 4, lemons: 4, pancakes: 6, topped: 4, happy: 0.8, coins: 60 },
+    goals: { reward: 12, perLevel: 3, quick: 4, lemons: 4, pancakes: 6, topped: 4, happy: 0.8, coins: 5, waffles: 3 },
     // every third day is a special one, taken in turn
     specials: ['animals', 'birthday', 'parade', 'rain', 'sweet'],
 

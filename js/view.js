@@ -57,6 +57,57 @@
     clearTimeout(node['_' + cls]);
     node['_' + cls] = setTimeout(function () { node.classList.remove(cls); }, ms || 600);
   }
+  /* Walking. People come in from the front door at the left and leave by the nearer side, behind the counter.
+     How someone moves says who they are: [seconds, hop height, hops, how they travel]. */
+  var DOOR = -110;                                   // just off the left edge, past the door
+  var GAITS = {
+    plain: [0.9, 14, 4], sad: [1.5, 4, 3], mad: [0.8, 22, 5], unicorn: [1.6, 30, 3, 'float'],
+    turtle: [2.4, 4, 7], robot: [1.3, 0, 6, 'steps'], dino: [1.2, 30, 4, 'stomp'], dragon: [1.1, 0, 0, 'swoop'],
+    hero: [0.8, 0, 0, 'swoop'], astronaut: [1.8, 26, 1.5, 'float'], ghost: [1.8, 24, 2, 'fade'], fairy: [1.4, 30, 3, 'float'],
+    alien: [1.1, 0, 0, 'beam'], mermaid: [1.5, 20, 2, 'float'], popstar: [1.3, 20, 4, 'twirl'], queen: [1.9, 3, 5],
+    magician: [1.0, 0, 0, 'beam'], clockman: [1.1, 8, 8, 'steps'], pirate: [1.2, 16, 4], snowman: [1.3, 8, 4],
+    beekeeper: [1.3, 22, 4, 'float'], painter: [1.0, 18, 3], mixup: [1.0, 20, 6]
+  };
+  /* The moves from `dx` pixels away to standing still (backwards when leaving). */
+  function path(gait, dx, lean) {
+    var how = gait[3], hop = gait[1], hops = gait[2], out = [], n = 24;
+    for (var k = 0; k <= n; k++) {
+      var p = k / n, x = dx * (1 - p), y = -Math.abs(Math.sin(p * Math.PI * hops)) * hop, turn = Math.sin(p * Math.PI * hops) * lean,
+        size = 1, seen = 1;
+      if (how === 'steps') { x = dx * (1 - Math.min(1, Math.ceil(p * hops) / hops)); turn = 0; }
+      if (how === 'float') { y = -Math.sin(p * Math.PI * hops) * hop * (1 - p) - (1 - p) * 20; turn *= 0.3; }
+      if (how === 'swoop') { y = -240 * Math.pow(1 - p, 2); turn = (1 - p) * (dx < 0 ? 18 : -18); }
+      if (how === 'fade') { seen = p; y = -Math.sin(p * Math.PI * hops) * hop; turn = 0; }
+      if (how === 'beam') { x = 0; y = -60 * (1 - p); size = 0.2 + 0.8 * p; seen = Math.min(1, p * 1.6); turn = how === 'beam' ? (1 - p) * 360 : 0; }
+      if (how === 'twirl') turn = (1 - p) * 360;
+      out.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + turn.toFixed(1) + 'deg) scale(' + size.toFixed(2) + ')',
+        opacity: seen });
+    }
+    return out;
+  }
+  function walkIn(node, slot, who) {
+    var person = node.querySelector('.person'), gait = GAITS[who] || GAITS.plain;
+    if (node._walk) node._walk.cancel();
+    node.classList.add('walking');
+    if (!person.animate) { node.classList.remove('walking'); return; }
+    node._walk = person.animate(path(gait, DOOR - SLOT_X[slot], 4), { duration: gait[0] * 1000, easing: 'linear' });
+    node._walk.onfinish = function () { node.classList.remove('walking'); };
+    if (gait[3] === 'stomp') Sound.play('soft');
+  }
+  /* Returns how long until they are out of sight, in milliseconds. */
+  function walkOut(node, slot, who, mood) {
+    var person = node.querySelector('.person');
+    var gait = mood === 'happy' ? GAITS[who] || GAITS.plain : GAITS[mood];
+    var wait = mood === 'happy' ? 850 : 600, time = Math.max(700, gait[0] * 800);
+    var away = slot < 2 ? DOOR - SLOT_X[slot] : 900 - SLOT_X[slot];
+    if (node._walk) node._walk.cancel();
+    node.classList.remove('walking', 'waiting');
+    if (!person.animate) return wait;
+    var frames = path(gait, away, mood === 'mad' ? 9 : 4).reverse();
+    node._walk = person.animate(frames, { duration: time, delay: wait, easing: 'linear', fill: 'forwards' });
+    return wait + time;
+  }
+
   /* Rosy is the puppy in her fur colour with everything she is wearing drawn on top. */
   function petLayers(wear, mood) {
     var end = mood ? '_' + mood : '';
@@ -88,6 +139,7 @@
   function party(parent, kind, count, banner) {
     if (banner) Array.prototype.forEach.call(document.querySelectorAll('.shout'), function (n) { n.remove(); });   // one sign at a time
     var box = el(parent, 'party'), html = '';
+    if (document.querySelector('.party i, .party img')) count = 0;                        // one shower at a time
     for (var i = 0; i < count; i++) {
       var style = 'left:' + Math.round(Math.random() * 740) + 'px;animation-delay:' + (Math.random() * 0.7).toFixed(2) + 's;animation-duration:' +
         (1.3 + Math.random()).toFixed(2) + 's';
@@ -156,19 +208,20 @@
     function themed(spot) { return look[spot] && look[spot] !== 'cozy' ? look[spot] : ''; }
     el(b, 'layer', 0, 0, 768, 520, pic('bg_wall' + (themed('wall') ? '_' + themed('wall') : ''), 'fill'));
     if (themed('lights')) el(b, 'layer', 0, 112, 768, 70, lights(look.lights));
-    if (themed('art')) el(b, 'layer', 306, 132, 132, 108, pic('art_' + look.art, 'fill'));
-    if (up.seat) el(b, 'layer', 6, 262, 190, 132, pic('seat', 'fill'));
-    if (up.music) el(b, 'layer', 208, 348, 100, 84, pic('radio', 'fill'));
-    if (themed('plant')) el(b, 'layer', 318, 300, 84, 132, pic('plant_' + look.plant, 'fill'));
-    if (up.warm) el(b, 'layer', 414, 350, 90, 82, pic('warmer', 'fill') + pips(up.warm));
-    if (up.fridge) el(b, 'layer', 662, 214, 98, 174, pic('fridge', 'fill'));
-    if (up.sofa) el(b, 'layer', 534, 300, 228, 132, pic('sofa', 'fill'));
-    if (up.aquarium) el(b, 'layer', 404, 252, 112, 96, pic('aquarium', 'fill'));
-    if (up.jukebox) el(b, 'layer', 204, 232, 92, 112, pic('jukebox', 'fill'));
-    if (up.balloons) el(b, 'layer', 0, 116, 90, 134, pic('balloons', 'fill floaty'));
-    if (up.register) el(b, 'layer', 118, 372, 82, 64, pic('register', 'fill'));
-    if (up.tipjar) el(b, 'layer', 560, 372, 52, 64, pic('tipjar', 'fill'));
-    if (up.clover) el(b, 'layer', 506, 374, 52, 62, pic('clover', 'fill'));
+    // the window stays clear so faces and orders stand out: things stand low along the counter, tall ones at the sides
+    if (themed('art')) el(b, 'layer', 4, 150, 92, 76, pic('art_' + look.art, 'fill'));
+    if (up.balloons) el(b, 'layer', 688, 124, 76, 114, pic('balloons', 'fill floaty'));
+    if (up.fridge) el(b, 'layer', 682, 262, 86, 172, pic('fridge', 'fill'));
+    if (up.seat) el(b, 'layer', 0, 354, 112, 80, pic('seat', 'fill'));
+    if (up.music) el(b, 'layer', 110, 372, 72, 60, pic('radio', 'fill'));
+    if (up.register) el(b, 'layer', 182, 378, 72, 56, pic('register', 'fill'));
+    if (up.jukebox) el(b, 'layer', 256, 348, 66, 86, pic('jukebox', 'fill'));
+    if (themed('plant')) el(b, 'layer', 324, 356, 52, 78, pic('plant_' + look.plant, 'fill'));
+    if (up.warm) el(b, 'layer', 384, 362, 78, 72, pic('warmer', 'fill') + pips(up.warm));
+    if (up.aquarium) el(b, 'layer', 468, 362, 80, 68, pic('aquarium', 'fill'));
+    if (up.sofa) el(b, 'layer', 552, 360, 126, 74, pic('sofa', 'fill'));
+    if (up.clover) el(b, 'layer', 180, 298, 40, 48, pic('clover', 'fill'));
+    if (up.tipjar) el(b, 'layer', 584, 296, 40, 50, pic('tipjar', 'fill'));
 
     this.customers = [];
     for (var i = 0; i < 4; i++) {
@@ -403,7 +456,7 @@
 
   V.chat = function (slot, kind, noise, now) {
     var c = this.customers[slot];
-    if (!c || this.shop.practice || (!now && this.clock < (this.chatAt || 0))) return false;
+    if (!c || this.shop.practice || (!now && (this.clock < (this.chatAt || 0) || document.querySelector('.shout')))) return false;   // no jokes over a big sign
     var lines = TEXT.chat[kind], line;
     do { line = lines[Math.floor(Math.random() * lines.length)]; } while (lines.length > 1 && line === this.lastLine);
     this.lastLine = line;
@@ -432,6 +485,7 @@
           c.who = e.who;
           c.sayUntil = 0; c.warned = 0; c.joked = false;
           c.leaving = false;
+          clearTimeout(c._gone);
           c.querySelector('.say').textContent = e.soldOut ? TEXT.soldOut : '';
           c.classList.remove('leave', 'gone');
           c.classList.toggle('unicorn', e.who === 'unicorn');
@@ -447,7 +501,7 @@
             self.react('spin', 1.4, 4);
           }
           c.classList.toggle('soldout', !!e.soldOut);
-          anim(c, 'enter', 500);
+          walkIn(c, e.slot, e.who);
           if (e.rare) self.say(e.slot, TEXT.visitors[e.who].hello, 4.5, 1.25);
           else if (self.compliment && !e.soldOut) {              // someone notices what is new
             self.compliment = false;
@@ -578,7 +632,9 @@
             else self.chat(e.slot, mad ? 'mad' : 'sad', mad ? 'grr' : 'aww', true);
           }
           c.classList.add('leave');
-          setTimeout(function () { if (c.leaving) c.classList.add('gone'); }, e.happy ? 1100 : 1900);
+          var away = walkOut(c, e.slot, e.who, e.happy ? 'happy' : mad ? 'mad' : 'sad');
+          clearTimeout(c._gone);
+          c._gone = setTimeout(function () { if (c.leaving) c.classList.add('gone'); }, away);
           good = false;
           break;
         case 'platesFull':
@@ -645,7 +701,15 @@
       if (this.closedFor >= 1.5) { this.opts.onClosed(); return; }
     }
 
-    // customers
+    // customers: the one who has waited longest (as they see it) is ringed, when there is a choice
+    var next = -1, low = 0.75, waitingCount = 0;
+    shop.slots.forEach(function (c, i) {
+      if (!c || c.soldOut || shop.practice || c.who === 'unicorn') return;
+      waitingCount++;
+      if (c.left / c.patience < low) { low = c.left / c.patience; next = i; }
+    });
+    if (waitingCount < 2) next = -1;
+    self.customers.forEach(function (node, i) { node.classList.toggle('next', i === next); });
     shop.slots.forEach(function (c, i) {
       var node = self.customers[i];
       node.classList.toggle('empty', !c && !node.leaving);

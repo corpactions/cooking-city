@@ -91,11 +91,13 @@
 
     var goal = null, G = cfg.goals;
     if (on(cfg, save, 'goals') && !cfg.days[day]) {
-      var kinds = ['quick', 'lemons', 'pancakes', 'happy', 'noburn'];
+      var kinds = ['quick', 'lemons', 'pancakes', 'happy', 'noburn', 'stars', 'coins', 'everyone'];
+      if (kit(cfg, save).waffle) kinds.push('waffles');
       if (kit(cfg, save).toppings.length) kinds.push('topped', 'topped');
       var kind = kinds[(day * 3 + Math.floor(day / 5)) % kinds.length];
       var row = cfg.plan[Math.min(lv, Object.keys(cfg.plan).length)];
-      var need = kind === 'happy' ? Math.floor(row.count * G.happy) : kind === 'noburn' ? Math.floor(row.count * 0.5) : G[kind];
+      var need = kind === 'happy' ? Math.floor(row.count * G.happy) : kind === 'noburn' || kind === 'everyone' ? Math.floor(row.count * 0.5)
+        : kind === 'stars' ? row.count : kind === 'coins' ? row.count * G.coins : G[kind];
       goal = { kind: kind, need: need, reward: G.reward + lv * G.perLevel };
     }
     return { special: special, visitors: visitors, goal: goal };
@@ -103,7 +105,7 @@
   function progress(goal, sh) {
     var s = sh.stats;
     return { quick: s.quick, lemons: s.lemons, pancakes: s.pancakes + s.waffles, topped: s.topped, happy: s.served,
-      noburn: s.burnt ? 0 : s.served }[goal.kind];
+      noburn: s.burnt ? 0 : s.served, stars: s.stars, coins: s.moneyIn, waffles: s.waffles, everyone: s.missed ? 0 : s.served }[goal.kind];
   }
 
   function patienceScale(cfg, save) {

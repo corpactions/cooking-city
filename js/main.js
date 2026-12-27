@@ -167,14 +167,14 @@
       pic('counter' + (theme('counter') ? '_' + theme('counter') : ''), 'front') + '</div>';
     if (theme('lights')) html += '<div class="thing" style="left:0;top:96px">' + root.UI.lights(theme('lights')) + '</div>';
     // every piece has its own patch of floor or wall, so nothing sits through anything else
-    if (theme('art')) put('art_' + theme('art'), 300, 262, 150, 122);
-    if (up.seat) put('seat', 12, 244, 232, 160);
+    if (theme('art')) put('art_' + theme('art'), 16, 236, 128, 104);
+    if (up.seat) put('seat', 0, 340, 176, 120);
     if (up.fridge) put('fridge', 640, 236, 116, 206);
     if (up.sofa) put('sofa', 506, 452, 250, 154);
     if (up.music) put('radio', 148, 452, 112, 96);
-    if (up.aquarium) put('aquarium', 448, 250, 150, 120);
-    if (up.jukebox) put('jukebox', 176, 250, 104, 134);
-    if (up.balloons) put('balloons', 0, 240, 100, 150);
+    if (up.aquarium) put('aquarium', 496, 334, 146, 116);
+    if (up.jukebox) put('jukebox', 176, 318, 102, 132);
+    if (up.balloons) put('balloons', 500, 240, 100, 150);
     if (up.tipjar) put('tipjar', 690, 590, 64, 80);
     if (up.register) put('register', 30, 630, 108, 84);
     if (up.clover) put('clover', 632, 596, 60, 74);
@@ -292,7 +292,7 @@
         '<button class="buy" data-more="' + k + '"' + (save.coins - cartCost() >= cost ? '' : ' disabled') + '>+' + CONFIG.pack + '<small>' + pic('coin') + cost + '</small></button></div>';
     }).join('');
     show('supplies', backdrop() + '<div class="sheet top' + (Career.sells(CONFIG, save).length > 5 ? ' many' : '') + '"><div class="row head"><h1>' + TEXT.buyFood + '</h1>' + coinsPill() + '</div>' +
-      '<p>' + (cart ? TEXT.pickNote : TEXT.customers.replace('{n}', count)) + '</p>' + rows +
+      '<p>' + (cart ? (cartCost() ? TEXT.pickNote : TEXT.pickEnough) : TEXT.customers.replace('{n}', count)) + '</p>' + rows +
       '<div class="row act">' + (cart ? '<button class="big gold" data-commit' + (cartCost() ? '' : ' disabled') + '>' + TEXT.buyThese + ' ' + pic('coin') + cartCost() + '</button>' +
         '<button class="plain" data-clear>' + TEXT.startOver + '</button>'
         : '<button class="big gold" data-pickme>&#10024; ' + TEXT.pickForMe + '</button><button class="big" data-done>' + CHECK + TEXT.close + '</button>') + '</div></div>');
@@ -350,10 +350,10 @@
     return '<div class="goal">' + JAR + '<div><span>' + TEXT.savingFor + ' ' + (TEXT.things[g.key] || TEXT.pet[g.key]) + '</span><div class="bar wide"><i style="width:' +
       Math.min(100, save.coins / g.price * 100) + '%"></i></div></div><b>' + Math.min(save.coins, g.price) + ' / ' + g.price + '</b></div>';
   }
-  function shopHead(tab) {
+  function shopHead(tab) {   // on Rosy's side the savings card sits beside her instead, so nothing is pushed off the screen
     return '<div class="row head"><h1>' + TEXT.shop + '</h1>' + coinsPill() + '</div>' +
       '<div class="row tabs"><button class="tab' + (tab !== 'rosy' ? ' on' : '') + '" data-tab="kitchen">' + BAG + TEXT.tabKitchen + '</button>' +
-      '<button class="tab' + (tab === 'rosy' ? ' on' : '') + '" data-tab="rosy">' + HEART + TEXT.tabRosy + '</button></div>' + goalBar();
+      '<button class="tab' + (tab === 'rosy' ? ' on' : '') + '" data-tab="rosy">' + HEART + TEXT.tabRosy + '</button></div>' + (tab === 'rosy' ? '' : goalBar());
   }
   function shop(tab, teaching) {
     if (tab === 'rosy') return dress('hat');
@@ -409,7 +409,7 @@
     else if (it && !it.owned && it.prize) act = '<p class="small">' + TEXT.prizeHow.replace('{theme}', TEXT.themes[Career.THEMES.filter(function (th) { return Career.SET_PRIZE[th] === cat + '.' + pick; })[0]]) + '</p>';
     var slid = screen && screen.querySelector('.wearables'), from = slid && slid.dataset.cat === cat ? slid.scrollTop : 0;
     show('dress', backdrop() + '<div class="sheet top">' + shopHead('rosy') +
-      '<div class="stagebox">' + pic(wear.bed || 'cushion', 'bedpic') + '<div class="petter">' + petHtml(wear, it && cat === 'trick' ? 'happy' : '') + '</div>' +
+      '<div class="stagebox">' + goalBar() + pic(wear.bed || 'cushion', 'bedpic') + '<div class="petter">' + petHtml(wear, it && cat === 'trick' ? 'happy' : '') + '</div>' +
       '<div class="toys">' + toys.map(function (k) { return pic('toy_' + k); }).join('') + '</div></div>' +
       '<div class="cats">' + cats + '</div><div class="wearables" data-cat="' + cat + '">' + things + '</div>' +
       '<div class="row act">' + act + '<button class="plain" data-done>' + CHECK + TEXT.close + '</button></div></div>');
@@ -443,7 +443,7 @@
   }
 
   /* ---------- decorating ---------- */
-  var SPARK = { wall: [110, 190], lights: [610, 90], art: [376, 322], plant: [74, 540], counter: [690, 660], rosy: [374, 520] };
+  var SPARK = { wall: [110, 190], lights: [610, 90], art: [80, 312], plant: [74, 540], counter: [690, 660], rosy: [374, 520] };
   function decorate(teaching, spot, choice) {
     var look = { use: {} };
     Career.SPOTS.forEach(function (k) { look.use[k] = save.use[k] || 'cozy'; });
@@ -720,7 +720,7 @@
       (r.stickers.length ? '<div class="newstickers"><span>' + TEXT.sticker + '</span>' + r.stickers.map(function (id) { return pic(id + '_happy'); }).join('') + '</div>' : '') +
       (r.levelNow > r.levelBefore ? '<div class="levelup">' + TEXT.levelWord + ' ' + r.levelNow + '!</div>' : '') +
       '</div><div class="banker' + (r.best ? ' dancing' : '') + '">' + pic(r.perfect ? 'banker_happy' : 'banker') +
-      '<p>' + line + '</p></div>' +
+      '<p>' + line.replace(/(^|\D)1 coins/, '$11 coin') + '</p></div>' +
       petHtml(save.pet.wear, r.perfect ? 'happy' : '', 'closerosy' + (r.best ? ' dancing' : '')) +
       (r.best ? '<div class="papers">' + new Array(15).join('<i></i>') + '</div>' : '') +
       '<div class="row bottom"><button class="big" data-next>' + GO + TEXT.nextDay + '</button><button class="plain" data-done>' + CHECK + TEXT.done + '</button></div>');
