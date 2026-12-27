@@ -273,5 +273,5 @@ ANIMALS.update({
     'monkey': ('#8a5a3a', '#f0cda4', '#f0cda4', '#f2c032', 'big', None),
     'deer': ('#c08a52', '#f6e2c0', '#f2b8b0', '#2f6f4a', 'point', None),
 })
-CROWD = {'n%02d' % i: (lambda i=i: neighbor(i)) for i in range(1, 174)}
+CROWD = {'n%02d' % i: (lambda i=i: neighbor(i)) for i in range(1, 274)}
 CROWD.update({k: (lambda k=k: animal(k)) for k in ANIMALS})

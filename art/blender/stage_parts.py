@@ -273,6 +273,19 @@ def render(name, out):
     print('DONE', name)
 
 
+import sweets
+PARTS['tub_vanilla'] = (sweets.tub('vanilla'), 0.95)
+PARTS['tub_pink'] = (sweets.tub('pink'), 0.95)
+PARTS['freezer'] = (sweets.freezer, 1.0)
+PARTS['slab'] = (sweets.slab, 1.0)
+PARTS['sweettray'] = (sweets.sweettray, 1.0)
+for n in range(4):
+    PARTS['oven_%d' % n] = (sweets.oven(n), 1.15)
+PARTS['oven_bake'] = (sweets.oven(0, baking=True), 1.15)
+PARTS['oven_burnt'] = (sweets.oven(3, burnt=True), 1.15)
+for i, lv in enumerate((0, 0.25, 0.5, 0.75, 1.0)):
+    PARTS['blender_%d' % i] = (sweets.blender(lv), 1.12)
+
 args = sys.argv[sys.argv.index('--') + 1:]
 for n in args[1:] or PARTS:
     render(n, args[0])

@@ -6,25 +6,27 @@
   var VISITORS = typeof module !== 'undefined' ? require('./visitors.js') : root.VISITORS;
 
   var COLOR = '#e4574f';
-  var THEMES = ['rainbow', 'beach', 'candy', 'space', 'jungle'];
+  var THEMES = ['rainbow', 'beach', 'candy', 'space', 'jungle', 'winter', 'ocean', 'farm', 'castle', 'sakura'];
   var SPOTS = ['wall', 'counter', 'art', 'plant', 'lights'];
-  var SET_PRIZE = { rainbow: 'hat.flowers', beach: 'hat.sunhat', candy: 'bow.rainbow', space: 'hat.propeller', jungle: 'hat.cowboy' };
+  var SET_PRIZE = { rainbow: 'hat.flowers', beach: 'hat.sunhat', candy: 'bow.rainbow', space: 'hat.propeller', jungle: 'hat.cowboy',
+    winter: 'hat.winter', ocean: 'glasses.goggles', farm: 'hat.strawberry', castle: 'hat.viking', sakura: 'hat.bunny' };
   var LAYERS = ['back', 'paws', 'bow', 'glasses', 'hat'];   // drawn over the puppy in this order
 
   function fresh() {
     return { v: 1, season: SEASON, coins: 0, stars: 0, day: 1, daysPlayed: 0, name: '', color: COLOR, muted: false,
       named: false, seen: {}, history: [], bestKept: 0,
-      lv: 2, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false };
+      lv: 2, curve: 2, picked: 0, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false,
+      trophies: {}, regulars: {}, doom: 0, tried: 0, fails: {} };
   }
 
-  /* Version 4 starts everyone again from day 1, this once: a save from an earlier season is set aside.
-     Later versions leave this number alone, so progress is kept. */
-  var SEASON = 4;
+  /* Versions 4 and 5 each changed the game so much that everyone starts again from day 1: a save from an earlier
+     season is set aside. Leave this number alone unless the player is to start over. */
+  var SEASON = 5;
   /* Saves gain any new fields. */
   function migrate(s) {
     var f = fresh();
     if (!s || typeof s !== 'object' || !(s.v >= 1) || !(s.season >= SEASON)) return f;
-    var fromDayOne = s.up === undefined, old = s.lv !== 2;
+    var fromDayOne = s.up === undefined, old = s.lv !== 2, quick = s.curve !== 2;
     Object.keys(f).forEach(function (k) {
       var want = f[k], got = s[k];
       if (got === undefined || got === null || typeof got !== typeof want || Array.isArray(got) !== Array.isArray(want)) s[k] = want;
@@ -33,7 +35,20 @@
     if (fromDayOne && s.daysPlayed >= 1) s.day = 2;
     if (!/^#[0-9a-f]{6}$/i.test(s.color)) s.color = f.color;
     if (old) carryOver(s);
+    if (quick) {                                            // levels she already passed do not ask for their challenge
+      restretch(s); s.curve = 2;
+      [5, 10].forEach(function (l) { if (s.stars >= SLOW[l]) s.trophies[l] = s.day; });
+    }
     return s;
+  }
+
+  /* Levels now take more stars. A save from the quicker scale keeps its level and how far along it was. */
+  var QUICK = [0, 7, 16, 40, 65, 105, 155, 220, 285, 360, 440, 530], SLOW = [0, 14, 35, 60, 90, 130, 170, 210, 255, 300, 355, 410];
+  function restretch(s) {
+    var n = 1;
+    while (n < QUICK.length && s.stars >= QUICK[n]) n++;
+    if (n >= QUICK.length) { s.stars += SLOW[n - 1] - QUICK[n - 1]; return; }
+    s.stars = Math.round(SLOW[n - 1] + (s.stars - QUICK[n - 1]) / (QUICK[n] - QUICK[n - 1]) * (SLOW[n] - SLOW[n - 1]));
   }
 
   /* A save from before levels ran the game: she keeps her level and everything she had. */
@@ -97,8 +112,10 @@
       visitors = [save.summon].concat(visitors.filter(function (id) { return id !== save.summon; }));
     }
 
+    var challenge = due(cfg, save);
+    if (challenge) { special = ''; visitors = []; }
     var goal = null, G = cfg.goals;
-    if (on(cfg, save, 'goals') && !cfg.days[day]) {
+    if (!challenge && on(cfg, save, 'goals') && !cfg.days[day]) {
       var kinds = ['quick', 'lemons', 'pancakes', 'happy', 'noburn', 'stars', 'coins', 'everyone'];
       if (kit(cfg, save).waffle) kinds.push('waffles');
       if (kit(cfg, save).toppings.length) kinds.push('topped', 'topped');
@@ -108,7 +125,24 @@
         : kind === 'stars' ? row.count : kind === 'coins' ? row.count * G.coins : G[kind];
       goal = { kind: kind, need: need };                      // the prize is a treasure chest
     }
-    return { special: special, visitors: visitors, goal: goal };
+    return { special: special, visitors: visitors, goal: goal, challenge: challenge };
+  }
+  /* The lowest challenge she has reached and not yet won, or 0. */
+  function due(cfg, save) {
+    if (cfg.days[save.day]) return 0;
+    var lv = levelOf(cfg, save);
+    return Object.keys(cfg.challenges).map(Number).sort(function (a, b) { return a - b; })
+      .filter(function (l) { return lv >= l && !save.trophies[l]; })[0] || 0;
+  }
+  /* What it takes to win one, a little kinder each time after she has lost it `ease` times. */
+  function target(cfg, save, level) {
+    var rule = cfg.challenges[level], help = Math.max(0, (save.fails[level] || 0) - cfg.ease + 1);
+    return { level: level, twist: rule.twist, rival: rule.rival || 'boss', item: rule.item || '', allow: rule.allow + help, spoil: rule.spoil + help, help: help };
+  }
+  /* Stars wait just under the next level until the challenge is won. */
+  function gate(cfg, save) {
+    var open = Object.keys(cfg.challenges).map(Number).sort(function (a, b) { return a - b; }).filter(function (l) { return !save.trophies[l]; })[0];
+    if (open && open < cfg.levels.length) save.stars = Math.min(save.stars, cfg.levels[open] - 1);
   }
   function progress(goal, sh) {
     var s = sh.stats;
@@ -135,10 +169,48 @@
       opts.stock = {};
       cfg.stockKeys.forEach(function (k) { opts.stock[k] = save.stock[k] || 0; });
     }
+    var rule = t.challenge ? cfg.challenges[t.challenge] : null;
+    if (rule) {
+      if (rule.pace) opts.pace = rule.pace;
+      if (rule.patience) opts.patienceScale *= rule.patience;
+      if (rule.sweetShare) opts.sweetShare = rule.sweetShare;
+      if (rule.waffleShare) opts.waffleShare = rule.waffleShare;
+      if (rule.item === 'ice' || rule.item === 'muffin' || rule.item === 'smoothie') opts.sweetOnly = rule.item;
+      if (rule.two) opts.two = rule.two;
+      if (rule.twist === 'boss') opts.boss = true;
+    }
     Object.keys(extra || {}).forEach(function (k) { opts[k] = extra[k]; });
     var sh = new Logic.Shop(cfg, save.day, opts);
     sh.goal = t.goal;
+    sh.challenge = rule ? target(cfg, save, t.challenge) : null;
+    if (sh.challenge && sh.challenge.item) {             // never more than the day actually asks for
+      var asked = function (item) {
+        return sh.plan.reduce(function (n, c) { return n + c.want.filter(function (w) { return Logic.counts(w).indexOf(item) >= 0; }).length; }, 0);
+      };
+      if (!asked(sh.challenge.item)) sh.challenge.item = 'pancake';          // no waffle iron yet
+      var all = asked(sh.challenge.item);
+      sh.challenge.need = Math.max(Math.min(3, all), Math.floor(all * cfg.rivalShare) - sh.challenge.help);
+    }
+    if (!rule) addRegular(cfg, save, sh);
     return sh;
+  }
+
+  /* One of the regulars drops in most days, asking for the usual. */
+  function addRegular(cfg, save, sh) {
+    var R = cfg.regulars, day = save.day;
+    if (day < R.fromDay || cfg.days[day]) return;
+    var k = sh.kit, ok = R.list.filter(function (r) {
+      var p = Logic.parse(r.want);
+      return (p.base !== 'waffle' || k.waffle) && p.tops.every(function (t) { return k.toppings.indexOf(t) >= 0; });
+    });
+    var who = ok[day % ok.length];
+    for (var i = 2; who && i < sh.plan.length; i++) {
+      var c = sh.plan[i];
+      if (c.who === 'banker' || VISITORS.byId[c.who]) continue;
+      sh.plan[i] = { at: c.at, who: who.id, want: [who.want] };
+      sh.regulars[who.id] = { name: who.name, hearts: save.regulars[who.id] || 0 };
+      return;
+    }
   }
 
   /* ---------- supplies ---------- */
@@ -177,6 +249,26 @@
     save.stock[key] -= cfg.pack;
     return true;
   }
+  /* How many of today's people the shelves can feed: each order uses up its food in turn. */
+  function feeds(cfg, save) {
+    var plan = shop(cfg, save).plan, left = {}, fed = 0, short = {};
+    sells(cfg, save).forEach(function (k) { left[k] = save.stock[k] || 0; });
+    plan.forEach(function (c) {
+      var need = {};
+      c.want.forEach(function (w) {
+        var p = Logic.parse(w), base = Logic.isDrink(w) ? p.base : 'batter';
+        if (Logic.isSweet(p.base)) return;
+        need[base] = (need[base] || 0) + 1;
+        p.tops.forEach(function (t) { need[t] = (need[t] || 0) + 1; });
+      });
+      var out = Object.keys(need).filter(function (k) { return k in left && left[k] < need[k]; });
+      if (out.length) { out.forEach(function (k) { short[k] = true; }); return; }
+      Object.keys(need).forEach(function (k) { left[k] -= need[k]; });
+      fed++;
+    });
+    var canBuy = Object.keys(short).some(function (k) { return save.coins >= packCost(cfg, k); });
+    return { people: plan.length, fed: fed, canBuy: canBuy };
+  }
   /* If she cannot afford to open, a neighbor brings a free basic basket. */
   function neighbor(cfg, save) {
     if (!on(cfg, save, 'supplies') || (save.stock.batter || 0) >= cfg.pack || save.coins >= packCost(cfg, 'batter')) return false;
@@ -195,7 +287,7 @@
       c.want.forEach(function (w) {
         var p = Logic.parse(w);
         if (Logic.isDrink(w)) need[p.base] = (need[p.base] || 0) + 1;
-        else need.batter = (need.batter || 0) + 1;
+        else if (!Logic.isSweet(p.base)) need.batter = (need.batter || 0) + 1;
         p.tops.forEach(function (t) { need[t] = (need[t] || 0) + 1; });
       });
     });
@@ -242,12 +334,28 @@
   }
 
   /* ---------- Rosy ---------- */
+  function rarity(cfg, price) { return !price ? '' : price <= cfg.rarity.common ? 'common' : price <= cfg.rarity.rare ? 'rare' : 'ultra'; }
+  /* What is in a Secret chest: a big chest's coins, never stars (so it cannot skip a level), and one secret thing. */
+  function secretChest(cfg, save) {
+    var got = Logic.chestPrize(cfg, levelOf(cfg, save), 0, 'big');
+    var left = cfg.secrets.filter(function (id) { return !save.pet.own[id]; });
+    var prize = { tier: 'secret', coins: got.coins, stars: 0, item: null };
+    if (left.length) {
+      var id = prize.item = left[Math.floor(Math.random() * left.length)];
+      save.pet.own[id] = true;
+      save.pet.wear[id.split('.')[0]] = id.split('.')[1];             // she puts it straight on
+    }
+    save.coins += prize.coins;
+    return prize;
+  }
   function petItem(cfg, save, id) {                      // 'hat.crown'
     var a = id.split('.'), price = cfg.pet[a[0]] && cfg.pet[a[0]][a[1]];
     if (price === undefined) return null;
     var owned = !!save.pet.own[id] || id === 'fur.gold';          // the fur she came with
     var stacks = a[0] === 'toy' || a[0] === 'trick';
-    return { id: id, slot: a[0], kind: a[1], price: price, owned: owned, prize: price === 0 && !owned,
+    var secret = cfg.secrets.indexOf(id) >= 0;
+    return { id: id, slot: a[0], kind: a[1], price: price, owned: owned, prize: price === 0 && !owned, secret: secret,
+      rarity: secret ? 'secret' : rarity(cfg, price),
       worn: stacks ? owned : (save.pet.wear[a[0]] || (a[0] === 'fur' ? 'gold' : '')) === a[1] };
   }
   /* Buying also puts it on. */
@@ -327,6 +435,7 @@
     var got = Logic.chestPrize(cfg, levelOf(cfg, save), 0, 'light');
     save.coins += got.coins;
     save.stars += got.stars;
+    gate(cfg, save);
     save.box = false;
     return got;
   }
@@ -334,14 +443,14 @@
   /* ---------- closing time ---------- */
   function close(cfg, save, sh) {
     var st = sh.stats, stocked = !!sh.stock;
-    var food = stocked ? save.spent : st.food;
+    var food = stocked ? save.spent + st.sweetFood : st.food;
     var kept = st.moneyIn - food;
     var levelBefore = levelOf(cfg, save);
     var goalDone = !!(sh.goal && (sh.goalChest || progress(sh.goal, sh) >= sh.goal.need));
     if (goalDone) save.goals++;
     var fresh = [];                                     // visitors for her sticker book
     (sh.met || []).forEach(function (id) { if (!save.met[id]) fresh.push(id); save.met[id] = (save.met[id] || 0) + 1; });
-    save.coins += stocked ? st.moneyIn : kept;          // stocked days were paid for in the morning
+    save.coins += stocked ? st.moneyIn - st.sweetFood : kept;          // stocked days were paid for in the morning
     var gift = Math.max(0, -save.coins);                // never below zero: a neighbor helps
     save.coins += gift;
     save.stars += st.stars;
@@ -361,22 +470,45 @@
     }
 
     var total = sh.plan.length;
+    var challenge = null;
+    if (sh.challenge) {
+      var spoiled2 = st.burnt + st.melted;
+      var done = sh.challenge.item ? st.items[sh.challenge.item] : 0, need = sh.challenge.need || 0;
+      var won = st.missed <= sh.challenge.allow && spoiled2 <= sh.challenge.spoil && st.served > 0 && done >= need;
+      challenge = { level: sh.challenge.level, twist: sh.challenge.twist, allow: sh.challenge.allow, spoil: sh.challenge.spoil, missed: st.missed, spoiled: spoiled2, won: won, rival: sh.challenge.rival };
+      if (!won) save.fails[sh.challenge.level] = (save.fails[sh.challenge.level] || 0) + 1;
+      if (won) {
+        save.trophies[sh.challenge.level] = save.day;
+        challenge.prize = secretChest(cfg, save);
+      }
+    }
+    var regular = null;
+    (sh.regularsServed || []).forEach(function (id) {
+      var hearts = save.regulars[id] = (save.regulars[id] || 0) + 1;
+      regular = { id: id, name: sh.regulars[id].name, hearts: hearts, next: cfg.regulars.gifts.filter(function (g) { return g > hearts; })[0] || 0 };
+      if (cfg.regulars.gifts.indexOf(hearts) >= 0) {
+        regular.prize = Logic.chestPrize(cfg, levelOf(cfg, save), 0, hearts >= 10 ? 'big' : 'medium');
+        save.coins += regular.prize.coins;
+        save.stars += regular.prize.stars;
+      }
+    });
     var perfect = st.served === total && st.wasted === 0 && st.burnt === 0 && st.leftover === 0 && !spoiled;
     save.history = save.history.concat(st.missed >= 3 ? 'hard' : st.missed === 0 && st.burnt <= 1 ? 'great' : 'ok').slice(-5);
     var best = perfect && kept > save.bestKept;
     save.bestKept = Math.max(save.bestKept, kept);
     delete save.summon;
     if (st.missed >= cfg.gift.missed) save.box = true;     // a hard day: Rosy has something for her
+    gate(cfg, save);
     var day = save.day;
     save.day++;
     save.spent = 0;
     return { day: day, moneyIn: st.moneyIn, food: food, kept: kept, gift: gift, stars: st.stars, spoiled: spoiled,
-      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, stickers: fresh };
+      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, stickers: fresh, challenge: challenge, regular: regular };
   }
 
   var api = { fresh: fresh, migrate: migrate, levelOf: levelOf, waffleOn: waffleOn, on: on, kit: kit, hint: hint, shop: shop,
     patienceScale: patienceScale, sells: sells, packCost: packCost, buy: buy, putBack: putBack, neighbor: neighbor, welcome: welcome,
-    today: today, openBox: openBox, progress: progress, suggest: suggest, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
+    today: today, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
     THEMES: THEMES, SPOTS: SPOTS, LAYERS: LAYERS, SET_PRIZE: SET_PRIZE };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Career = api;

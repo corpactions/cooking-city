@@ -8,15 +8,22 @@ RAINBOW = ('#ff4d6d', '#ffb703', '#ffe63b', '#4cd964', '#36c5f0', '#b388ff')
 
 
 def banana_slice(size=1.0):
-    """A coin of banana: pale face, a ring and three little seeds. Origin at its middle."""
-    o = lathe([(0, -0.07 * size), (0.22 * size, -0.07 * size), (0.245 * size, 0), (0.22 * size, 0.07 * size), (0, 0.072 * size)],
-              mat('#ffeaa0', 0.45, sss=0.03, coat=0.2))
-    bits = [lathe([(0.125 * size, 0.0735 * size), (0.145 * size, 0.0745 * size)], mat('#f0d275', 0.5))]
+    """A coin of banana: creamy face, a darker rim, three soft creases and tiny flecks round the middle. Origin at its middle."""
+    o = lathe([(0, -0.065 * size), (0.215 * size, -0.065 * size), (0.248 * size, -0.02 * size), (0.245 * size, 0.035 * size),
+               (0.215 * size, 0.065 * size), (0, 0.066 * size)], mat('#fff2bf', 0.4, sss=0.05, coat=0.35), scale=(1.0, 0.92, 1.0))
+    bits = [lathe([(0.212 * size, 0.0668 * size), (0.235 * size, 0.0615 * size), (0.249 * size, 0.035 * size)], mat('#f3d377', 0.45))]
     for k in range(3):
-        a = k * 2 * math.pi / 3 + 0.4
-        bits.append(ball((math.cos(a) * 0.05 * size, math.sin(a) * 0.05 * size, 0.073 * size), (0.022 * size, 0.022 * size, 0.008 * size), mat('#7a5a20', 0.5), seg=10))
-    for b in bits:
-        b.parent = o
+        a = k * 2 * math.pi / 3 + 0.5
+        bits.append(tube([(0, 0, 0.066 * size), (math.cos(a) * 0.14 * size, math.sin(a) * 0.14 * size, 0.064 * size)],
+                         [0.014 * size, 0.003 * size], mat('#f7de92', 0.5)))
+        for j in (-0.28, 0.28):
+            b = a + math.pi / 3 + j
+            bits.append(ball((math.cos(b) * 0.062 * size, math.sin(b) * 0.062 * size, 0.064 * size), (0.010 * size, 0.010 * size, 0.006 * size),
+                             mat('#b9903f', 0.5), seg=8))
+    bpy.context.view_layer.update()
+    for x in bits:
+        x.parent = o
+        x.matrix_parent_inverse = o.matrix_world.inverted()
     return o
 
 

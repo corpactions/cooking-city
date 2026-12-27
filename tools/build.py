@@ -7,7 +7,7 @@ import json
 import pathlib
 import sys
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 root = pathlib.Path(__file__).resolve().parent.parent
 out, assets, icons = root / 'art' / 'out', root / 'assets', root / 'icons'
@@ -24,12 +24,49 @@ def fresh(src, made):                 # already converted since it was last rend
 
 names = [p + m for p in people for m in ('', '_happy', '_impatient', '_angry', '_sad')]
 names += extra
-# the pieces of the centre stage, each with where it sits around its own middle
-stage = sorted(out.glob('s_*.json'))
+names += ['rival_' + r + m for r in ('waffle', 'berry', 'scoop', 'muffin', 'smoothie') for m in ('', '_happy', '_sad')]
+names += ['boss', 'boss_happy', 'boss_angry', 'boss_sad']
+names += ['counter_stand', 'counter_fair']
+# the thirteen rooms, softened so that faces and orders stand out in front of them
+menu = json.loads((root / 'art' / 'menu.json').read_text())
+for src in sorted(out.glob('room_*.png')):
+    theme = src.stem[len('room_'):]
+    made = assets / ('bg_wall.webp' if theme == 'cozy' else f'bg_wall_{theme}.webp')
+    if theme not in ('a', 'b', 'c') and not fresh(src, made):
+        Image.open(src).convert('RGB').filter(ImageFilter.GaussianBlur(6.4)).save(made, 'WEBP', quality=84, method=6)
+if (out / 'shelf_oak.png').exists() and not fresh(out / 'shelf_oak.png', assets / 'shelf.webp'):
+    Image.open(out / 'shelf_oak.png').save(assets / 'shelf.webp', 'WEBP', quality=88, method=6)
+# the kitchen: tools and worktops keep their names, and every dish on the menu is p_<its id>
+dishes = {'p_' + i.replace('+', '_') for i in menu} | {'p_melt'}
+kitchen = {}
+for src in sorted(out.glob('k_*.json')):
+    n = src.stem
+    if n.startswith('k_dish_') or (n.startswith('k_cup_') and n != 'k_cupbase'):     # drafts
+        continue
+    made = n[2:] if n.startswith('k_p_') else n
+    if n.startswith('k_p_') and made not in dishes:
+        continue
+    kitchen[made] = json.loads(src.read_text())
+    if not fresh(out / f'{n}.png', assets / f'{made}.webp'):
+        Image.open(out / f'{n}.png').save(assets / f'{made}.webp', 'WEBP', quality=86, method=6)
+missing = dishes - set(kitchen)
+assert not missing, f'no picture for {sorted(missing)}'
+for old in assets.glob('p_*.webp'):
+    if old.stem not in kitchen:
+        old.unlink()
+
+# the pieces of the counter, each with where it sits around its own middle
+stage = sorted(out.glob('s_chest_*.json'))          # the rest of the old counter has gone
 if stage:
     boxes = {p.stem: json.loads(p.read_text()) for p in stage}
+    boxes.update(kitchen)
+    for old in assets.glob('s_*.webp'):
+        if old.stem not in boxes:
+            old.unlink()
     (root / 'js' / 'stage.js').write_text('/* Written by tools/build.py. */\nwindow.STAGE = ' + json.dumps(boxes) + ';\n')
     for n in boxes:
+        if n in kitchen:
+            continue
         if fresh(out / f'{n}.png', assets / f'{n}.webp'):
             continue
         im = Image.open(out / f'{n}.png').convert('RGBA')
@@ -37,27 +74,25 @@ if stage:
         im.save(assets / f'{n}.webp', 'WEBP', quality=88, method=6)
 names += ['raw', 'bubbles', 'pancake', 'dark', 'burnt',
           'pancake_plate', 'plate_cream', 'glass_empty', 'lemonade', 'cream', 'batter', 'jug', 'griddle', 'bin',
-          'coin', 'cushion', 'bg_wall', 'counter', 'logo']
+          'coin', 'cushion', 'counter', 'logo']
 # days 2 to 6
-names += ['p_' + b + t for b in ('pancake', 'waffle') for t in ('', '_cream', '_berry', '_blue', '_choc', '_cream_berry',
-          '_cream_blue', '_cream_choc', '_berry_blue', '_berry_choc', '_blue_choc')]
 moods = ('', '_happy', '_perk', '_cover', '_nap')
 VISITORS = 'mixup robot turtle pirate dragon popstar astronaut ghost queen magician dino alien snowman hero fairy beekeeper clockman painter mermaid'.split()
 names += [p + m for p in VISITORS for m in ('', '_happy', '_impatient', '_angry', '_sad')]
 names += ['bed4', 'bed5', 'bed6', 'bed7', 'bed8', 'toy_carrot', 'toy_teddy', 'toy_rope', 'jukebox', 'tipjar', 'aquarium', 'balloons',
           'register', 'clover']
-names += [a + t for a in ('art_', 'plant_', 'bg_wall_', 'counter_') for t in ('candy', 'space', 'jungle')]
-names += ['p_' + b + '_' + t for b in ('pancake', 'waffle') for t in ('banana', 'sprinkle', 'cream_banana', 'cream_sprinkle', 'berry_banana',
-          'berry_sprinkle', 'blue_banana', 'blue_sprinkle', 'choc_banana', 'choc_sprinkle', 'banana_sprinkle')]
-worn = {'hat': 'party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller', 'glasses': 'round hearts stars shades', 'bow': 'pink daisy rainbow tie',
-        'back': 'cape wings', 'paws': 'socks boots'}
-names += ['pet_' + f + m for f in ('gold', 'cocoa', 'snow', 'berry', 'lilac', 'mint', 'sky') for m in moods]
+names += [a + t for a in ('art_', 'plant_', 'counter_') for t in ('candy', 'space', 'jungle', 'winter', 'ocean', 'farm', 'castle', 'sakura')]
+names += ['piggy', 'goldbell', 'cookbook', 'eggtimer', 'mixer', 'juicer', 'popper', 'trophy']
+worn = {'hat': 'party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller bunny viking headphones halo strawberry frog winter galaxy phoenix',
+        'glasses': 'round hearts stars shades flower goggles pixel diamond', 'bow': 'pink daisy rainbow tie bee moon clover comet',
+        'back': 'cape wings dragon', 'paws': 'socks boots'}
+names += ['pet_' + f + m for f in ('gold', 'cocoa', 'snow', 'berry', 'lilac', 'mint', 'sky', 'peach', 'midnight', 'cherry', 'teal', 'galaxy') for m in moods]
 names += [f'wear_{s}_{k}{m}' for s, ks in worn.items() for k in ks.split() for m in moods]
 for old in [*assets.glob('rosy*.webp'), *assets.glob('wear_back_pack*.webp')]:
     old.unlink()
 names += ['strawberries', 'waffle', 'iron_open', 'iron_filled', 'iron_closed', 'blue_bowl', 'choc_bowl', 'cocoa', 'mug_empty',
           'cocoa_pot', 'clock', 'warmer', 'fridge', 'sofa', 'seat', 'radio', 'bed1', 'bed2', 'bed3', 'toy_ball', 'toy_bone',
-          'toy_duck', 'art_rainbow', 'art_beach', 'plant_rainbow', 'plant_beach', 'bg_wall_rainbow', 'bg_wall_beach',
+          'toy_duck', 'art_rainbow', 'art_beach', 'plant_rainbow', 'plant_beach',
           'counter_rainbow', 'counter_beach']
 for old in ('pancake_plate', 'plate_cream', 'raw', 'bubbles', 'pancake', 'dark', 'burnt', 'glass_empty', 'lemonade', 'cream',
             'batter', 'jug', 'griddle', 'bin', 'strawberries', 'iron_open', 'iron_filled', 'iron_closed', 'blue_bowl',
@@ -93,7 +128,7 @@ manifest = {
 (root / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
 
 files = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css']
-files += [f'js/{n}.js' for n in ('config', 'text', 'crowd', 'visitors', 'stage', 'logic', 'career', 'audio', 'view', 'main')]
+files += [f'js/{n}.js' for n in ('config', 'text', 'crowd', 'visitors', 'menu', 'stage', 'logic', 'career', 'audio', 'view', 'main')]
 files += sorted('assets/' + p.name for p in assets.glob('*.webp'))
 files += ['icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']
 digest = hashlib.sha256()

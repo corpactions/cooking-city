@@ -21,7 +21,7 @@ crowd.outfit = lambda kind, *a: seen.update(wear=kind)
 SILVER = ('#8c8a90', '#e8e6e2')
 patient, hurried = ['grandma', 'grandpa', 'bear', 'panda', 'koala', 'pig', 'polar', 'hamster'], ['bunny', 'fox', 'mouse', 'frog', 'monkey', 'deer']
 numbered = []
-for i in range(1, 174):
+for i in range(1, 274):
     seen.clear()
     crowd.neighbor(i)
     name = 'n%02d' % i

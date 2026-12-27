@@ -540,3 +540,6 @@ PAIRS = [(), ('cream',), ('berry',), ('blue',), ('choc',), ('cream', 'berry'), (
 for _base in ('pancake', 'waffle'):
     for _tops in PAIRS:
         SPRITES['_'.join(('p', _base) + _tops)] = (topped(_base, _tops), 34, 320)
+
+# the empty plate on the counter, drawn exactly as the full ones are, so food lands on the same plate
+SPRITES['p_empty'] = (food.plate, 34, 320)

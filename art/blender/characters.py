@@ -512,7 +512,12 @@ FURS = {
     'mint': (('#94d8b8', '#d8f4e6', '#6fbf9c'), ('#a2e0c2', '#86cca8', '#b8ead2'), ('#e8faf2', '#d6f2e4'), ('#76c2a0', '#60ac8a', '#94d8b8')),
     'sky': (('#92c4ee', '#d6eafc', '#6ca4d8'), ('#a2ceF2', '#84b8e4', '#b8daf6'), ('#eaf5ff', '#d8ebfc'), ('#74aade', '#5e94c8', '#92c4ee')),
     'lilac': (('#b9a0e0', '#e4d8f6', '#9a7fc8'), ('#c5adea', '#a98fd4', '#d5c2f2'), ('#eee6fb', '#dfd2f4'), ('#a288d0', '#8d72bc', '#b9a0e0')),
+    'peach': (('#f6b48a', '#ffe0c8', '#de8f62'), ('#f9c09a', '#eca078', '#fcd0b0'), ('#fee8da', '#fbd8c4'), ('#e89c72', '#d4845a', '#f6b48a')),
+    'midnight': (('#4a4a6e', '#8a8ab4', '#34345a'), ('#54547a', '#3e3e62', '#646490'), ('#a4a4cc', '#8c8cb6'), ('#404064', '#30304e', '#54547a')),
+    'cherry': (('#c8464e', '#f4a8a4', '#a22e38'), ('#d25058', '#b83a44', '#de666c'), ('#f8bcb8', '#f0a29e'), ('#ac323c', '#94242e', '#c8464e')),
+    'teal': (('#3fa9ac', '#a8e4e2', '#2c888c'), ('#4ab6b8', '#36979a', '#62c4c4'), ('#bcecea', '#a2deda'), ('#308e92', '#24767a', '#3fa9ac')),
 }
+FURS['galaxy'] = (('#4b2a8a', '#9a7cf0', '#2c1660'), ('#57329c', '#40217a', '#6c44b8'), ('#c9b4ff', '#a98ee8'), ('#3a1d70', '#2a1254', '#4b2a8a'))
 BODY_ITEMS = ('back', 'paws')   # these stay put when her head tips over for a nap
 
 
@@ -529,7 +534,59 @@ def pale_star(x, y, z, r, m, points=5):
     mesh_obj('star', pts, [tuple(range(points * 2))], m, False)
 
 
+def boss():
+    """The Master Chef of the showdown: a cartoon show-off, very tall hat, curly moustache, one eyeglass."""
+    ink = '#2a2130'
+    sk, sm, am = person(skin='#f0c09a', hair=ink, style='none', shirt='#5b2a8f', accent='#f4bb35', iris='#6a3fa0', lip='#a8404c', width=1.12,
+           head=(0.98, 1.04))
+    hm, gold = mat(ink, 0.35, coat=0.3), mat('#f4bb35', 0.22, metal=1)
+    blob([((0, 0.22, 2.80), (0.84, 0.66, 0.66))] + [((s * 0.70, -0.08, 2.86), (0.17, 0.30, 0.36)) for s in (-1, 1)], hm, voxel=0.028, smooth=5)
+    arms(sk, sm)
+    for s in (-1, 1):
+        tube([(s * 0.02, -0.82, 2.33), (s * 0.24, -0.82, 2.27), (s * 0.46, -0.72, 2.31), (s * 0.58, -0.64, 2.44), (s * 0.50, -0.66, 2.53), (s * 0.43, -0.70, 2.47)],
+             [0.075, 0.07, 0.05, 0.035, 0.025, 0.012], hm)
+        for k in range(3):
+            ball((s * 0.22, -0.58 + k * 0.01, 1.28 - k * 0.34), 0.075, gold)
+        tube([(s * 0.10, -0.50, 1.70), (s * 0.46, -0.52, 1.42), (s * 0.34, -0.55, 0.60)], 0.045, gold)
+    tube([(0.285 + math.cos(a) * 0.235, -0.85, 2.66 + math.sin(a) * 0.22) for a in [i * math.pi / 10 for i in range(20)]], 0.028, gold, cyclic=True)
+    tube([(0.50, -0.82, 2.56), (0.66, -0.66, 2.05), (0.42, -0.58, 1.65)], 0.012, gold)
+    white = mat('#fffdf8', 0.7, sheen=0.4)
+    lathe([(0, 3.28), (0.62, 3.28), (0.60, 3.52), (0.56, 3.55), (0.62, 4.16), (0, 4.2)], white)
+    blob([((0, 0, 4.30), (0.74, 0.60, 0.36)), ((-0.50, 0, 4.20), 0.32), ((0.50, 0, 4.20), 0.32), ((0, 0, 4.48), 0.34)], white, voxel=0.035, smooth=6)
+    lathe([(0.615, 3.33), (0.64, 3.33), (0.63, 3.50), (0.605, 3.50)], mat('#c0283c', 0.4, coat=0.5))
+    ball((0, -0.62, 3.72), (0.13, 0.05, 0.13), gold)
+
+
 def hat(kind):
+    if kind == 'galaxy':                                 # a ring of planets and stars that floats over her
+        ringm = mat('#8fd8ff', 0.15, emit=1.6)
+        tube([(math.cos(a) * 0.80, -0.05 + math.sin(a) * 0.30, 3.18 + math.cos(a) * 0.16) for a in [i * math.pi / 20 for i in range(40)]], 0.026, ringm, cyclic=True)
+        gold = mat('#f4bb35', 0.22, metal=1, emit=0.2)
+        lathe([(0.36, 2.62), (0.42, 2.80), (0.38, 2.80), (0.32, 2.64)], mat('#3a1d70', 0.2, metal=0.7), loc=(0, -0.08, 0))
+        for i in range(5):
+            a = -math.pi / 2 + (i - 2) * 0.62
+            x, y = math.cos(a) * 0.40, -0.08 + math.sin(a) * 0.40
+            tube([(x, y, 2.78), (x * 1.08, y, 3.02 + (0.14 if i == 2 else 0))], [0.075, 0.01], gold)
+            ball((x * 1.08, y, 3.06 + (0.14 if i == 2 else 0)), 0.07, mat(('#ff5fa2', '#36e0ff', '#fff27a', '#69ff9a', '#c98bff')[i], 0.1, emit=1.6))
+        for x, z, r, c in ((-0.80, 3.06, 0.14, '#ff8a3c'), (0.80, 3.36, 0.11, '#c65cff'), (0.30, 3.50, 0.08, '#4dd0ff')):
+            ball((x, -0.1, z), r, mat(c, 0.25, coat=0.8, emit=0.5))
+        for x, z, r in ((-0.55, 3.52, 0.12), (0.92, 2.98, 0.09), (-1.00, 2.70, 0.08), (0.0, 3.62, 0.10)):
+            spark(x, -0.3, z, r)
+        return
+    if kind == 'phoenix':                                # a crown of flames
+        gold = mat('#f4bb35', 0.22, metal=1)
+        lathe([(0.40, 2.56), (0.45, 2.76), (0.40, 2.76), (0.36, 2.58)], gold, loc=(0, -0.08, 0))
+        ball((0, -0.54, 2.68), 0.09, mat('#ff2d55', 0.08, coat=1, emit=0.8))
+        for i in range(9):
+            a = -math.pi / 2 + (i - 4) * 0.42
+            x, y = math.cos(a) * 0.40, -0.08 + math.sin(a) * 0.38
+            h = 0.92 - abs(i - 4) * 0.13
+            for col, w, k in (('#ff3b20', 0.13, 1.0), ('#ff9a14', 0.085, 0.74), ('#ffe84a', 0.05, 0.46)):
+                tube([(x, y - (1 - k) * 0.12, 2.74), (x * 1.35, y - (1 - k) * 0.12, 2.74 + h * k * 0.55), (x * 1.12, y - (1 - k) * 0.12, 2.74 + h * k)],
+                     [w, w * 0.8, 0.008], mat(col, 0.4, emit=1.1))
+        for x, z in ((-0.72, 3.40), (0.66, 3.55), (0.90, 3.00)):
+            spark(x, -0.3, z, 0.08, '#ffb13b')
+        return
     if kind == 'party':
         lathe([(0.34, 0), (0.20, 0.34), (0.03, 0.72), (0, 0.74)], mat('#4a8fd4', 0.35, coat=0.5), loc=(0.10, -0.12, 2.56), rot=(0, 12, 0))
         ball((0.25, -0.12, 3.43), 0.12, mat('#ffd35c', 0.6, sheen=0.5))
@@ -608,7 +665,58 @@ def hat(kind):
         lathe([(0.50, 0.09), (0.475, 0.22)], mat('#2fa3c9', 0.5), loc=(0, -0.02, 2.54), rot=(-10, 0, 0))
 
 
+    elif kind == 'bunny':
+        white, pink = mat('#fbf7f2', 0.8, sheen=0.5), mat('#f7a8bc', 0.6)
+        tube([(math.cos(a) * 0.56, -0.10, 2.30 + math.sin(a) * 0.40) for a in [math.pi * (0.16 + 0.68 * i / 10) for i in range(11)]], 0.05, white)
+        for s in (-1, 1):
+            ball((s * 0.30, -0.10, 3.10), (0.15, 0.10, 0.46), white, rot=(0, s * 14, 0))
+            ball((s * 0.30, -0.20, 3.10), (0.07, 0.03, 0.33), pink, rot=(0, s * 14, 0))
+    elif kind == 'viking':
+        steel, bone = mat('#aeb6c2', 0.3, metal=1), mat('#fbf0d6', 0.45, coat=0.4)
+        lathe([(0.54, 0), (0.50, 0.24), (0.30, 0.44), (0, 0.50)], steel, loc=(0, -0.06, 2.52))
+        tube([(math.cos(a) * 0.55, -0.06 + math.sin(a) * 0.55, 2.55) for a in [i * math.pi / 14 for i in range(28)]], 0.06, mat('#8a5230', 0.5), cyclic=True)
+        for s in (-1, 1):
+            tube([(s * 0.48, -0.10, 2.68), (s * 0.82, -0.12, 2.82), (s * 0.90, -0.14, 3.12)], [0.14, 0.09, 0.015], bone)
+        ball((0, -0.60, 2.62), 0.08, mat('#f6c02c', 0.25, metal=1))
+    elif kind == 'headphones':
+        dark, pad = mat('#32343c', 0.4), mat('#e4574f', 0.3, coat=0.6)
+        tube([(math.cos(a) * 0.90, -0.08, 2.14 + math.sin(a) * 0.72) for a in [i * math.pi / 16 for i in range(17)]], 0.07, dark)
+        for s in (-1, 1):
+            ball((s * 0.90, -0.14, 2.16), (0.17, 0.24, 0.30), pad)
+            ball((s * 1.00, -0.16, 2.16), (0.09, 0.14, 0.18), dark)
+    elif kind == 'halo':
+        ring_m = mat('#ffe36b', 0.25, metal=0.6, emit=0.8)
+        tube([(math.cos(a) * 0.46, -0.10 + math.sin(a) * 0.40, 3.00 + math.sin(a) * 0.05) for a in [i * math.pi / 16 for i in range(32)]], 0.065, ring_m, cyclic=True)
+        for x, z in ((-0.66, 3.10), (0.68, 3.02)):
+            pale_star(x, -0.40, z, 0.10, ring_m)
+    elif kind == 'strawberry':
+        red, leaf = mat('#e4304f', 0.45, coat=0.3), mat('#3f9e4a', 0.6)
+        lathe([(0.56, 0), (0.54, 0.18), (0.40, 0.42), (0.18, 0.58), (0, 0.62)], red, loc=(0, -0.08, 2.50))
+        for i in range(6):
+            a = i * math.pi / 3
+            ball((math.cos(a) * 0.18, -0.08 + math.sin(a) * 0.18, 3.10), (0.17, 0.08, 0.04), leaf, rot=(0, 0, math.degrees(a)))
+        tube([(0, -0.08, 3.08), (0.04, -0.08, 3.28)], 0.035, leaf)
+        for x, z in ((-0.30, 2.66), (0.0, 2.72), (0.30, 2.66), (-0.16, 2.90), (0.16, 2.90)):
+            y = -0.08 - math.sqrt(max(0.02, (0.56 - (z - 2.50) * 0.55) ** 2 - x * x))
+            ball((x, y - 0.01, z), (0.035, 0.02, 0.05), mat('#ffe36b', 0.4), seg=10)
+    elif kind == 'frog':
+        green = mat('#6cc04a', 0.75, sheen=0.4)
+        lathe([(0.60, 0), (0.54, 0.24), (0.32, 0.40), (0, 0.45)], green, loc=(0, -0.06, 2.50))
+        for s in (-1, 1):
+            ball((s * 0.30, -0.18, 2.96), 0.19, green)
+            ball((s * 0.30, -0.34, 2.99), (0.12, 0.05, 0.12), mat('#ffffff', 0.3))
+            ball((s * 0.30, -0.39, 2.99), (0.06, 0.03, 0.06), mat('#1a1a22', 0.2))
+        tube([(-0.22, -0.64, 2.68), (0, -0.67, 2.62), (0.22, -0.64, 2.68)], 0.02, mat('#2f6a26', 0.6))
+    elif kind == 'winter':
+        red, white = mat('#3f86d6', 0.85, sheen=0.5, bump=0.5, bump_scale=34), mat('#fff8f0', 0.85, sheen=0.5, bump=0.6, bump_scale=34)
+        lathe([(0.56, 0), (0.52, 0.28), (0.34, 0.48), (0, 0.56)], red, loc=(0, -0.06, 2.52))
+        tube([(math.cos(a) * 0.57, -0.06 + math.sin(a) * 0.57, 2.56) for a in [i * math.pi / 14 for i in range(28)]], 0.10, white, cyclic=True)
+        ball((0, -0.06, 3.16), 0.18, white)
+
+
 def glasses(kind):
+    if kind in ('flower', 'goggles', 'pixel', 'diamond'):
+        return fancy_glasses(kind)
     y, z = -0.95, 2.17
     col = {'round': '#2f8fb0', 'hearts': '#ff3f6c', 'stars': '#ffc21f', 'shades': '#26222e'}[kind]
     m = mat(col, 0.2, coat=0.9, emit=0.1)
@@ -633,15 +741,89 @@ def glasses(kind):
     tube([(-0.09, y, z + 0.06), (0, y - 0.03, z + 0.11), (0.09, y, z + 0.06)], 0.032, m)
 
 
+def fancy_glasses(kind):
+    if kind == 'diamond':
+        y = min(face_front(x, 2.20) for x in (-0.4, -0.2, 0.2, 0.4)) - 0.16
+        gold, ice = mat('#f4bb35', 0.22, metal=1), mat('#aef3ff', 0.02, metal=0.6, coat=1, emit=0.5, alpha=0.85)
+        for s in (-1, 1):
+            pts = [(s * 0.04, y, 2.36), (s * 0.20, y, 2.50), (s * 0.52, y, 2.47), (s * 0.60, y, 2.24), (s * 0.34, y, 1.98), (s * 0.10, y, 2.12)]
+            mesh_obj('gem', pts + [(s * 0.32, y - 0.14, 2.27)], [(i, (i + 1) % 6, 6) for i in range(6)], ice, smooth=False)
+            tube(pts, 0.032, gold, cyclic=True)
+            tube([(s * 0.56, y + 0.03, 2.42), (s * 0.80, -0.30, 2.34)], 0.028, gold)
+            for p in pts[1:4]:
+                ball(p, 0.05, mat('#ffffff', 0.02, emit=1.5))
+            spark(s * 0.66, y - 0.1, 2.55, 0.14, '#ffffff')
+        tube([(-0.06, y, 2.36), (0, y - 0.03, 2.40), (0.06, y, 2.36)], 0.03, gold)
+        return
+    y, z = -0.95, 2.17
+    if kind == 'flower':
+        m = mat('#ff7ab0', 0.35, coat=0.6, emit=0.1)
+        for s in (-1, 1):
+            x = s * 0.31
+            for k in range(7):
+                a = 2 * math.pi * k / 7
+                ball((x + math.cos(a) * 0.25, y, z + math.sin(a) * 0.25), (0.09, 0.04, 0.09), m, seg=14)
+            tube([(x + math.cos(a) * 0.18, y - 0.02, z + math.sin(a) * 0.18) for a in [i * math.pi / 10 for i in range(20)]], 0.035, mat('#ffd23a', 0.3), cyclic=True)
+    elif kind == 'goggles':
+        rim, lens = mat('#f28c28', 0.3, coat=0.7), mat('#7fe3ff', 0.05, coat=1, alpha=0.45)
+        for s in (-1, 1):
+            x = s * 0.31
+            tube([(x + math.cos(a) * 0.25, y, z + math.sin(a) * 0.23) for a in [i * math.pi / 10 for i in range(20)]], 0.075, rim, cyclic=True)
+            ball((x, y + 0.01, z), (0.23, 0.03, 0.21), lens)
+            tube([(x + s * 0.27, y + 0.02, z), (s * 0.72, -0.55, z + 0.05), (s * 0.80, -0.2, z + 0.02)], 0.06, mat('#32343c', 0.4))
+    else:
+        dark = mat('#1c1a24', 0.25, coat=0.8)
+        for s in (-1, 1):
+            x = s * 0.31
+            for dx, dz, w in ((0, 0.09, 0.56), (0, -0.03, 0.48), (0, -0.14, 0.28)):
+                box((x, y, z + dz), (w, 0.06, 0.12), dark, 0.01)
+            box((x - 0.14, y - 0.04, z + 0.09), (0.09, 0.02, 0.08), mat('#ffffff', 0.3, emit=0.8), 0.005)
+            tube([(x + s * 0.27, y + 0.02, z + 0.09), (s * 0.74, -0.55, z + 0.10), (s * 0.80, -0.2, z + 0.06)], 0.035, dark)
+    tube([(-0.09, y, z + 0.06), (0, y - 0.03, z + 0.11), (0.09, y, z + 0.06)], 0.032, mat('#32343c', 0.4))
+
+
 def bow(kind):
     x, z = -0.62, 2.54
     y = min(face_front(x + dx, z + dz) for dx in (-0.3, 0, 0.3) for dz in (-0.15, 0.15)) - 0.13
+    if kind == 'comet':
+        for i, c in enumerate(('#36c5f0', '#b388ff', '#ff5fa2')):
+            tube([(x + 0.02, y, z), (x - 0.22 - i * 0.02, y, z + 0.24 - i * 0.02), (x - 0.62 + i * 0.05, y + 0.05, z + 0.40 - i * 0.20)], [0.085, 0.06, 0.006], mat(c, 0.3, emit=1.2))
+        pts = []
+        for i in range(10):
+            a, r = math.pi / 2 + i * math.pi / 5, 0.24 if i % 2 == 0 else 0.11
+            pts.append((x + 0.06 + math.cos(a) * r, y - 0.06, z - 0.02 + math.sin(a) * r))
+        mesh_obj('comet', pts + [(x + 0.06, y - 0.16, z - 0.02)], [(i, (i + 1) % 10, 10) for i in range(10)], mat('#ffd23a', 0.2, metal=0.6, emit=0.7), smooth=False)
+        spark(x + 0.34, y - 0.1, z + 0.20, 0.09)
+        return
     if kind == 'rainbow':
         for s in (-1, 1):
             for k, c in enumerate(('#ff4d6d', '#ffb703', '#4cd964', '#36c5f0')):
                 r = 0.24 - k * 0.055
                 ball((x + s * 0.22, y - k * 0.04, z + s * 0.07), (r, 0.08, r * 0.82), mat(c, 0.4), seg=22)
         ball((x, y - 0.14, z), 0.11, mat('#b388ff', 0.35, coat=0.5))
+    elif kind == 'bee':
+        yellow, black, wing = mat('#ffc21f', 0.45), mat('#26222e', 0.5), mat('#eaf6ff', 0.15, coat=1, alpha=0.6)
+        for s in (-1, 1):
+            ball((x + s * 0.13, y + 0.02, z + 0.17), (0.11, 0.04, 0.17), wing, rot=(0, s * 30, 0))
+        ball((x, y - 0.04, z), (0.26, 0.14, 0.18), yellow)
+        for dx in (-0.07, 0.09):
+            tube([(x + dx, y - 0.04 - math.cos(a) * 0.15, z + math.sin(a) * 0.17) for a in [i * math.pi / 8 for i in range(16)]], 0.028, black, cyclic=True)
+        ball((x - 0.27, y - 0.06, z + 0.01), 0.10, black)
+        ball((x - 0.31, y - 0.15, z + 0.04), 0.028, mat('#ffffff', 0.3))
+    elif kind == 'moon':
+        m = mat('#ffe36b', 0.3, metal=0.5, emit=0.35)
+        outer = [(x + math.cos(a) * 0.27, y - 0.04, z + math.sin(a) * 0.27) for a in [math.pi * (0.40 + 1.25 * i / 14) for i in range(15)]]
+        tube(outer, [0.015] + [0.075] * 13 + [0.015], m)
+        pale_star(x + 0.17, y - 0.08, z + 0.10, 0.11, m)
+    elif kind == 'clover':
+        green, pale = mat('#2fae4c', 0.45, coat=0.4), mat('#8fe09a', 0.5)
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            for d in (-0.26, 0.26):                  # two rounds to a leaf make the heart shape
+                ball((x + math.cos(a + d) * 0.21, y - 0.04, z + math.sin(a + d) * 0.21), (0.082, 0.045, 0.082), green, seg=16)
+            tube([(x, y - 0.06, z), (x + math.cos(a) * 0.15, y - 0.07, z + math.sin(a) * 0.15)], [0.05, 0.075], green)
+            tube([(x, y - 0.14, z), (x + math.cos(a) * 0.17, y - 0.14, z + math.sin(a) * 0.17)], 0.012, pale)
+        tube([(x, y - 0.02, z - 0.05), (x + 0.02, y - 0.02, z - 0.24), (x + 0.12, y - 0.02, z - 0.33)], 0.03, green)
     elif kind == 'tie':
         blue = mat('#2f6fe0', 0.4, sheen=0.4)
         for s in (-1, 1):
@@ -660,7 +842,35 @@ def bow(kind):
         ball((x, y - 0.1, z), 0.13, mat('#ffc21f', 0.45), seg=20)
 
 
+def spark(x, y, z, r, col='#fff6a0'):
+    m = mat(col, 0.3, emit=2.2)
+    tube([(x - r, y, z), (x, y, z), (x + r, y, z)], [0.004, r * 0.28, 0.004], m)
+    tube([(x, y, z - r * 1.3), (x, y, z), (x, y, z + r * 1.3)], [0.004, r * 0.28, 0.004], m)
+
+
 def back(kind):
+    if kind == 'dragon':
+        rim, gold = mat('#f4bb35', 0.22, metal=1, emit=0.15), mat('#f4bb35', 0.25, metal=1)
+        skin = mat('#12b8a8', 0.3, metal=0.4, coat=0.8, emit=0.3, mottle='#7a3fe0', mottle_scale=1.6)
+        for s in (-1, 1):
+            shoulder, elbow = (s * 0.35, 1.05, 1.30), (s * 1.10, 1.05, 2.55)
+            tips = [(s * 1.72, 1.05, 3.05), (s * 1.74, 1.05, 2.05), (s * 1.66, 1.05, 1.15), (s * 1.22, 1.05, 0.55)]
+            edge = [elbow] + tips
+            verts, faces = [shoulder], []
+            for a, b in zip(edge, edge[1:]):
+                mid = ((a[0] + b[0]) / 2 - s * 0.20, 1.05, (a[2] + b[2]) / 2 - (0.02 if a == elbow else 0.0))
+                verts += [a, mid]
+            verts.append(edge[-1])
+            for i in range(1, len(verts) - 1):
+                faces.append((0, i, i + 1))
+            mesh_obj('wing', verts, faces, skin, smooth=False)
+            tube([shoulder, elbow, tips[0]], [0.11, 0.09, 0.015], gold)
+            for t in tips[1:]:
+                tube([elbow, t], [0.055, 0.012], rim)
+                ball(t, 0.06, rim)
+            spark(s * 1.55, 0.95, 2.55, 0.16, '#9ffcff')
+            spark(s * 1.35, 0.95, 1.55, 0.12)
+        return
     if kind == 'cape':
         red = mat('#d9302f', 0.55, sheen=0.5)
         nx, nz = 24, 12

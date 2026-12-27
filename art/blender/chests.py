@@ -49,7 +49,7 @@ def chest(tier, opened):
         body, band, dark = {
             'light': ('#b06a33', '#7d8896', '#6a3a18'),
             'medium': ('#2f79c4', '#e3eaf4', '#1c4f86'),
-            'big': ('#8a3fc0', '#ffc22e', '#57217f')}[tier]
+            'big': ('#8a3fc0', '#ffc22e', '#57217f'), 'secret': ('#161033', '#ffd23a', '#0c0820')}[tier]
         wood = mat(body, 0.42, coat=0.35, bump=0.25, bump_scale=14)
         metal = mat(band, 0.24, metal=1.0)
         gold = mat('#ffc22e', 0.22, metal=1.0, emit=0.12)
@@ -97,12 +97,12 @@ def chest(tier, opened):
             swing = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-98), 4, 'X') @ Matrix.Translation(-hinge)
             for o in set(bpy.context.scene.collection.objects) - before:
                 o.matrix_world = swing @ o.matrix_world
-            heap = {'light': 40, 'medium': 75, 'big': 130}[tier]
+            heap = {'light': 40, 'medium': 75, 'big': 130, 'secret': 130}[tier]
             rim = mat('#d9930f', 0.3, metal=1)
             box((0, 0, H * 0.34), (W - 2 * t, D - 2 * t, H * 0.55), mat('#e0a21c', 0.35, metal=1, emit=0.15), 0.05)
             for i in range(heap):
                 x, y = random.uniform(-0.98, 0.98), random.uniform(-0.55, 0.50)
-                top = {'light': 0.02, 'medium': 0.22, 'big': 0.45}[tier]
+                top = {'light': 0.02, 'medium': 0.22, 'big': 0.45, 'secret': 0.45}[tier]
                 z = H * 0.60 + random.uniform(0, 0.16) + top * max(0, 1 - (x / 1.1) ** 2 - (y / 0.75) ** 2) * random.uniform(0.6, 1.2)
                 coin((x, y, z), gold, rim, (random.uniform(-0.5, 0.7), random.uniform(-0.5, 0.5)))
             if tier != 'light':
@@ -110,6 +110,23 @@ def chest(tier, opened):
                     x, y = random.uniform(-0.85, 0.85), random.uniform(-0.45, 0.3)
                     gem((x, y, H * 0.95 + (0.34 if tier == 'big' else 0.18) * max(0, 1 - (x / 1.1) ** 2)),
                         random.choice(['#ff3d6e', '#49e0ff', '#3fe06a', '#c65cff']), 0.14)
+        if tier == 'secret':                                        # rainbow crystals, a big star lock and light leaking out
+            cols = ('#ff3d6e', '#ff9a14', '#ffe84a', '#3fe06a', '#49e0ff', '#c65cff')
+            if not opened:
+                for i, c in enumerate(cols):
+                    x = -0.95 + i * 0.38
+                    tube([(x, 0, H + R * 0.76), (x * 1.08, 0, H + R * 0.76 + 0.55 - abs(i - 2.5) * 0.09)], [0.13, 0.008], mat(c, 0.05, coat=1, emit=0.9))
+                for x, z in ((-1.55, 1.9), (1.6, 1.6), (-1.5, 0.5), (1.55, 0.4), (0.3, 2.45)):
+                    m = mat('#fff6a0', 0.3, emit=2.5)
+                    tube([(x - 0.18, -1.0, z), (x, -1.0, z), (x + 0.18, -1.0, z)], [0.004, 0.05, 0.004], m)
+                    tube([(x, -1.0, z - 0.24), (x, -1.0, z), (x, -1.0, z + 0.24)], [0.004, 0.05, 0.004], m)
+                pts = [(math.cos(math.pi / 2 + i * math.pi / 5) * (0.42 if i % 2 == 0 else 0.19), -R - 0.20,
+                        H - 0.04 + math.sin(math.pi / 2 + i * math.pi / 5) * (0.42 if i % 2 == 0 else 0.19)) for i in range(10)]
+                mesh_obj('star', pts + [(0, -R - 0.34, H - 0.04)], [(i, (i + 1) % 10, 10) for i in range(10)], mat('#ffd23a', 0.15, metal=0.7, emit=1.0), smooth=False)
+            for i in range(14):
+                c = cols[i % 6]
+                gem((random.uniform(-0.9, 0.9), -D / 2 - 0.06, random.uniform(0.18, H - 0.2)) if i < 8 else
+                    (random.uniform(-0.85, 0.85), random.uniform(-0.4, 0.3), H * 1.1 if opened else 0.3), c, 0.09 if i < 8 else 0.17)
         bpy.context.view_layer.update()
         turn = Matrix.Rotation(math.radians(-16), 4, 'Z')           # a little turned, so it reads as solid
         for o in bpy.context.scene.collection.objects:
@@ -118,7 +135,7 @@ def chest(tier, opened):
     return build
 
 
-for tier, size in (('light', 0.82), ('medium', 0.94), ('big', 1.08)):
+for tier, size in (('light', 0.82), ('medium', 0.94), ('big', 1.08), ('secret', 1.08)):
     ns['PARTS']['chest_%s' % tier] = (chest(tier, False), size)
     ns['PARTS']['chest_%s_open' % tier] = (chest(tier, True), size)
 args = argv[argv.index('--') + 1:]

@@ -17,11 +17,19 @@ SPRITES.update(food.SPRITES)
 SPRITES.update(extras.SPRITES)
 SPRITES.update(more.SPRITES)
 SPRITES.update(extra2.SPRITES)
+import goods, sweets
+SPRITES.update(sweets.PLATES)
+SPRITES['boss'] = (characters.boss, 6, 400)
+import rivals
+SPRITES.update(rivals.RIVALS)
+SPRITES.update(goods.SPRITES)
 # Rosy is drawn in layers: 'pet-<fur>' is the puppy, 'wear-<slot>.<thing>' is one thing she can wear.
 # Every layer uses the same camera, so they line up when stacked.
 WEAR = ['hat.' + k for k in ('party', 'chef', 'crown', 'wizard', 'flowers', 'sunhat', 'pirate', 'horn', 'tiara', 'cowboy', 'propeller')] + \
     ['glasses.' + k for k in ('round', 'hearts', 'stars', 'shades')] + ['bow.pink', 'bow.daisy', 'bow.rainbow', 'bow.tie'] + \
-    ['back.' + k for k in ('cape', 'wings')] + ['paws.socks', 'paws.boots']
+    ['back.' + k for k in ('cape', 'wings')] + ['paws.socks', 'paws.boots'] + \
+    ['hat.' + k for k in ('bunny', 'viking', 'headphones', 'halo', 'strawberry', 'frog', 'winter')] + \
+    ['glasses.' + k for k in ('flower', 'goggles', 'pixel')] + ['bow.' + k for k in ('bee', 'moon', 'clover', 'comet')] + ['hat.galaxy', 'hat.phoenix', 'glasses.diamond', 'back.dragon']
 for f in characters.FURS:
     SPRITES['pet-' + f] = SPRITES['rosy']
 for w in WEAR:

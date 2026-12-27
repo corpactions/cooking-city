@@ -156,6 +156,18 @@
     happy: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.07, 0.18, 'triangle', 0.16); }); },
     wrong: function () { tone(330, 0, 0.16, 'triangle', 0.2, 260); tone(262, 0.17, 0.26, 'triangle', 0.2, 200); },
     shrug: function () { tone(392, 0, 0.2, 'sine', 0.14, 330); tone(294, 0.2, 0.3, 'sine', 0.14, 262); },
+    plop: function () { tone(520, 0, 0.12, 'sine', 0.2, 180); tone(900, 0.05, 0.08, 'sine', 0.08, 1300); },
+    doom: function () {                                  // low drums and a falling brass, a cartoon villain arriving
+      [0, 0.55, 1.1].forEach(function (t) { tone(70, t, 0.5, 'sine', 0.6, 30); hiss(t, 0.3, 180, 0.35, 'lowpass'); });
+      [[46, 0], [45, 0.55], [41, 1.1]].forEach(function (n) { run([n[0]], 0.1, 0.9, 'sawtooth', 0.12, n[1]); run([n[0] + 7], 0.1, 0.9, 'sawtooth', 0.06, n[1]); });
+      run([34], 0.1, 1.8, 'sawtooth', 0.14, 1.65); hiss(1.65, 1.6, 300, 0.2, 'lowpass', 60); tone(1400, 1.7, 1.2, 'sine', 0.05, 200);
+    },
+    rival_waffle: function () { run([67, 67, 67, 72, 0, 76, 79], 0.11, 0.3, 'sawtooth', 0.07); run([48, 0, 0, 55, 0, 60], 0.11, 0.4, 'triangle', 0.14); hiss(0.66, 0.3, 5000, 0.08, 'highpass'); },
+    rival_berry: function () { [72, 76, 79, 84, 88, 91, 96].forEach(function (n, i) { run([n], 0.1, 0.6, 'sine', 0.1, i * 0.06); }); run([84, 0, 91], 0.16, 0.5, 'triangle', 0.09, 0.55); },
+    rival_scoop: function () { tone(98, 0, 0.6, 'sawtooth', 0.12, 92); tone(147, 0, 0.6, 'sawtooth', 0.06, 140); run([67, 72, 72, 74, 76, 72], 0.13, 0.18, 'square', 0.06, 0.65); tone(1568, 1.5, 0.5, 'sine', 0.12); tone(1568, 1.75, 0.6, 'sine', 0.12); },
+    rival_muffin: function () { run([79, 83, 86, 90, 93, 95, 98], 0.055, 0.45, 'sine', 0.09); hiss(0, 0.5, 500, 0.1, 'bandpass', 6000); run([60, 63, 67, 72], 0.14, 0.5, 'triangle', 0.12, 0.45); },
+    rival_smoothie: function () { [0, 0.25, 0.5, 0.75].forEach(function (t) { tone(150, t, 0.16, 'sine', 0.45, 45); hiss(t + 0.125, 0.05, 7000, 0.12, 'highpass'); }); tone(300, 1.0, 0.12, 'sawtooth', 0.1, 1200); tone(1200, 1.14, 0.12, 'sawtooth', 0.1, 250); run([72, 75, 79, 82], 0.1, 0.16, 'square', 0.06, 1.3); },
+    rival_boss: function () { SOUNDS.doom(); },
     soft: function () { tone(240, 0, 0.1, 'sine', 0.14, 200); },
     smoke: function () { hiss(0, 0.7, 700, 0.22, 'lowpass', 120); },
     bin: function () { hiss(0, 0.12, 1800, 0.18); tone(140, 0.05, 0.2, 'triangle', 0.3, 70); },
@@ -177,6 +189,15 @@
       [72, 76, 79, 84, 88].forEach(function (n) { tone(midi(n), 0.45, 1.5, 'sine', 0.08); tone(midi(n) * 1.004, 0.47, 1.4, 'triangle', 0.04); });
       for (var i = 0; i < 14; i++) tone(2200 + Math.random() * 2200, 0.55 + i * 0.07, 0.12, 'sine', 0.035);
     },
+    // the kitchen: each tool has its own voice
+    pour_waffle: function () { hiss(0, 0.4, 700, 0.2, 'lowpass', 250); tone(196, 0, 0.22, 'sine', 0.14, 110); tone(587, 0.1, 0.12, 'triangle', 0.1); },
+    pour_muffin: function () { tone(300, 0, 0.14, 'sine', 0.22, 140); tone(420, 0.1, 0.14, 'sine', 0.2, 200); run([76, 83], 0.07, 0.2, 'triangle', 0.09, 0.2); },
+    lid: function () { tone(210, 0, 0.12, 'triangle', 0.34, 90); hiss(0, 0.08, 2600, 0.16); tone(1900, 0.02, 0.08, 'square', 0.03); hiss(0.14, 0.5, 5200, 0.1, 'highpass'); },
+    muffinUp: function () { tone(260, 0, 0.1, 'sine', 0.3, 900); run([79, 84, 88], 0.07, 0.3, 'triangle', 0.14, 0.09); },
+    blend: function () { for (var i = 0; i < 14; i++) { tone(150 + i * 16, i * 0.1, 0.11, 'sawtooth', 0.07, 210 + i * 16); hiss(i * 0.1, 0.07, 2000 + i * 180, 0.07, 'bandpass'); } },
+    stack: function () { tone(220, 0, 0.1, 'sine', 0.3, 130); tone(330, 0.12, 0.1, 'sine', 0.3, 200); run([72, 76, 79, 84], 0.06, 0.3, 'triangle', 0.12, 0.26); },
+    boing: function () { tone(180, 0, 0.14, 'sine', 0.24, 430); tone(430, 0.14, 0.18, 'sine', 0.18, 200); },
+    bigRecipe: function () { run([72, 76, 79, 84, 79, 84, 88, 91], 0.075, 0.35, 'triangle', 0.16); run([60, 64, 67, 72], 0, 1.1, 'sine', 0.08, 0.55); dings(0.6, [96, 100, 103, 108]); hiss(0.5, 0.8, 5000, 0.07, 'highpass', 10000); },
     rise: function (p) { tone(380 * p, 0, 0.14, 'sine', 0.26, 900 * p); tone(760 * p, 0.05, 0.16, 'triangle', 0.08); },
     tick: function () { tone(1250, 0, 0.045, 'triangle', 0.09); tone(940, 0.13, 0.045, 'triangle', 0.06); },
     three: function (p) { tone(523 * p, 0, 0.2, 'triangle', 0.18); },
@@ -187,6 +208,15 @@
     knock: function (p) { tone(150 * p, 0, 0.14, 'triangle', 0.3, 70 * p); hiss(0, 0.1, 900 * p, 0.2); for (var i = 0; i < 6; i++) tone((1500 + Math.random() * 900) * p, 0.06 + i * 0.035, 0.07, 'square', 0.03); tone(330 * p, 0.05, 0.25, 'sine', 0.12, 660 * p); },
     chest_light: function () { reels(10); dings(0.55, [84, 88, 91]); coins(0.6, 16); },
     chest_medium: function () { reels(16); dings(0.8, [84, 88, 91, 84, 88, 91, 96]); coins(0.85, 28); },
+    chest_secret: function () {                          // a hush, a rising shimmer, then everything at once
+      tone(110, 0, 1.3, 'sine', 0.22, 440); [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (i) { tone(midi(60 + i * 4), i * 0.13, 0.5, 'sine', 0.07); });
+      hiss(0, 1.3, 400, 0.14, 'bandpass', 8000);
+      [[60, 64, 67, 72], [62, 66, 69, 74], [67, 71, 74, 79]].forEach(function (chord, i) { chord.forEach(function (n) { tone(midi(n + 12), 1.35 + i * 0.3, i === 2 ? 1.8 : 0.3, 'sawtooth', 0.03); tone(midi(n), 1.35 + i * 0.3, 0.5, 'triangle', 0.07); }); });
+      dings(2.3, [96, 100, 103, 108, 103, 108, 112]); coins(1.5, 70); tone(60, 1.35, 0.6, 'sine', 0.5, 30);
+    },
+    secretReveal: function () { run([72, 79, 84, 91, 96], 0.12, 0.7, 'triangle', 0.14, 0.3); dings(1.0, [103, 108, 103, 112]); hiss(0.9, 1.0, 6000, 0.08, 'highpass', 11000); },
+    tip: function () { run([79, 84], 0.09, 0.35, 'sine', 0.16); run([91], 0.09, 0.5, 'sine', 0.09, 0.18); tone(500, 0, 0.1, 'sine', 0.14, 900); },
+    mystery: function () { run([69, 72, 75, 78, 81], 0.1, 0.6, 'sine', 0.09); tone(220, 0, 0.8, 'triangle', 0.1, 330); },
     chest_big: function () {
       reels(24); dings(1.15, [84, 88, 91, 96, 84, 88, 91, 96, 91, 96, 100, 103]); coins(1.2, 55);
       [[60, 64, 67], [65, 69, 72], [67, 71, 74], [72, 76, 79]].forEach(function (chord, i) { chord.forEach(function (n) { tone(midi(n), 1.25 + i * 0.28, i === 3 ? 1.6 : 0.26, 'sawtooth', 0.03); tone(midi(n - 12), 1.25 + i * 0.28, 0.3, 'triangle', 0.07); }); });

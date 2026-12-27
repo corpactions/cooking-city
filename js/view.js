@@ -4,38 +4,79 @@
   'use strict';
   var TEXT = root.TEXT, Sound = root.Sound, Logic = root.Logic, VISITORS = root.VISITORS;
   var SLOT_X = [96, 288, 480, 672];
-  // Everything has one spot on the counter for ever, listed in the order she gets them: [x, y] of its middle.
-  var AT = {
-    plate: [[384, 543], [280, 543], [488, 543], [176, 543], [592, 543]],
-    pan: [[316, 668], [452, 668], [316, 800], [452, 800]],
-    lemon: [[184, 710], [64, 710]],
-    cocoa: [[584, 710], [704, 710]],
-    iron: [[184, 860], [584, 860], [64, 860], [704, 860]],
-    food: { batter: [72, 952], cream: [176, 952], berry: [280, 952], blue: [384, 952], choc: [488, 952], banana: [592, 952], sprinkle: [696, 952] },
-    cooktop: [384, 734], tray: [384, 952], bin: [712, 552]
+  /* Even, centred places for n things between two edges, no further apart than `most`. */
+  function spread(n, left, right, most) {
+    var gap = Math.min(most, (right - left) / n), xs = [];
+    for (var i = 0; i < n; i++) xs.push((left + right) / 2 + (i - (n - 1) / 2) * gap);
+    return { xs: xs, gap: gap };
+  }
+  var ART = { pancakemix: 'k_mix_pancake', wafflemix: 'k_mix_waffle', muffinmix: 'k_mix_muffin', jug_lemon: 'k_jug_juice', jug_cocoa: 'k_jug_cocoa', jug_milk: 'k_jug_milk' };
+  var STOCK_OF = { pancakemix: 'batter', wafflemix: 'batter', jug_lemon: 'lemon', jug_cocoa: 'cocoa' };
+  var COOKING = {
+    pancake: { raw: 'raw', bubbles: 'raw', ready: 'pancake', dark: 'dark', burnt: 'burnt' },
+    waffle: { open: 'waffle_raw', cooking: 'waffle_shut', ready: 'waffle', dark: 'waffle_dark', burnt: 'waffle_burnt' },
+    muffin: { cooking: 'muffin_bake', ready: 'muffin', burnt: 'muffin_burnt' }
   };
-  var GLASS_DOWN = 47;                               // the glass stands this far in front of its jar
+  var BLEND = { berry: 'berry', blue: 'purple', banana: 'banana', choc: 'choco' };
+  var LIFT = 9;                                      // a glass stands this far up on its coaster
+
+  /* Where everything goes today: it is laid out for what she owns, so it is large when there is little. */
+  function layout(shop) {
+    var kit = shop.kit, at = { plate: [], cook: [], cup: [], ing: {}, bin: [708, 592] };
+    var n = shop.plates.length, rows = n <= 5 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
+    at.pk = rows.length === 1 ? 0.80 : 0.575;
+    var pg = rows.length === 1 ? 136 : 104, wide = [];
+    rows.forEach(function (c, r) {
+      var y = rows.length === 1 ? 573 : [540, 606][r];
+      spread(c, 124, 644, pg).xs.forEach(function (x) { at.plate.push([x, y]); wide.push(x); });
+    });
+    at.platePanel = [Math.min.apply(null, wide) - pg / 2 - 4, 503, Math.max.apply(null, wide) + pg / 2 + 4, 643];
+
+    var cooks = shop.cookers.length, cups = shop.cups.length, two = cooks > 3, top = Math.ceil(cooks / 2), left = Math.ceil(cups / 2);
+    var crow = two ? [top, cooks - top] : [cooks], ys = two ? [698, 800] : [758];
+    var cols = crow[0] + (left ? 1 : 0) + (cups - left ? 1 : 0), s = spread(cols, 6, 762, two ? 150 : 176);
+    at.ck = Math.min(two ? 0.9 : 1.12, s.gap / 136);
+    crow.forEach(function (c, r) { for (var j = 0; j < c; j++) at.cook.push([s.xs[j + (left ? 1 : 0)], ys[r]]); });
+    [[0, left, s.xs[0]], [left, cups, s.xs[cols - 1]]].forEach(function (side) {
+      var count = side[1] - side[0];
+      for (var i = 0; i < count; i++) at.cup.push([side[2], count === 1 ? (two ? 765 : 774) : [722, 824][i]]);
+    });
+    at.cupk = [];
+    for (var c = 0; c < cups; c++) at.cupk.push((c < left ? left : cups - left) === 1 ? 1.02 : 0.80);
+
+    var back = shop.mixes().map(function (f) { return f + 'mix'; }).concat(['jug_lemon'], kit.cocoa ? ['jug_cocoa'] : [], kit.sweets.smoothie ? ['jug_milk'] : []);
+    var front = kit.toppings.slice(), one = back.length + front.length <= 6;
+    var lines = one ? [back.concat(front)] : [back, front].filter(function (l) { return l.length; });
+    var across = [], half = 72;
+    lines.forEach(function (names, r) {
+      var sp = spread(names.length, 22, 742, one ? 150 : 122);
+      at.ik = Math.min(one ? 1.02 : 0.66, sp.gap / 116);
+      names.forEach(function (id, i) { at.ing[id] = [sp.xs[i], one ? 950 : [919, 983][r], at.ik, sp.gap, one ? 0 : [886, 952][r]]; across.push(sp.xs[i]); });
+      if (!one) half = Math.max(half, sp.gap / 2 - 1);
+    });
+    at.ingPanel = [Math.min.apply(null, across) - half, 866, Math.max.apply(null, across) + half, 1016];
+    return at;
+  }
 
   /* A piece of the 3D counter, its own middle at (x, y) inside a box that starts at (ox, oy). */
-  function piece(parent, name, x, y, ox, oy, cls) {
+  function piece(parent, name, x, y, ox, oy, cls, k) {
     var img = document.createElement('img');
     img.className = 'piece ' + (cls || '');
     img.alt = '';
     img.draggable = false;
     img._at = [x - (ox || 0), y - (oy || 0)];
+    img._k = k || 1;
     parent.appendChild(img);
     setPiece(img, name);
     return img;
   }
   function setPiece(img, name) {
     if (img.dataset.n === name) return;
-    var b = root.STAGE[name];
+    var b = root.STAGE[name], k = img._k;
     img.dataset.n = name;
     img.src = 'assets/' + name + '.webp';
-    img.style.cssText = 'left:' + (img._at[0] + b[0]) + 'px;top:' + (img._at[1] + b[1]) + 'px;width:' + b[2] + 'px;height:' + b[3] + 'px';
+    img.style.cssText = 'left:' + (img._at[0] + b[0] * k) + 'px;top:' + (img._at[1] + b[1] * k) + 'px;width:' + b[2] * k + 'px;height:' + b[3] * k + 'px';
   }
-  function drinkFrame(v) { return v <= 0 ? 0 : v > 1 ? 7 : v >= root.CONFIG.pour.good ? 6 : Math.max(1, Math.min(5, Math.round(v / 0.15))); }
-
   function el(parent, cls, x, y, w, h, html) {
     var d = document.createElement('div');
     d.className = cls;
@@ -123,17 +164,44 @@
     node.dataset.k = key;
     node.innerHTML = petLayers(wear, mood).map(function (n) { return pic(n); }).join('');
   }
-  function orderPic(want) {
-    var a = want.split('+');                          // a drink with something in it is its own mixed drink
-    return a[0] === 'lemon' || a[0] === 'cocoa' ? 's_order_' + a[0] + (a[1] ? '_' + a[1] : '') : 'p_' + a.join('_');
-  }
-  /* Anything past the first thing in a drink is shown beside it. */
-  function orderHtml(want) {
-    var a = want.split('+');
-    return pic(orderPic(want)) + (Logic.isDrink(want) && a.length > 2
-      ? '<span class="adds">' + a.slice(2).map(function (t) { return pic('s_' + t); }).join('') + '</span>' : '');
-  }
+  function orderPic(want) { return 'p_' + want.split('+').join('_'); }
+  function orderHtml(want) { return pic(orderPic(want)); }
   function plateName(p) { return orderPic(Logic.plateKey(root.CONFIG, p)); }
+
+  /* ---------- the room behind the customers, the same in the shop and between days ----------
+     A soft wall, what she has bought set out on one long shelf, and the big things in the gaps. */
+  var SHELF = [['register', 'register'], ['music', 'radio'], ['tipjar', 'tipjar'], ['warm', 'warmer'], ['clover', 'clover'], ['goldbell', 'goldbell'], ['piggy', 'piggy'],
+    ['cookbook', 'cookbook'], ['eggtimer', 'eggtimer'], ['mixer', 'mixer'], ['juicer', 'juicer'], ['popper', 'popper'], ['trophy', 'trophy']];
+  var SHELF_SIZE = { goldbell: 0.82, eggtimer: 0.84, clover: 0.94, tipjar: 0.95, piggy: 0.86, cookbook: 0.92, radio: 1.12, popper: 1.05 };
+  /* wall, art, plant, lights are theme names; up is what she owns. Returns the things she can tap, by upgrade. */
+  function room(parent, look, drop) {
+    var up = look.up || {}, things = {};
+    function themed(spot) { return look[spot] && look[spot] !== 'cozy' ? look[spot] : ''; }
+    function stand(key, name, cx, w, h, bottom, cls) {
+      var d = el(parent, 'layer stand ' + (cls || 'soft'), cx - w / 2, bottom - h, w, h, pic(name, 'fill'));
+      if (key) things[key] = d;
+      return d;
+    }
+    el(parent, 'layer wallpaper', 0, 0, 768, 520 + (drop || 0), pic('bg_wall' + (themed('wall') ? '_' + themed('wall') : ''), 'fill'));
+    if (drop) parent = el(parent, 'room', 0, drop, 768, 520);      // the same room, hung lower between days
+    if (themed('lights')) el(parent, 'layer', 0, 62, 768, 60, lights(look.lights));
+    if (themed('art')) stand(null, 'art_' + look.art, 384, 96, 76, 262);
+    if (themed('plant')) stand(null, 'plant_' + look.plant, 34, 74, 120, 446);
+    if (up.jukebox) stand('jukebox', 'jukebox', 192, 96, 158, 446);
+    if (up.sofa) stand('sofa', 'sofa', 384, 190, 110, 446);
+    if (up.aquarium) stand('aquarium', 'aquarium', 384, 92, 84, 350);
+    if (up.fridge) stand('fridge', 'fridge', 576, 116, 190, 446);
+    if (up.balloons) stand('balloons', 'balloons', 632, 58, 92, 292, 'soft floaty');
+    if (up.seat) stand('seat', 'seat', 712, 108, 92, 446);
+    var mine = SHELF.filter(function (t) { return up[t[0]]; });
+    el(parent, 'layer', 0, 0, 768, 520, pic('shelf', 'fill'));
+    var gap = Math.min(96, 712 / Math.max(1, mine.length));
+    mine.forEach(function (t, i) {
+      var k = SHELF_SIZE[t[1]] || 1, w = Math.min(70, gap * 0.84) * k;
+      things[t[0]] = stand(null, t[1], 384 + (i - (mine.length - 1) / 2) * gap, w, 62 * k, 154, 'onshelf');
+    });
+    return things;
+  }
   /* Confetti or coins raining down, with a flashing sign if there is something to shout. Only for show. */
   var BRIGHT = ['#ff4d6d', '#ffb703', '#ffe63b', '#4cd964', '#36c5f0', '#b388ff'];
   function party(parent, kind, count, banner) {
@@ -146,7 +214,10 @@
       html += kind === 'coin' ? '<img src="assets/coin.webp" alt="" style="' + style + '">'
         : '<i style="' + style + ';background:' + BRIGHT[i % BRIGHT.length] + '"></i>';
     }
-    if (banner) html += '<div class="shout">' + banner + '</div>';
+    if (banner && !document.querySelector('.announce.trick')) {   // a Chef's warning keeps the space to itself
+      Array.prototype.forEach.call(document.querySelectorAll('.announce'), function (n) { n.remove(); });
+      html += '<div class="shout">' + banner + '</div>';
+    }
     box.innerHTML = html;
     setTimeout(function () { box.remove(); }, 2800);
   }
@@ -154,7 +225,9 @@
   /* String of little lights for the lights decoration. */
   function lights(theme) {
     if (!theme || theme === 'cozy') return '';
-    var cols = theme === 'rainbow' ? ['#ff5d6c', '#ffb22e', '#ffe63b', '#5fd66b', '#4fb3ff', '#b384ff'] : ['#fff6c2', '#7fe3ff', '#ffc98a'];
+    var cols = { rainbow: ['#ff5d6c', '#ffb22e', '#ffe63b', '#5fd66b', '#4fb3ff', '#b384ff'], winter: ['#ffffff', '#a6d8ff', '#cfe8ff'],
+      ocean: ['#7fe3ff', '#ffffff', '#ffc98a'], farm: ['#ffd36b', '#ff8a5c', '#fff0b0'], castle: ['#ffe36b', '#d8b4ff', '#ff9ad0'],
+      sakura: ['#ffffff', '#ff9fc0', '#ffe36b'] }[theme] || ['#fff6c2', '#7fe3ff', '#ffc98a'];
     var html = '<svg class="lights" viewBox="0 0 768 70" width="768" height="70"><path d="M0 8Q96 52 192 10Q288 52 384 10Q480 52 576 10Q672 52 768 8" fill="none" stroke="#3b2a22" stroke-width="3"/>';
     for (var i = 0; i < 24; i++) {
       var x = 16 + i * 32, t = (x % 192) / 192, y = 10 + Math.sin(t * Math.PI) * 24 + 8;
@@ -206,103 +279,78 @@
     function pips(n) { return n ? '<span class="pips">' + new Array(n + 1).join('<i></i>') + '</span>' : ''; }
     var o = this.opts, self = this, shop = this.shop, kit = shop.kit, look = this.look, up = look.up || {};
     function themed(spot) { return look[spot] && look[spot] !== 'cozy' ? look[spot] : ''; }
-    el(b, 'layer', 0, 0, 768, 520, pic('bg_wall' + (themed('wall') ? '_' + themed('wall') : ''), 'fill'));
-    if (!shop.practice) {                             // morning to sunset, seen through the window
-      this.sky = el(b, 'daysky', 310, 106, 308, 236, '<i></i>');
-      this.skyAt = -1;
-    }
-    if (themed('lights')) el(b, 'layer', 0, 112, 768, 70, lights(look.lights));
-    // the window stays clear so faces and orders stand out: things stand low along the counter, tall ones at the sides
-    if (themed('art')) el(b, 'layer far', 178, 196, 92, 76, pic('art_' + look.art, 'fill'));
-    /* Laid out like a room, and all of it above the counter so nothing is cut off: furniture along the wall,
-       small things on two little shelves under the picture. Sizes are against each other, the fridge tallest. */
-    function stand(name, x, w, h, bottom, extra) { el(b, 'layer stand far', x, bottom - h, w, h, pic(name, 'fill') + (extra || '')); }
-    var FLOOR = 446, HIGH = 306, LOW = 342;
-    if (up.music || up.clover || up.tipjar) el(b, 'shelf far', 164, HIGH - 2, 128, 8);
-    if (up.register || up.warm) el(b, 'shelf far', 164, LOW - 2, 128, 8);
-    if (up.music) stand('radio', 170, 40, 34, HIGH);
-    if (up.clover) stand('clover', 218, 26, 34, HIGH);
-    if (up.tipjar) stand('tipjar', 254, 30, 34, HIGH);
-    if (up.register) stand('register', 180, 38, 32, LOW);
-    if (up.warm) stand('warmer', 232, 42, 32, LOW);
-    // furniture: the tall ones at the back, the tank on the window sill behind the sofa
-    if (up.fridge) stand('fridge', 628, 136, 214, FLOOR);
-    if (up.balloons) el(b, 'layer far', 702, 140, 62, 98, pic('balloons', 'fill floaty'));     // tied to the top of the fridge
-    if (up.jukebox) stand('jukebox', 532, 98, 164, FLOOR);
-    if (up.aquarium) stand('aquarium', 408, 100, 92, 362);
-    if (up.seat) stand('seat', 160, 116, 98, FLOOR);
-    if (up.sofa) stand('sofa', 280, 196, 118, FLOOR);
-    if (themed('plant')) stand('plant_' + look.plant, 476, 56, 104, FLOOR);
-
+    var things = room(b, look);
     this.customers = [];
     for (var i = 0; i < 4; i++) {
-      var c = this.target('customer' + i, 'customer', SLOT_X[i] - 94, 122, 188, 350);
+      var c = this.target('customer' + i, 'customer', SLOT_X[i] - 94, 172, 188, 272);
       c.innerHTML = '<div class="person">' + pic('grandma') + '</div><div class="bubble"><div class="wants"></div><div class="hearts"></div></div><div class="say"></div>';
       this.customers.push(c);
     }
     el(b, 'layer', 0, 434, 768, 590, pic('counter' + (themed('counter') ? '_' + themed('counter') : ''), 'fill'));
+    el(b, 'layer', 0, 484, 768, 540, pic('k_worktop_' + (themed('counter') || 'cozy'), 'fill'));
     el(b, 'sign', 224, 446, 320, 46).textContent = o.shopName || TEXT.nameDefault;
 
-    piece(b, 's_cook_4', AT.cooktop[0], AT.cooktop[1]);
-    piece(b, 's_tray_7', AT.tray[0], AT.tray[1]);
-
+    var at = this.at = layout(shop);
     this.stockBadges = {};
-    function badge(node, key, id) {
-      if (!shop.stock) return;
-      var n = el(node, 'stock');
-      self.stockBadges[id || key] = { node: n, key: key };
-    }
     function box(id, cls, x, y, w, h) { return self.target(id, cls, x, y, w, h); }
+    function panel(r) { el(b, 'inlay', r[0], r[1], r[2] - r[0], r[3] - r[1]); }
+    function shade(x, y, rx) { el(b, 'shade', x - rx + 4, y - rx * 0.77 + 7, rx * 2 + 2, rx * 1.54 + 4); }
+    panel(at.platePanel);
+    panel(at.ingPanel);
 
     this.plates = shop.plates.map(function (_, i) {
-      var at = AT.plate[i], s = box('plate' + i, 'slot', at[0] - 52, 496, 104, 104);
-      piece(s, 's_plate', at[0], at[1], at[0] - 52, 496);
-      s.insertAdjacentHTML('beforeend', pic('p_pancake', 'food'));
+      var p = at.plate[i], k = at.pk, w = 62 * k * 1.3;
+      shade(p[0], p[1], 62 * k);
+      var h = at.platePanel && at.pk < 0.7 ? 66 : w * 1.64, oy = p[1] - h / 2;
+      var s = box('plate' + i, 'slot', p[0] - w, oy, w * 2, h);
+      s.food = piece(s, 'k_plate', p[0], p[1], p[0] - w, oy, 'food', k);
       return s;
     });
 
-    this.drinkBoxes = { lemon: [], cocoa: [] };
-    ['lemon', 'cocoa'].forEach(function (kind) {
-      var mouth = kind === 'lemon' ? 'glass' : 'mug';
-      shop.drinks(kind).forEach(function (_, i) {
-        var at = AT[kind][i], ox = at[0] - 56, oy = 600;
-        var s = box(kind + i, 'station ' + kind, ox, oy, 112, 170);
-        piece(s, 's_jar_' + kind, at[0], at[1], ox, oy);
-        var cup = piece(s, 's_' + mouth + '_0', at[0], at[1] + GLASS_DOWN, ox, oy);
-        var stream = el(s, 'stream', 51, at[1] + 2 - oy, 10, 40, '<i></i>');
-        badge(s, kind, kind + i);
-        self.drinkBoxes[kind].push({ box: s, cup: cup, mouth: mouth, stream: stream });
-      });
-    });
-
-    this.spots = shop.spots.map(function (_, i) {
-      var at = AT.pan[i], ox = at[0] - 66, oy = at[1] - 66;
-      var s = box('griddle' + i, 'griddle' + (up.fast ? ' quick' : ''), ox, oy, 132, 128);
-      piece(s, 's_pan', at[0], at[1], ox, oy, 'body');
-      el(s, 'glow');
-      s.cake = piece(s, 's_cake_raw', at[0], at[1] - 9, ox, oy, 'cake');
-      s.insertAdjacentHTML('beforeend', '<div class="steam s1"></div><div class="steam s2"></div><div class="steam s3"></div>' +
-        '<svg class="spark" viewBox="0 0 80 80"><path d="M30 6l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M62 44l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>' +
+    this.cookers = shop.cookers.map(function (_, i) {
+      var p = at.cook[i], k = at.ck, w = 66 * k, ox = p[0] - w, oy = p[1] - w;
+      shade(p[0], p[1], 60 * k);
+      var two = shop.cookers.length > 3, h = two ? 102 : w * 1.9;
+      if (two) oy = p[1] - 51;
+      var s = box('cook' + i, 'cooker' + (up.fast ? ' quick' : ''), ox, oy, w * 2, h);
+      s.body = piece(s, 'k_cook_empty', p[0], p[1], ox, oy, 'body', k);
+      s.insertAdjacentHTML('beforeend', '<div class="glow"></div><div class="steam s1"></div><div class="steam s2"></div><div class="steam s3"></div>' +
+        '<svg class="spark" viewBox="0 0 80 80"><path d="M30 6l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M62 44l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg><span class="light"></span>' +
         (i === 0 ? pips(up.fast) : ''));
       return s;
     });
 
-    this.irons = shop.irons.map(function (_, i) {
-      var at = AT.iron[i], ox = at[0] - 58, oy = 772;
-      var s = box('iron' + i, 'iron', ox, oy, 116, 120);
-      s.body = piece(s, 's_iron_open', at[0], at[1], ox, oy, 'body');
-      s.insertAdjacentHTML('beforeend', '<span class="light"></span><div class="steam s1"></div><div class="steam s2"></div>' + (i === 0 ? pips(up.iron) : ''));
-      return s;
+    this.cups = shop.cups.map(function (_, i) {
+      var p = at.cup[i], k = at.cupk[i], w = 54 * k, ox = p[0] - w, oy = p[1] - 104 * k;
+      shade(p[0], p[1], 46 * k);
+      var h = 150 * k;
+      if (shop.cups.length > 2) { oy = p[1] - 70; h = 102; }
+      var s = box('cup' + i, 'station cup', ox, oy, w * 2, h);
+      piece(s, 'k_cupbase', p[0], p[1], ox, oy, 'base', k);
+      var glass = piece(s, 'k_fill_empty', p[0], p[1] - LIFT * k, ox, oy, 'glass', k);
+      var stream = el(s, 'stream', w - 5, 0, 10, 40, '<i></i>');
+      return { box: s, glass: glass, stream: stream, k: k, y: p[1] - LIFT * k - oy };
     });
 
-    ['batter'].concat(kit.toppings).forEach(function (t) {
-      var at = AT.food[t], ox = at[0] - 52, oy = 904;
-      var s = box(t, 'food ' + t, ox, oy, 104, 104);
-      piece(s, 's_' + t, at[0], at[1], ox, oy);
-      badge(s, t);
+    Object.keys(at.ing).forEach(function (id) {
+      var p = at.ing[id], k = p[2], w = 58 * k, ox = p[0] - w, oy = p[1] - w * 1.25, jug = id.indexOf('jug_') === 0;
+      shade(p[0], p[1], 46 * k * (jug ? 0.9 : 1));
+      var bw = Math.min(w * 2, p[3] - 2), h = w * 2.05;
+      ox = p[0] - bw / 2;
+      if (p[4]) { oy = p[4]; h = 64; }
+      var s = box(id, 'food ' + (jug ? 'jug ' : '') + id, ox, oy, bw, h);
+      piece(s, ART[id] || 'k_top_' + (id === 'pinkice' ? 'pink' : id), p[0], p[1], ox, oy, '', k);
+      var key = STOCK_OF[id] || id;
+      if (shop.stock && shop.stocked(key)) self.stockBadges[id] = { node: el(s, 'stock'), key: key };
     });
-    var bin = box('bin', 'trash', AT.bin[0] - 52, 496, 104, 108);
-    piece(bin, 's_bin', AT.bin[0], AT.bin[1], AT.bin[0] - 52, 496);
+
+    shade(at.bin[0], at.bin[1], 40);
+    var bin = box('bin', 'trash', at.bin[0] - 56, 504, 112, 120);
+    piece(bin, 'k_bin', at.bin[0], at.bin[1], at.bin[0] - 56, 504, '', 0.84);
+
+    // tapping something she has bought says what it does
+    Object.keys(things).forEach(function (key) { if (TEXT.does[key] && !shop.practice) self.asInfo(things[key], 'thing:' + key); });
+    (look.fresh || []).forEach(function (key) { if (things[key]) things[key].classList.add('arrives'); });
 
     var wear = look.wear || {};
     var bed = wear.bed || 'cushion';
@@ -313,20 +361,20 @@
     ['', 'happy', 'perk', 'cover', 'nap'].forEach(function (m) {     // so a new face never flickers in
       petLayers(wear, m).forEach(function (n) { new Image().src = 'assets/' + n + '.webp'; });
     });
-    for (var n = 0; n < 8; n++) ['glass_', 'mug_'].forEach(function (m) { new Image().src = 'assets/s_' + m + n + '.webp'; });
+    ['raw', 'pancake', 'waffle', 'waffle_shut', 'muffin', 'muffin_bake', 'burnt'].forEach(function (n) { new Image().src = 'assets/k_cook_' + n + '.webp'; });
 
-    this.coins = el(b, 'pill coins', 12, 26, 132, 62, pic('coin') + '<b>0</b>');
-    this.level = el(b, 'pill level', 150, 26, 244, 62,
+    this.coins = el(b, 'pill coins', 10, 8, 144, 56, pic('coin') + '<b>0</b>');
+    this.level = el(b, 'pill level', 164, 8, 300, 56,
       '<svg class="star" viewBox="0 0 36 36"><path d="M18 2l4.7 10 11 1.3-8 7.6 2.1 11L18 26.4 8.2 31.9l2.1-11-8-7.6 11-1.3z"/></svg><div class="bar"><i></i></div><span class="lv"></span>');
-    this.target('help', 'round', 400, 6, 112, 112, '<span class="q">?</span>');
-    this.target('mute', 'round', 521, 6, 112, 112, '');
-    this.target('pause', 'round', 642, 6, 112, 112,
+    this.target('help', 'round', 526, 6, 66, 66, '<span class="q">?</span>');
+    this.target('mute', 'round', 610, 6, 66, 66, '');
+    this.target('pause', 'round', 694, 6, 66, 66,
       '<svg viewBox="0 0 76 76"><rect x="23" y="20" width="11" height="36" rx="4"/><rect x="42" y="20" width="11" height="36" rx="4"/></svg>');
     this.showMute(!!o.muted);
     if (this.shop.practice) {
       this.coins.style.display = this.level.style.display = 'none';
       this.targets.help.style.display = this.targets.pause.style.display = 'none';
-      el(b, 'pill practice', 150, 26, 360, 62).textContent = TEXT.practice;
+      el(b, 'pill practice', 204, 8, 360, 56).textContent = TEXT.practice;
     }
 
     if (!shop.practice) {                             // how many customers are still to go today
@@ -334,7 +382,13 @@
         '<svg viewBox="0 0 36 36"><circle cx="18" cy="11" r="8"/><path d="M4 34c0-9 6-14 14-14s14 5 14 14z"/></svg><b></b><span></span>');
       this.paintLeft();
     }
+    if (!shop.practice) {
+      if (this.leftChip) this.asInfo(this.leftChip, 'left');
+    }
     if (shop.goal && !shop.practice) this.goalChip = el(b, 'goalchip', 556, 440, 204, 52);
+    if (this.goalChip) this.asInfo(this.goalChip, 'goal');
+    if (shop.challenge && !shop.practice) this.trialChip = el(b, 'goalchip trial', 556, 440, 204, 52);
+    if (this.trialChip) this.asInfo(this.trialChip, 'battle');
     if (shop.special && !shop.practice) {
       var sky = el(b, 'weather ' + shop.special, 0, 0, 768, 434), bits = '';
       var n = shop.special === 'rain' ? 46 : shop.special === 'parade' || shop.special === 'sweet' ? 22 : 0;
@@ -345,15 +399,16 @@
     }
     this.aura = el(b, 'aura', 0, 0, 768, 1024);
     if (!shop.practice) this.streakChip = el(b, 'streakchip', 224, 440, 320, 52, pic('s_chest_light') + '<b></b><u><i></i></u>');
+    if (this.streakChip) this.asInfo(this.streakChip, 'streak');
     this.fx = el(b, 'fx', 0, 0, 768, 1024);
     this.hand = el(this.fx, 'hand', 0, 0, 90, 110, ShopView.HAND);
 
-    this.fingers = {};                               // which glass each finger is holding
+    this.fingers = {};                               // which cup each finger is pouring
     this.lift = function (e) {
-      var id = self.fingers[e.pointerId];
-      if (!id) return;
+      var cup = self.fingers[e.pointerId];
+      if (cup === undefined) return;
       delete self.fingers[e.pointerId];
-      self.shop.act('stop:' + id);
+      self.shop.act('stop:cup' + cup);
       self.handle(self.shop.drain());
     };
     addEventListener('pointerup', this.lift);
@@ -375,7 +430,12 @@
       : '<path class="ln" d="M50 29q7 9 0 18M57 23q12 15 0 30"/>') + '</svg>';
   };
 
-  /* Where on the board a pointer landed; a near miss still counts. */
+  V.asInfo = function (node, key) {
+    node.classList.add('target', 'infochip');
+    node.dataset.id = 'info:' + key;
+    this.targets['info:' + key] = node;
+  };
+
   V.press = function (e) {
     e.preventDefault();
     var node = e.target.closest ? e.target.closest('.target') : null;
@@ -390,18 +450,17 @@
       });
     }
     if (!node) return;
-    var id = node.dataset.id;
+    var id = node.dataset.id, before = Object.keys(this.shop.pouring);
     this.holdToPour(e, id);
     this.tap(id);
-    if (this.shop.pouring[id]) this.fingers[e.pointerId] = id;
+    var began = Object.keys(this.shop.pouring).filter(function (c) { return before.indexOf(c) < 0; })[0];
+    if (began !== undefined) this.fingers[e.pointerId] = +began;
   };
 
-  /* The shortcut once there is a waffle maker: hold an empty griddle or iron and the batter goes in. */
+  /* The shortcut once there is more than one mix: hold an empty cooker and pancake batter goes in. */
   V.holdToPour = function (e, id) {
-    var shop = this.shop, self = this, m = /^(griddle|iron)(\d)$/.exec(id);
-    if (!m || shop.practice || !shop.irons.length || (shop.hand && shop.hand.kind === 'batter')) return;
-    function empty() { return m[1] === 'griddle' ? !shop.stageOf(+m[2]) : +m[2] < shop.irons.length && shop.ironStage(+m[2]) === 'empty'; }
-    if (!empty()) return;
+    var shop = this.shop, self = this, m = /^cook(\d)$/.exec(id);
+    if (!m || shop.practice || shop.mixes().length < 2 || shop.holding('mix') || shop.stageOf(+m[1])) return;
     var node = this.targets[id];
     node.classList.add('filling');
     function stop() {
@@ -412,9 +471,9 @@
     }
     var timer = setTimeout(function () {
       stop();
-      if (!self.board.isConnected || !empty()) return;
-      shop.act('batter');
-      if (shop.hand && shop.hand.kind === 'batter') shop.act(id);
+      if (!self.board.isConnected || shop.stageOf(+m[1])) return;
+      shop.act('pancakemix');
+      if (shop.holding('mix')) shop.act(id);
       self.handle(shop.drain());
     }, 550);
     addEventListener('pointerup', stop);
@@ -424,6 +483,7 @@
   V.tap = function (id) {
     anim(this.targets[id], 'squash', 220);
     Sound.play('tap');
+    if (id.indexOf('info:') === 0) { this.tip(id.slice(5)); return; }
     if (id === 'pause' || id === 'help') this.letGo();
     if (id === 'mute' || id === 'pause' || id === 'help') { if (this.opts.onMenu) this.opts.onMenu(id, this); return; }
     if (id === 'rosy') {
@@ -456,6 +516,11 @@
   };
 
   V.float = function (html, x, y, cls) {
+    if (cls === 'note') {                            // a pill behind the words, kept on the screen
+      var half = Math.min(370, html.length * 8 + 30);
+      x = Math.max(half, Math.min(768 - half, x));
+      html = '<b>' + html + '</b>';
+    }
     var d = el(this.fx, 'float ' + (cls || ''), x - 80, y - 30, 160, 60, html);
     setTimeout(function () { d.remove(); }, 1100);
   };
@@ -479,6 +544,117 @@
         setTimeout(function () { d.remove(); anim(node, 'bump', 260); Sound.play('count'); if (landed) landed(i); }, 640);
       }, 260 + i * 90);
     })(i);
+  };
+
+  /* A short explanation, with a picture. The shop stops until she taps Got it. */
+  var TIP_ART = { battle: 'trophy', goal: 's_chest_light', streak: 's_chest_medium', left: 'grandma_happy', melt: 'p_melt', burnt: 'k_cook_burnt', unicorn: 'unicorn_happy',
+    sold: 'k_bin', trick_ice: 'boss_happy', trick_flour: 'boss_happy', trick_snatch: 'boss_happy', trick_dark: 'boss_happy', trick_rush: 'boss_happy', regular: 'grandma_happy',
+    secret: 's_chest_secret', rarity: 's_chest_big', trophy: 'trophy' };
+  function tipHtml(key) {
+    var thing = key.indexOf('thing:') === 0 && key.slice(6);
+    var t = thing ? [TEXT.things[thing], TEXT.does[thing]] : TEXT.tips[key];
+    return '<div class="sheet tipbox"><h1>' + t[0] + '</h1>' + pic(thing ? SHELF.filter(function (s) { return s[0] === thing; }).map(function (s) { return s[1]; })[0] || thing : TIP_ART[key], 'face') + '<p class="lesson">' + t[1] + '</p>' +
+      '<button class="speak" data-say><svg viewBox="0 0 76 76"><path d="M18 30h10l14-12v40L28 46H18z"/><path class="ln" d="M50 29q7 9 0 18M57 23q12 15 0 30"/></svg></button><button class="big" data-ok>&#10003; ' + TEXT.gotIt + '</button></div>';
+  }
+  /* first: only the first time it happens. Returns true if the card went up. */
+  V.tip = function (key, first) {
+    if (this.frozen || this.shop.practice || !this.opts.tips) return false;
+    if (first && this.opts.tips.seen(key)) return false;
+    var tips = this.opts.tips;
+    this.meet({ html: function () { return tipHtml(key); }, done: function () { tips.done(key); }, sound: 'tip' });
+    return true;
+  };
+
+  /* The shop waits while she reads who has come and what serving them does. */
+  V.meet = function (intro, who) {
+    var self = this;
+    this.letGo();
+    Sound.sizzle(null);
+    this.frozen = true;
+    var box = el(this.board, 'meet', 0, 0, 768, 1024, intro.html(who));
+    box.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    box.querySelector('[data-say]').addEventListener('click', function (e) { e.stopPropagation(); Sound.say(box.querySelector('.lesson').textContent); });
+    box.querySelector('[data-ok]').addEventListener('click', function (e) {
+      e.stopPropagation();
+      Sound.play('pop');
+      box.remove();
+      self.frozen = false;
+      intro.done();
+      if (self.chestsWaiting && self.chestsWaiting.length) self.chest(self.chestsWaiting.shift());
+    });
+    Sound.play(intro.sound || 'magic');
+  };
+
+  /* Rivals and the Master Chef speak from one banner above the orders: one at a time, so it never piles up
+     and never covers an order or the kitchen. */
+  V.announce = function (cls, face, name, line, ms) {
+    Array.prototype.forEach.call(this.board.querySelectorAll('.announce'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(this.fx.querySelectorAll('.shout'), function (n) { n.remove(); });
+    var d = el(this.board, 'announce ' + cls, 8, 74, 752, 94, pic(face) + '<div><b>' + name + '</b><p>' + line + '</p></div>');
+    setTimeout(function () { d.remove(); }, ms);
+    return d;
+  };
+
+  /* The Master Chef: a warning first, then the trick itself. Nothing here can be missed or is unfair. */
+  V.trickWarn = function (kind) {
+    Sound.play('doom');
+    this.announce('trick boss', 'boss_happy', TEXT.tricks[kind][0], TEXT.tricks[kind][1], 4200);
+  };
+  V.trick_ = function (kind) {
+    var self = this;
+    if (kind === 'ice') { Sound.play('power_freeze'); this.cookers[this.shop.iced.spot].dataset.iced = this.shop.iced.taps; }
+    if (kind === 'rush') Sound.play('bell');
+    if (kind === 'dark') {
+      var dark = el(this.board, 'blackout', 0, 0, 768, 1024);
+      Sound.play('shrug');
+      setTimeout(function () { dark.remove(); }, 4500);
+    }
+    if (kind === 'flour') {
+      Sound.play('splash');
+      for (var i = 0; i < 3; i++) (function (i) {
+        var s = el(self.board, 'splat', 40 + i * 240 + Math.random() * 60, 640 + Math.random() * 150, 200, 180);
+        s.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); Sound.play('pop'); s.remove(); });
+        setTimeout(function () { s.remove(); }, 9000);
+      })(i);
+    }
+    if (kind === 'snatch') {
+      this.chefAway();
+      this.chefHand = this.target('chef', 'chefhand', 299, 272, 170, 168, pic('boss_happy') + '<b>' + TEXT.shoo + '</b>');
+    }
+  };
+  V.chefAway = function () {
+    if (this.chefHand) { this.chefHand.remove(); this.chefHand = null; delete this.targets.chef; }
+  };
+
+  /* A rival pops up with their own jingle and something to say. The kitchen carries on behind them. */
+  V.rivalSays = function (who, line, mood) {
+    var self = this;
+    if (this.board.querySelector('.announce.trick')) {   // a warning matters more: say this afterwards
+      setTimeout(function () { if (self.board.isConnected) self.rivalSays(who, line, mood); }, 1500);
+      return;
+    }
+    var face = who === 'boss' ? 'boss' : 'rival_' + who;
+    this.announce(who, face + (mood || ''), TEXT.rivals[who].name, line, 3200);
+    Sound.play('rival_' + who);
+  };
+  V.paintBattle = function () {
+    var shop = this.shop, C = shop.challenge, st = shop.stats, lost = st.missed, gone = st.burnt + st.melted;
+    var done = C.item ? Math.min(C.need, st.items[C.item]) : 0, key = done + ' ' + lost + ' ' + gone;
+    if (!this.helloAt) this.helloAt = this.clock + 1.2;
+    if (this.clock >= this.helloAt && !this.saidHello) { this.saidHello = true; this.rivalSays(C.rival, TEXT.rivals[C.rival].intro); }
+    if (C.item && this.clock >= this.helloAt + 3.4) this.tip('battle', true);
+    if (this.trialChip.dataset.v === key) return;
+    var before = this.trialDone || 0;
+    this.trialChip.dataset.v = key;
+    this.trialDone = done;
+    var face = C.rival === 'boss' ? 'boss' : 'rival_' + C.rival;
+    this.trialChip.innerHTML = pic(face) + '<span>' + (C.item ? '<em>' + TEXT.items[C.item] + ' <b>' + done + '/' + C.need + '</b></em><u><i style="width:' + done / C.need * 100 + '%"></i></u>' : '') +
+      '<small>' + TEXT.challengeChip + ' ' + lost + '/' + C.allow + ' &middot; ' + TEXT.spoilChip + ' ' + gone + '/' + C.spoil + '</small></span>';
+    this.trialChip.classList.toggle('bad', lost > C.allow || gone > C.spoil);
+    if (done > before) anim(this.trialChip, 'bump', 260);
+    if (!C.item) return;
+    if (done >= C.need && before < C.need) { this.rivalSays(C.rival, TEXT.rivals[C.rival].beaten, '_happy'); party(this.fx, 'confetti', 40); }
+    else if (done * 2 >= C.need && before * 2 < C.need) this.rivalSays(C.rival, TEXT.rivals[C.rival].half);
   };
 
   V.paintCoins = function () {
@@ -553,9 +729,15 @@
       box.querySelector('.dots').remove();
       say.innerHTML = '+' + got.coins + ' ' + pic('coin') + (got.stars ? ' +' + got.stars + ' <em>&#9733;</em>' : '');
       Sound.play('chest_' + got.tier);
-      party(fx, 'coin', { light: 24, medium: 40, big: 70 }[got.tier]);
+      party(fx, 'coin', { light: 24, medium: 40, big: 70, secret: 100 }[got.tier]);
+      if (got.item) {
+        var a2 = got.item.split('.'), worn = {};
+        worn[a2[0]] = a2[1];
+        el(box, 'secretgot', 0, 130, 768, 330, '<b>' + TEXT.secretFound + '</b>' + petHtml(worn, 'happy', 'secretpet') + '<span>' + TEXT.pet[a2[1] === 'galaxy' ? a2[0] + 'galaxy' : a2[1]] + '</span>');
+        Sound.play('secretReveal');
+      }
       if (got.buff) el(box, 'buff', 0, 850, 768, 60, '<span>' + TEXT.visitors[VISITORS.list.filter(function (v) { return v.power === got.buff; })[0].id].power + '</span>');
-      pour('coins', pic('coin'), opts.coins, got.coins, { light: 10, medium: 16, big: 24 }[got.tier]);
+      pour('coins', pic('coin'), opts.coins, got.coins, { light: 10, medium: 16, big: 24, secret: 30 }[got.tier]);
       if (got.stars) setTimeout(function () { pour('stars', '<b class="bigstar">&#9733;</b>', opts.stars, got.stars, got.stars); }, 500);
       if (opts.opened) opts.opened(box);
     }
@@ -709,8 +891,14 @@
             self.react('spin', 1.4, 4);
           }
           c.classList.toggle('soldout', !!e.soldOut);
+          var tag = c.querySelector('.regular');
+          if (tag) tag.remove();
+          if (e.regular) el(c, 'regular').innerHTML = '<svg viewBox="0 0 24 22"><path d="' + HEART + '"/></svg>' + e.regular.name + ' <b>' + e.regular.hearts + '</b>';
+          if (e.regular && self.opts.regularIntro && !self.newRegular) self.newRegular = { who: e.who, name: e.regular.name, at: self.clock + 1.8 };
           walkIn(c, e.slot, e.who);
           if (e.rare) self.say(e.slot, TEXT.visitors[e.who].hello, 4.5, 1.25);
+          // the very first rare friend is introduced, once they have walked in
+          if (e.rare && self.opts.intro && !self.shop.practice && !self.newFriend) self.newFriend = { who: e.who, at: self.clock + 1.6 };
           else if (self.compliment && !e.soldOut) {              // someone notices what is new
             self.compliment = false;
             c.querySelector('.say').textContent = TEXT.newThing;
@@ -722,7 +910,35 @@
           self.visits[e.who] = true;
           break;
         case 'chest': self.chest(e); break;
-        case 'topDrink': Sound.play('squirt'); anim(self.drinkBoxes[e.key][e.i].box, 'squash', 220); break;
+        case 'scoop': Sound.play('plop'); anim(self.plates[e.plate], 'squash', 220); break;
+        case 'blendStart': Sound.play('blend'); break;
+        case 'blendDone': Sound.play('ding'); anim(self.cups[e.i].box, 'bounce', 700); self.sparkle(self.middle('cup' + e.i)); break;
+        case 'stack': Sound.play('stack'); anim(self.plates[e.plate], 'bounce', 700); self.sparkle(self.at.plate[e.plate]); break;
+        case 'bounce':
+          Sound.play('boing');
+          anim(self.targets[e.top], 'wiggle', 400);
+          self.float(TEXT.noMatch, self.middle(e.top)[0], 850, 'note');
+          good = false;
+          break;
+        case 'melted': Sound.play('splash'); self.float(TEXT.melted, self.at.plate[e.plate][0], 500, 'note'); good = false; break;
+        case 'trickWarn': if (!self.tip('trick_' + e.kind, true)) self.trickWarn(e.kind); else self.pendingWarn = e.kind; good = false; break;
+        case 'trick': self.trick_(e.kind); good = false; break;
+        case 'crack':
+          Sound.play('knock', 1.6);
+          anim(self.cookers[e.spot], 'wiggle', 300);
+          self.cookers[e.spot].dataset.iced = e.left || '';
+          break;
+        case 'shoo':
+          self.chefAway();
+          if (!e.empty) { Sound.play('happy'); self.float(TEXT.shooed, 384, 440, 'combo'); self.react('spin', 1.4, 4); }
+          break;
+        case 'snatched':
+          self.chefAway();
+          Sound.play('shrug');
+          self.float(TEXT.snatched, self.at.plate[e.plate][0], 500, 'note');
+          good = false;
+          break;
+        case 'topDrink': Sound.play('squirt'); anim(self.cups[e.i].box, 'squash', 220); self.sparkle(self.middle('cup' + e.i), e.top); break;
         case 'power':
           var px = e.slot === undefined ? 384 : SLOT_X[e.slot];      // a chest's bonus has no customer
           var v = VISITORS.byId[e.who], words = TEXT.visitors[e.who];
@@ -748,47 +964,50 @@
           self.react('spin', 2, 6);
           e.slots.forEach(function (i) { self.puffStars(SLOT_X[i], 250); });
           break;
-        case 'pour': Sound.play('pour'); anim(self.spots[e.spot].cake, 'plop', 400); break;
+        case 'pour': Sound.play(e.food === 'pancake' ? 'pour' : 'pour_' + e.food); anim(self.cookers[e.spot], 'squash', 220); break;
         case 'pourStart': Sound.play('pour'); break;
         case 'pourStop': if (!e.full) { Sound.play('soft'); good = false; } break;
         case 'spill':
           Sound.play('splash');
-          var cup = self.middle(e.key + e.i);
+          var cup = self.middle('cup' + e.i);
           self.float(TEXT.spill, cup[0] < 384 ? Math.max(90, cup[0]) : Math.min(678, cup[0]), cup[1], 'note');
           self.chat(self.someone(), 'spill', 'gasp', true);
           good = false;
           break;
         case 'stage':
-        case 'iron':
           if (e.stage === 'bubbles') Sound.play('sniff');
-          if (e.stage === 'golden' || e.stage === 'ready') {
-            Sound.play('ding');
+          if (e.stage === 'ready') {
+            Sound.play(e.food === 'muffin' ? 'muffinUp' : 'ding');
             self.react('perk', 1.6, 2);
-            if (e.type === 'stage') anim(self.spots[e.spot].cake, 'bounce', 900); else anim(self.irons[e.iron], 'squash', 220);
+            anim(self.cookers[e.spot], 'bounce', 900);
           }
           if (e.stage === 'burnt') {
             self.chat(self.someone(), 'burnt', 'gasp', true);
             Sound.play('smoke');
             self.react('cover', 2.6, 5);
-            var at = self.middle(e.type === 'iron' ? 'iron' + e.iron : 'griddle' + e.spot);
-            self.puff(at[0], at[1]);
+            var smoke = self.middle('cook' + e.spot);
+            self.puff(smoke[0], smoke[1]);
           }
           good = false;
           break;
-        case 'ironPour': Sound.play('pour'); break;
-        case 'lid': Sound.play('pop'); anim(self.irons[e.iron], 'squash', 220); break;
-        case 'ironWait': anim(self.irons[e.iron], 'wiggle', 400); Sound.play('soft'); good = false; break;
-        case 'wiggle': anim(self.spots[e.spot].cake, 'wiggle', 400); Sound.play('soft'); good = false; break;
+        case 'lid': Sound.play('lid'); anim(self.cookers[e.spot], 'squash', 220); break;
+        case 'wiggle': anim(self.cookers[e.spot], 'wiggle', 400); Sound.play('soft'); good = false; break;
         case 'flip':
           Sound.play('flip');
-          self.fly(e.base === 'waffle' ? 'waffle' : 's_cake_pancake', self.middle(e.base === 'waffle' ? 'iron' + e.iron : 'griddle' + e.spot),
-            AT.plate[e.plate], 'arc', 130);
+          self.fly('p_' + e.base, self.middle('cook' + e.spot), self.at.plate[e.plate], 'arc', 120);
           self.plates[e.plate].dataset.wait = '1';
-          setTimeout(function () { self.plates[e.plate].dataset.wait = ''; anim(self.plates[e.plate], 'squash', 220); }, 400);
+          setTimeout(function () { self.plates[e.plate].dataset.wait = ''; anim(self.plates[e.plate], 'squash', 220); self.sparkle(self.at.plate[e.plate]); }, 400);
           break;
-        case 'top': Sound.play('squirt'); anim(self.plates[e.plate], 'squash', 220); break;
+        case 'top': Sound.play('squirt'); anim(self.plates[e.plate], 'squash', 220); self.sparkle(self.at.plate[e.plate], e.top); break;
         case 'select': Sound.play('pop'); break;
-        case 'lemonReady': Sound.play('lemon'); good = false; break;
+        case 'cupReady': Sound.play('lemon'); self.sparkle(self.middle('cup' + e.i)); good = false; break;
+        case 'ranOut':
+          Sound.play('soft');
+          c.querySelector('.say').textContent = TEXT.soldOut;
+          c.sayUntil = self.clock + 3;
+          c.classList.add('soldout');
+          good = false;
+          break;
         case 'soldOut':
           Sound.play('soft');
           self.float(TEXT.soldOut, 384, 500, 'note');
@@ -797,17 +1016,16 @@
         case 'bin':
           Sound.play('bin');
           self.chat(self.someone(), 'bin', 'gasp', true);
-          var drink = typeof e.from === 'string' && /^(lemon|cocoa)/.exec(e.from);
-          var from = typeof e.from === 'number' ? AT.plate[e.from] : drink ? self.middle(e.from)
-            : self.middle(e.from.indexOf('iron') === 0 ? e.from : 'griddle' + e.from.slice(4));
-          self.fly(drink ? 's_order_' + drink[1] : typeof e.from === 'number' ? 's_cake_pancake' : 's_cake_burnt', from, AT.bin, 'arc', 100);
+          var from = typeof e.from === 'number' ? self.at.plate[e.from] : self.middle(e.from);
+          self.fly(typeof e.from === 'number' ? 'p_pancake' : e.from.indexOf('cup') === 0 ? 'k_fill_juice_2' : 'k_cook_burnt', from, self.at.bin, 'arc', 100);
           if (!self.shop.practice) self.float(pic('coin') + '&minus;' + e.coins, from[0], from[1], 'cost');
           break;
         case 'serve':
           Sound.play('coin');
           var x = SLOT_X[e.slot];
-          self.fly(orderPic(e.want), e.from.kind === 'plate' ? AT.plate[e.from.i] : e.from.kind === 'magic' ? [384, 200] : self.middle(e.from.kind + e.from.i),
+          self.fly(orderPic(e.want), e.from.kind === 'plate' ? self.at.plate[e.from.i] : e.from.kind === 'magic' ? [384, 200] : self.middle('cup' + e.from.i),
             [x, 330], 'arc', 130);
+          if (Logic.isMenu(e.want) && root.MENU.big[e.want] && !self.shop.practice) { Sound.play('bigRecipe'); party(self.fx, 'confetti', 44, TEXT.bigNames[root.MENU.big[e.want]]); }
           if (!self.shop.practice) {
             var again = self.clock - (c.floatAt || -9) < 1;
             c.floatAt = self.clock;
@@ -816,7 +1034,7 @@
           if (e.combo) self.float(TEXT.combo, x, 200, 'combo');
           if (!self.shop.practice) {
             self.earn(e.coins + e.tip + e.combo, [x, 300], Math.min(8, 2 + Math.floor((e.coins + e.tip + e.combo) / 3)));
-            if (e.done) {                                       // quick serves in a row pop higher and higher
+            if (e.done && !e.partial) {                         // quick serves in a row pop higher and higher
               self.chain = self.clock - (self.servedAt || -99) < 8 ? (self.chain || 0) + 1 : 0;
               self.servedAt = self.clock;
               Sound.play('rise', Math.pow(2, Math.min(self.chain, 8) / 6));
@@ -872,14 +1090,16 @@
           self.mistake('full');
           good = false;
           break;
-        case 'griddleEmpty':
-          if (self.shop.irons.length && !self.shop.practice && self.clock > (self.tipAt || 0)) {
+        case 'cookerEmpty':
+          if (self.shop.mixes().length > 1 && !self.shop.practice && self.clock > (self.tipAt || 0)) {
             self.float(TEXT.holdTip, 384, 500, 'note');
             self.tipAt = self.clock + 20;
           }
           // falls through
         case 'needPlate':
-        case 'griddleBusy':
+        case 'cookersBusy':
+        case 'cupsFull':
+        case 'cupEmpty':
         case 'notReady':
         case 'pouring':
         case 'nothing':
@@ -911,6 +1131,14 @@
     this.board.classList.remove('p-' + power);
   };
 
+  var SPARK = { cream: '#fff7ea', berry: '#ff4d6d', blue: '#5b6fe0', choc: '#a5662f', banana: '#ffe063', sprinkle: '#ff8fd0', vanilla: '#ffe9a8', pinkice: '#ff9fbe' };
+  V.sparkle = function (at, top) {
+    var bits = '';
+    for (var i = 0; i < 7; i++) bits += '<i style="--a:' + Math.round(i * 51 + Math.random() * 30) + 'deg;background:' + (SPARK[top] && top !== 'sprinkle' ? SPARK[top] : BRIGHT[i % BRIGHT.length]) + '"></i>';
+    var d = el(this.fx, 'burst', at[0] - 2, at[1] - 8, 4, 4, bits);
+    setTimeout(function () { d.remove(); }, 650);
+  };
+
   V.puffStars = function (x, y) {
     var d = el(this.fx, 'stars', x - 80, y - 80, 160, 160, '<i></i><i></i><i></i><i></i><i></i><i></i>');
     setTimeout(function () { d.remove(); }, 1400);
@@ -924,11 +1152,33 @@
   V.update = function (dt) {
     var shop = this.shop, self = this;
     if (this.frozen) return;
+    if (this.pendingWarn) { this.trickWarn(this.pendingWarn); this.pendingWarn = null; }
     this.clock += dt;
     this.idle += dt;
     this.quiet += dt;
     shop.tick(dt);
     this.handle(shop.drain());
+    if (this.newFriend && this.opts.intro && !this.frozen && this.clock >= this.newFriend.at) {
+      var friend = this.opts.intro;
+      this.opts.intro = null;                            // once is enough
+      return this.meet(friend, this.newFriend.who);
+    }
+    if (this.newRegular && this.opts.regularIntro && !this.frozen && this.clock >= this.newRegular.at) {
+      var usual = this.opts.regularIntro, them = this.newRegular;
+      this.opts.regularIntro = null;
+      return this.meet(usual, them);
+    }
+    // the first time something has run out, say what the crossed picture means
+    if (this.opts.outIntro && !this.frozen && !shop.practice) {
+      var gone = shop.slots.some(function (c) { return c && (c.soldOut || c.items.some(function (it) { return it.out; })); });
+      if (!gone) this.outAt = null;
+      else if (this.outAt == null) this.outAt = this.clock + 1.5;
+      else if (this.clock >= this.outAt) {
+        var out = this.opts.outIntro;
+        this.opts.outIntro = null;
+        return this.meet(out);
+      }
+    }
     // counted on the shop's own clock, so a pause or a practice round cannot lose it
     if (shop.closed && this.opts.onClosed) {
       this.closedFor = (this.closedFor || 0) + dt;
@@ -956,13 +1206,14 @@
       if (waiting && share < 0.2 && node.warned < 2) { node.warned = 2; self.chat(i, 'angry', 'grr', true); }
       setPic(node.querySelector('.person img'), c.who + mood);
       node.classList.toggle('waiting', !!mood);
-      var key = c.items.map(function (it) { return it.want + (it.done ? '!' : ''); }).join();
+      var key = c.items.map(function (it) { return it.want + (it.done ? '!' : it.out ? '?' : ''); }).join();
       var wants = node.querySelector('.wants');
       wants.classList.toggle('three', c.items.length > 2);
       if (wants.dataset.k !== key) {
         wants.dataset.k = key;
         wants.innerHTML = c.items.map(function (it) {
-          return '<span class="want' + (it.done ? ' done' : '') + '">' + orderHtml(it.want) + '</span>';
+          return '<span class="want' + (it.done ? ' done' : it.out ? ' out' : '') + '">' + orderHtml(it.want) +
+            (it.out && !it.done ? '<b class="sign">' + TEXT.soldSign + '</b>' : '') + '</span>';
         }).join('');
       }
       var h = shop.practice ? 3 : shop.hearts(c), hearts = node.querySelector('.hearts');
@@ -991,58 +1242,57 @@
       if (who >= 0 && this.chat(who, 'joke', 'rimshot')) { this.customers[who].joked = true; this.jokeAt = this.clock + 22 + Math.random() * 14; }
     }
 
-    // griddle spots
     var worst = null, rank = { raw: 1, bubbles: 2, golden: 3, dark: 4, burnt: 0.5 };
-    this.spots.forEach(function (node, i) {
-      var stage = shop.stageOf(i);
-      if (stage && (!worst || rank[stage] > rank[worst])) worst = stage;
-      if (node.dataset.stage !== (stage || '')) {
-        node.dataset.stage = stage || '';
-        if (stage) setPiece(node.cake, 's_cake_' + (stage === 'golden' ? 'pancake' : stage));
-      }
-    });
-    this.irons.forEach(function (node, i) {
-      var st = shop.ironStage(i);
-      if (node.dataset.stage !== st) {
-        node.dataset.stage = st;
-        setPiece(node.body, st === 'empty' ? 's_iron_open' : st === 'filled' ? 's_iron_filled' : 's_iron_closed');
-      }
-      var as = { cooking: 'bubbles', ready: 'golden', dark: 'dark' }[st];
+    this.cookers.forEach(function (node, i) {
+      var stage = shop.stageOf(i), c = shop.cookers[i], key = c ? c.food + ':' + stage : '';
+      var as = stage === 'cooking' ? 'bubbles' : stage === 'ready' ? 'golden' : stage === 'open' ? null : stage;
       if (as && (!worst || rank[as] > rank[worst])) worst = as;
+      if (node.dataset.k === key) return;
+      node.dataset.k = key;
+      node.dataset.stage = stage || '';
+      node.dataset.food = c ? c.food : '';
+      setPiece(node.body, c ? 'k_cook_' + COOKING[c.food][stage] : 'k_cook_empty');
     });
     Sound.sizzle(worst);
 
-    // plates, glasses, what is picked up
+    if (!shop.practice && this.opts.tips) {
+      if (shop.stats.melted) this.tip('melt', true);
+      if (shop.stats.burnt) this.tip('burnt', true);
+      if (shop.slots.some(function (c) { return c && c.who === 'unicorn'; })) this.tip('unicorn', true);
+      if (this.streakChip && this.streakChip.classList.contains('on')) this.tip('streak', true);
+      if (this.frozen) return;
+    }
+    // plates, cups, what is picked up
     shop.plates.forEach(function (p, i) {
-      var node = self.plates[i];
-      node.classList.toggle('full', !!p && !node.dataset.wait);
-      if (p) setPic(node.querySelector('img.food'), plateName(p));
-      node.classList.toggle('held', !!(shop.hand && shop.hand.kind === 'plate' && shop.hand.i === i));
+      var node = self.plates[i], on = p && !node.dataset.wait;
+      node.classList.toggle('full', !!on);
+      setPiece(node.food, on ? plateName(p) : 'k_plate');
+      node.classList.toggle('held', !!(shop.holding('plate') && shop.hand.i === i));
     });
-    var batter = !!(shop.hand && shop.hand.kind === 'batter');        // show where it can go
-    this.targets.batter.classList.toggle('held', batter);
-    this.spots.forEach(function (node, i) { node.classList.toggle('open', batter && !shop.stageOf(i)); });
-    this.irons.forEach(function (node, i) { node.classList.toggle('open', batter && shop.ironStage(i) === 'empty'); });
-    ['lemon', 'cocoa'].forEach(function (kind) {
-      self.drinkBoxes[kind].forEach(function (d, i) {
-        var v = shop.drinks(kind)[i], pouring = !!shop.pouring[kind + i], full = shop.isFull(kind, i);
-        var mixed = (shop.drinkTops[kind + i] || [])[0];
-        setPiece(d.cup, mixed && v > 0 ? 's_mix_' + kind + '_' + mixed : 's_' + d.mouth + '_' + drinkFrame(v));
-        d.box.classList.toggle('pouring', pouring);
-        d.box.classList.toggle('ready', full);
-        d.box.classList.toggle('held', !!(shop.hand && shop.hand.kind === kind && shop.hand.i === i));
-        var tops = (shop.drinkTops[kind + i] || []).join();
-        if (d.tops !== tops) {
-          d.tops = tops;
-          if (!d.adds) d.adds = el(d.box, 'adds');
-          d.adds.innerHTML = tops ? tops.split(',').slice(1).map(function (t) { return pic('s_' + t); }).join('') : '';
-        }
-        if (pouring) {                                // the stream ends at the surface
-          var deep = d.mouth === 'glass' ? 0.14 + 1.38 * v : 0.14 + v;
-          d.stream.style.height = Math.max(8, Math.round(45 - deep * 22.2)) + 'px';
-        }
-      });
+    var mix = shop.holding('mix') ? shop.hand.food : '';               // show where it can go
+    ['pancake', 'waffle', 'muffin'].forEach(function (f) { var t = self.targets[f + 'mix']; if (t) t.classList.toggle('held', mix === f); });
+    this.cookers.forEach(function (node, i) { node.classList.toggle('open', !!mix && !shop.stageOf(i)); });
+    var pouringKinds = {};
+    this.cups.forEach(function (d, i) {
+      var c = shop.cups[i], pouring = !!shop.pouring[i], full = shop.isFull(i), name = 'k_fill_empty';
+      if (pouring) pouringKinds[c.kind] = true;
+      var liquid = c && (c.kind === 'lemon' ? 'juice' : c.kind);
+      if (c && c.blend) name = 'k_blend_' + (BLEND[c.tops[0]] || 'berry') + '_' + (Math.floor(self.clock * 8) % 2);
+      else if (c && (c.tops.length || (full && c.kind !== 'milk'))) name = orderPic(shop.cupKey(i));
+      else if (c) name = 'k_fill_' + liquid + '_' + (c.fill >= root.CONFIG.pour.good ? 3 : c.fill >= 0.4 ? 2 : 1);
+      setPiece(d.glass, name);
+      d.box.classList.toggle('pouring', pouring);
+      d.box.classList.toggle('blending', !!(c && c.blend));
+      d.box.classList.toggle('ready', full && !(c.kind === 'milk' && !c.tops.length));
+      d.box.classList.toggle('fruit', !!(full && c.kind === 'milk' && !c.tops.length));
+      d.box.classList.toggle('held', !!(shop.holding('cup') && shop.hand.i === i));
+      if (pouring) {                                // the stream ends at the surface
+        d.stream.dataset.kind = c.kind;
+        d.stream.style.top = (d.y - 118 * d.k) + 'px';
+        d.stream.style.height = Math.max(8, (60 - 44 * Math.min(1, c.fill)) * d.k) + 'px';
+      }
     });
+    ['lemon', 'cocoa', 'milk'].forEach(function (k) { var t = self.targets['jug_' + k]; if (t) t.classList.toggle('pouring', !!pouringKinds[k]); });
     Object.keys(this.stockBadges).forEach(function (k) {
       var b = self.stockBadges[k], n = shop.stock[b.key] || 0;
       if (b.node.textContent !== String(n)) b.node.textContent = n;
@@ -1075,6 +1325,7 @@
       }
     }
 
+    if (this.trialChip) this.paintBattle();
     // Rosy when nothing else is going on
     if (this.clock >= this.rosyUntil) {
       if (worst && worst !== 'burnt') this.react('sniff', 0.5, 0);
@@ -1088,13 +1339,14 @@
     if (this.force) want = this.force(shop);
     else if (shop.practice) want = shop.hint();
     else if (this.idle > root.CONFIG.stuckSeconds || this.mistakes >= 2) want = shop.hint();
-    var soft = !want && !shop.closed && this.idle > 4 ? shop.hint() : null, glow = soft && this.targets[soft];
+    var soft = !want && !shop.closed && this.idle > 4 ? shop.hint() : null;
+    var glow = soft && this.targets[soft];
     if (glow !== this.glowing) {
       if (this.glowing) this.glowing.classList.remove('glow');
       if (glow) glow.classList.add('glow');
       this.glowing = glow;
     }
-    var t = want && this.targets[want];
+    var t = want && this.targets[want.replace('stop:', '')];
     if (t) {
       this.hand.style.display = 'block';
       var x = parseFloat(t.style.left) + parseFloat(t.style.width) / 2;
@@ -1113,5 +1365,5 @@
   };
 
   root.ShopView = ShopView;
-  root.UI = { chestBox: chestBox, flyHome: flyHome, party: party, el: el, pic: pic, anim: anim, petHtml: petHtml, orderPic: orderPic, lights: lights };
+  root.UI = { chestBox: chestBox, flyHome: flyHome, party: party, el: el, pic: pic, anim: anim, petHtml: petHtml, orderPic: orderPic, lights: lights, room: room };
 })(this);

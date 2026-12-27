@@ -77,6 +77,27 @@ THEMES = {
     'jungle': dict(plaster=('#9fd48a', '#8fca7a'), wood=('#8a5a30', '#96663a'), rail='#4a7a2a', awning=('#3f8a4a', '#ffe08a'),
                    lamp='#e8a03a', lights=('#ffe36b', '#c8ff8a', '#ffc070'), top=('#5a7a2a', '#4e6c22'), trim='#ffd36b',
                    planks=(('#c99a5a', '#b9894a'), ('#bf8f4f', '#af7f40'), ('#d2a566', '#c29556'))),
+    'winter': dict(plaster=('#b8d4ee', '#a9c8e4'), wood=('#7a5a48', '#86644f'), rail='#4a6a8a', awning=('#3f86d6', '#ffffff'),
+                   lamp='#c8362f', lights=('#ffffff', '#a6d8ff', '#ffe36b'), top=('#5a7a9a', '#4c6c8c'), trim='#eef4fa',
+                   planks=(('#d8c0a0', '#c8b090'), ('#ceb696', '#bea686'), ('#e2caaa', '#d2ba9a'))),
+    'ocean': dict(plaster=('#8ed0d8', '#7fc4cc'), wood=('#8a6a48', '#96744f'), rail='#1f7a80', awning=('#2a9d9b', '#f6e2a8'),
+                  lamp='#f28c28', lights=('#7fe3ff', '#ffffff', '#ffc98a'), top=('#2a7a80', '#226c72'), trim='#f6e2a8',
+                  planks=(('#d8b47a', '#c8a46a'), ('#ceaa70', '#be9a60'), ('#e2be84', '#d2ae74'))),
+    'farm': dict(plaster=('#f2d48a', '#e8c87c'), wood=('#8a4a30', '#96543a'), rail='#8a2a20', awning=('#d9453f', '#ffffff'),
+                 lamp='#4a7a2a', lights=('#ffd36b', '#ffb37a', '#fff0b0'), top=('#a83a30', '#94302a'), trim='#fff6e0',
+                 planks=(('#c98a50', '#b97a42'), ('#bf8046', '#af7038'), ('#d2945a', '#c2844a'))),
+    'castle': dict(plaster=('#c4b4e4', '#b8a8da'), wood=('#6a4a5a', '#745264'), rail='#4a3a7a', awning=('#7b5cc0', '#ffd36b'),
+                   lamp='#c8362f', lights=('#ffe36b', '#d8b4ff', '#ffc98a'), top=('#5a3a7a', '#4e306c'), trim='#f4bb35',
+                   planks=(('#b8a090', '#a89080'), ('#ae9686', '#9e8676'), ('#c2aa9a', '#b29a8a'))),
+    'sakura': dict(plaster=('#ffc4d8', '#f7b6cc'), wood=('#8a5a50', '#96645a'), rail='#a84a6a', awning=('#ff8fb4', '#fff6fb'),
+                   lamp='#3f8a6a', lights=('#ffffff', '#ffc4d8', '#ffe36b'), top=('#a85a70', '#944c62'), trim='#ffe3a6',
+                   planks=(('#e2b496', '#d2a486'), ('#d8aa8c', '#c89a7c'), ('#ecbea0', '#dcae90'))),
+    'stand': dict(plaster=('#9fd8f0', '#90cfe8'), wood=('#c9975a', '#b9844a'), rail='#8a5a2c', awning=('#ff7a59', '#fff6e0'),
+                  lamp='#2fa3c9', lights=('#fff0b0', '#ffd9a0', '#bff3ff'), top=('#c4873f', '#b0752f'), trim='#f2d290',
+                  planks=(('#d9ac6c', '#c99a58'), ('#e4bb7c', '#d5a968'), ('#cd9c5c', '#bd8a4a'))),
+    'fair': dict(plaster=('#5b4a9a', '#54448e'), wood=('#e4574f', '#fff1d8'), rail='#8a2c3c', awning=('#e4343c', '#ffd23a'),
+                 lamp='#36e0b0', lights=('#ffd23a', '#ff7b8a', '#7fd6ff'), top=('#c0283c', '#a81f32'), trim='#ffd23a',
+                 planks=(('#b5443c', '#a63a34'), ('#f0d9a8', '#e4ca94'), ('#c25048', '#b4463e'))),
 }
 
 
@@ -94,6 +115,11 @@ AIR = {
     'candy': _air('#ffd3ea', ('#fff6fb', '#ffeaf5'), '#ff6fae', '#f2579b', ('#f59bd2', '#f9b1dc', '#fbc6e6', '#fedcf0'), ('#a5e6cc', '#f79ac8'), '#ffa8d0'),
     'space': _air('#2b3270', ('#3d4690', '#444d9a'), '#9a7cf0', '#4f5ab8', ('#141a44', '#1b2355', '#242e66', '#2d3877'), ('#4a4f9a', '#5a5fae'), '#36c9a8', '#8f9ae8'),
     'jungle': _air('#bfe6ac', ('#f4f9ea', '#e9f2db'), '#4f8f3a', '#3f7a30', SKY, ('#7fc46a', '#5fae52'), '#4a9a3f'),
+    'winter': _air('#cfe2f6', ('#ffffff', '#eef5fc'), '#5f86b8', '#3f6f9e', ('#a9c4ea', '#bdd3f0', '#d2e2f6', '#e8f1fb'), ('#ffffff', '#eef5fc'), '#6fa88a'),
+    'ocean': _air('#9fd8e8', ('#f4fcfd', '#e6f6f8'), '#1f8a9a', '#1a7a8a', ('#2f86c0', '#3f9cd0', '#56b4dc', '#7acbe8'), ('#f6e3b0', '#f0d99a'), '#3f9e7a'),
+    'farm': _air('#fbe0a8', ('#fff8ea', '#fbefd8'), '#b8473a', '#a83a30', SKY, ('#a6d86a', '#8cc852')),
+    'castle': _air('#ddd0f4', ('#f8f4ff', '#eee8fc'), '#6a4fa8', '#5a3f98', ('#b9a0e0', '#c9b4ea', '#dac8f2', '#ecdcf8'), ('#a9d69a', '#8fc684'), '#5fa86a'),
+    'sakura': _air('#ffd8e6', ('#fff8fb', '#ffeef4'), '#d96a90', '#c85a80', SKY, ('#c4e6a6', '#aed890'), '#ffa8c8'),
 }
 
 
@@ -170,6 +196,51 @@ def scenery(theme, th, air, Y, x0, x1, z0, z1, glow):
             tube(pts, 0.022, mat('#3f7a30', 0.7))
             for px, py, pz in pts[1:]:
                 ball((px + 0.08, py - 0.03, pz), (0.09, 0.02, 0.055), mat('#5fae46', 0.6), rot=(0, rnd.uniform(-40, 40), 0))
+    elif theme == 'winter':
+        for i in range(70):
+            ball((rnd.uniform(-2.5, 2.9), Y + 0.9, rnd.uniform(1.9, 4.5)), (0.035, 0.01, 0.035), glow('#ffffff', 0.95))
+        for x, z, r in ((-1.9, 2.4, 0.55), (2.35, 2.5, 0.62)):
+            for k, f in enumerate((1.0, 0.76, 0.52)):
+                zz = z + k * r * 0.72
+                mesh_obj('pine', [(x - r * f, front, zz), (x + r * f, front, zz), (x, front, zz + r * 1.05)], [(0, 1, 2)], glow('#3f7a5a', 0.6), False)
+                ball((x, front - 0.06, zz + r * 0.82), (r * f * 0.34, 0.03, r * 0.13), glow('#ffffff', 0.9))
+        house(1.3, 1.75, 0.8, 0.95, '#c8655a', '#5a6f9e')
+    elif theme == 'ocean':
+        box((0.2, Y + 1.6, 1.6), (9, 0.15, 0.7), glow('#f7e2ad', 0.75), 0)
+        for x, z, c, s in ((-1.8, 3.3, '#f28c28', 1), (2.25, 2.8, '#ef7fa0', -1), (-1.2, 2.45, '#ffd23a', 1), (1.7, 4.0, '#8a5cc0', -1), (-2.0, 4.1, '#4cd964', 1)):
+            ball((x, front, z), (0.3, 0.04, 0.18), glow(c, 0.85))
+            mesh_obj('tail', [(x - 0.24 * s, front, z), (x - 0.5 * s, front, z + 0.18), (x - 0.5 * s, front, z - 0.18)], [(0, 1, 2)], glow(c, 0.85), False)
+            ball((x + 0.15 * s, front - 0.08, z + 0.04), (0.035, 0.02, 0.035), glow('#1a1a22', 0.3))
+        for x in (-2.3, -1.5, 1.95, 2.7):
+            tube([(x + 0.1 * math.sin(k * 1.7), front, 1.6 + k * 0.22) for k in range(6)], 0.06, glow('#3f9e6a', 0.65))
+        for i in range(26):
+            x, z, r = rnd.uniform(-2.4, 2.8), rnd.uniform(2.6, 4.4), rnd.uniform(0.03, 0.08)
+            tube([(x + r * math.cos(a / 10 * 6.283), Y + 1.4, z + r * math.sin(a / 10 * 6.283)) for a in range(11)], 0.008, glow('#ffffff', 0.9))
+    elif theme == 'farm':
+        house(-1.7, 1.6, 1.1, 0.95, '#d9453f', '#8a2a20')
+        for x in (-1.93, -1.47):
+            box((x, back - 0.17, 1.9), (0.06, 0.04, 0.55), glow('#fff6e0', 0.9), 0.01)
+        star(2.25, 4.0, 0.34, '#ffd94a')
+        for i in range(12):
+            x = 0.55 + i * 0.2
+            box((x, front, 1.95), (0.07, 0.05, 0.55), glow('#fff6e0', 0.85), 0.02)
+        box((1.65, front - 0.04, 2.05), (2.35, 0.04, 0.08), glow('#fff6e0', 0.85), 0.02)
+        ball((2.0, back, 2.45), (0.45, 0.1, 0.32), glow('#f2c84a', 0.75))
+    elif theme == 'castle':
+        for x, h in ((-2.05, 1.7), (-1.55, 1.25), (-1.05, 1.55), (2.15, 1.9), (2.65, 1.35)):
+            box((x, back, 1.5 + h / 2), (0.42, 0.2, h), glow('#dcd8e4', 0.72), 0.03)
+            mesh_obj('cone', [(x - 0.3, back - 0.14, 1.5 + h), (x + 0.3, back - 0.14, 1.5 + h), (x, back - 0.14, 2.05 + h)], [(0, 1, 2)], glow('#d9453f', 0.65), False)
+            box((x, back - 0.14, 1.5 + h * 0.65), (0.1, 0.04, 0.22), glow('#5a3f98', 0.6), 0.03)
+        for x, z, r in ((-1.3, 4.1, 0.07), (0.2, 4.3, 0.05), (1.6, 4.05, 0.08)):
+            star(x, z, r, '#fff3a6')
+    elif theme == 'sakura':
+        for x, z, lean in ((-1.95, 3.3, 1), (2.35, 3.45, -1)):
+            tube([(x - 0.3 * lean, front, 1.5), (x, front, 2.5), (x + 0.15 * lean, front, z)], 0.11, glow('#8a5a48', 0.6))
+            for i in range(26):
+                a, d = rnd.uniform(0, 6.283), rnd.uniform(0, 0.75)
+                ball((x + math.cos(a) * d, front - 0.02 * i, z + math.sin(a) * d * 0.7), (0.24, 0.04, 0.2), glow(rnd.choice(('#ff9fc0', '#ffc4d8', '#f77fa8')), 0.8))
+        for i in range(40):
+            ball((rnd.uniform(-2.4, 2.8), Y + 0.9, rnd.uniform(1.9, 4.4)), (0.045, 0.01, 0.03), glow('#ffb8d0', 0.9), rot=(0, rnd.uniform(-60, 60), 0))
     # bunting under the awning, and a box of flowers along the sill
     flags = th['lights'] if theme != '' else ('#ff6b6b', '#ffd23a', '#4dabf7', '#69db7c')
     n = 18
@@ -185,7 +256,77 @@ def scenery(theme, th, air, Y, x0, x1, z0, z1, glow):
             ball((x, Y - 0.52, z0 + 0.04 + rnd.uniform(-0.02, 0.06)), 0.065, mat(flags[i // 2 % len(flags)], 0.5, emit=0.3))
 
 
+def place(theme):
+    """Where the shop moves to as it grows: a stand on the beach, then a stall at the fair. Open air, no door."""
+    th = THEMES[theme]
+    reset(); _mats.clear()
+    render_setup(samples=128, transparent=False)
+    w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True
+    bg = w.node_tree.nodes['Background']
+    bg.inputs['Color'].default_value = srgb('#e8f4ff')
+    bg.inputs['Strength'].default_value = 0.38
+    light('SUN', (-3, -6, 7), 1.5, '#fffaf0', 30)
+    rnd = random.Random(len(theme) * 7)
+
+    def glow(c, e=0.75):
+        return mat(c, 1.0, emit=e)
+    night = theme == 'fair'
+    sky = ('#2b2f6e', '#4a3f8a', '#8a55a0', '#e88a8a') if night else ('#7cc8f8', '#9fd8fb', '#c4e8fd', '#e8f7fe')
+    for c, zz, tall in zip(sky, (6.0, 3.7, 2.7, 0.4), (3.6, 1.15, 1.15, 3.7)):
+        box((0, 5.6, zz), (20, 0.1, tall), glow(c, 0.66), 0)
+    if night:
+        for i in range(60):
+            ball((rnd.uniform(-5, 5), 5.3, rnd.uniform(3.2, 5.2)), 0.02, glow('#fff6c8', 2.0))
+        cx, cz, r = 2.5, 2.7, 1.7                       # the big wheel
+        for ring_r in (r, r * 0.55):
+            tube([(cx + math.cos(a) * ring_r, 5.0, cz + math.sin(a) * ring_r) for a in [i * math.pi / 20 for i in range(40)]], 0.035, glow('#ffd9f0'), cyclic=True)
+        for i in range(10):
+            a = i * math.pi / 5
+            tube([(cx, 5.0, cz), (cx + math.cos(a) * r, 5.0, cz + math.sin(a) * r)], 0.022, glow('#ffd9f0'))
+            box((cx + math.cos(a) * r, 4.9, cz + math.sin(a) * r - 0.12), (0.30, 0.1, 0.24), glow(('#ff6b6b', '#ffd23a', '#4dabf7', '#69db7c')[i % 4]), 0.08)
+        for x, wd, h, c in ((-3.0, 1.9, 1.9, '#e4574f'), (-0.7, 1.4, 1.5, '#3f8fd2')):      # tents
+            for k in range(6):
+                mesh_obj('tent', [(x - wd / 2 + k * wd / 6, 4.6, h), (x - wd / 2 + (k + 1) * wd / 6, 4.6, h), (x, 4.6, h + wd * 0.55)], [(0, 1, 2)],
+                         glow(c if k % 2 else '#fff1d8', 0.6), False)
+            box((x, 4.7, h / 2), (wd * 0.94, 0.1, h), glow('#8a5a9a', 0.5), 0.02)
+        box((0, 3.9, -0.45), (20, 0.2, 3.5), glow('#6a4a6a', 0.45), 0.05)
+    else:
+        ball((-2.4, 5.2, 4.3), (0.5, 0.05, 0.5), glow('#ffe36b', 1.5))
+        for cx, cz, r in ((-0.6, 4.3, 0.34), (-0.25, 4.4, 0.45), (0.15, 4.3, 0.3), (2.9, 4.0, 0.3), (3.25, 4.05, 0.38)):
+            ball((cx, 5.0, cz), (r, 0.05, r * 0.62), glow('#ffffff', 0.95))
+        box((0, 4.8, 1.75), (16, 0.1, 1.3), glow('#2f9fd0', 0.6), 0)
+        for i in range(26):
+            box((rnd.uniform(-5, 5), 4.7, rnd.uniform(1.3, 2.3)), (rnd.uniform(0.2, 0.55), 0.02, 0.03), glow('#d8f6ff', 0.9), 0.01)
+        mesh_obj('sail', [(1.45, 4.5, 2.35), (2.0, 4.5, 2.35), (1.45, 4.5, 3.05)], [(0, 1, 2)], glow('#ffffff', 0.9), False)
+        tube([(1.42, 4.5, 2.3), (1.42, 4.5, 3.1)], 0.03, glow('#8a5a48'))
+        box((1.6, 4.5, 2.22), (0.8, 0.1, 0.18), glow('#e4574f'), 0.08)
+        box((0, 3.9, -0.45), (20, 0.2, 3.5), glow('#f4dca0', 0.62), 0.05)
+        for side in (-1, 1):                             # palms at the edges
+            x = side * 3.4
+            tube([(x + side * 0.2, 3.2, 0.6), (x, 3.2, 2.2), (x - side * 0.25, 3.2, 3.55)], [0.19, 0.15, 0.11], mat('#a9743f', 0.7, emit=0.25))
+            for k in range(7):
+                a = math.pi * (k / 6)
+                tube([(x - side * 0.25, 3.1, 3.55), (x - side * 0.25 + math.cos(a) * 0.55, 3.05, 3.65 + math.sin(a) * 0.45),
+                      (x - side * 0.25 + math.cos(a) * 1.05, 3.0, 3.35 + math.sin(a) * 0.32)], [0.11, 0.15, 0.02], mat('#3f9e58', 0.6, emit=0.3))
+            ball((x - side * 0.25, 3.0, 3.42), 0.14, mat('#8a5a30', 0.6, emit=0.2))
+    for x in (-3.72, 3.72):                             # the stall: two posts, a striped roof edge and lights
+        box((x, 2.2, 2.6), (0.22, 0.22, 5.4), mat(th['wood'][0], 0.5, coat=0.3), 0.06)
+    for i in range(16):
+        x = -3.8 + (i + 0.5) * 7.6 / 16
+        c = mat(th['awning'][i % 2], 0.7, emit=0.2)
+        box((x, 2.0, 5.02), (7.6 / 16, 0.3, 0.36), c, 0.03)
+        ball((x, 1.86, 4.84), (7.6 / 32, 0.06, 0.17), c)
+    for i in range(27):
+        x = -4.6 + i * 0.355
+        sag = 0.14 * math.sin((i % 9) / 8 * math.pi)
+        ball((x, 1.6, 4.55 - sag), 0.055, mat(th['lights'][i % 3], 0.5, emit=4))
+    camera_front(7.68, 1040, 1536, 2.6, dist=14.0, fstop=0.28)
+    shoot('bg_wall_' + theme)
+
+
 def wall(theme=''):
+    if theme in ('stand', 'fair'):
+        return place(theme)
     """The customers' side: pale, cool and calm, so faces and order bubbles stand out from the warm kitchen.
     Picture space is 768 x 520 px = 7.68 x 5.2 units; z = 5.2 is the top."""
     th = THEMES[theme]
@@ -213,11 +354,11 @@ def wall(theme=''):
     for c, zz in zip(air['sky'], (4.45, 3.6, 2.75, 1.9)):
         box((0.2, Y + 2.6, zz), (9, 0.1, 0.9), glow(c, 0.62), 0)
     before = set(bpy.data.objects)                              # the view, drawn wide, then drawn in to fit the window
-    for cx, cz, r in ((-1.9, 4.05, 0.3), (-1.55, 4.15, 0.4), (-1.15, 4.05, 0.28), (1.5, 3.85, 0.26), (1.85, 3.95, 0.34)):
+    for cx, cz, r in ((-1.9, 4.05, 0.3), (-1.55, 4.15, 0.4), (-1.15, 4.05, 0.28), (1.5, 3.85, 0.26), (1.85, 3.95, 0.34)) if theme != 'ocean' else ():       # no clouds or trees under the sea
         ball((cx, Y + 2.3, cz), (r, 0.05, r * 0.65), glow(air['cloud'], 0.95))
     for hx, hz, rx, rz, c in ((-1.6, 1.2, 2.6, 1.25, air['hill'][0]), (1.9, 1.1, 2.9, 1.5, air['hill'][1])):
         ball((hx, Y + 1.9, hz), (rx, 0.1, rz), glow(c, 0.75))
-    for tx, tz, r in ((-2.1, 2.25, 0.36), (0.25, 2.45, 0.3), (2.45, 2.3, 0.42)):
+    for tx, tz, r in ((-2.1, 2.25, 0.36), (0.25, 2.45, 0.3), (2.45, 2.3, 0.42)) if theme != 'ocean' else ():
         box((tx, Y + 1.5, tz - r - 0.15), (0.09, 0.05, 0.5), glow('#a9805c', 0.6), 0.02)
         ball((tx, Y + 1.45, tz), (r, 0.1, r), glow(air['tree'], 0.7))
 

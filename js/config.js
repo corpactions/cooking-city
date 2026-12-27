@@ -2,12 +2,15 @@
 (function (root) {
   'use strict';
   var CONFIG = {
-    version: 4,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
+    version: 5,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
 
-    price: { lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5 },   // toppings are added on top
-    cost: { lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1 },
-    toppings: ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle'],       // also the order they are listed in a plate's name
-    maxToppings: 2,
+    price: { lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, muffin: 9, milk: 8, tower: 14, melt: 0 },   // toppings are added on top
+    cost: { lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, muffin: 2, milk: 2, tower: 4, melt: 2 },
+    toppings: ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle', 'vanilla', 'pinkice'],   // the order of menu.js TOPS
+    // the big recipes, one new one at a time: the level each is first ordered at, what it adds to the price, and how often
+    bigAt: { berrycloud: 14, choconana: 15, dream: 16, rainbow: 19, split: 24, tower: 26 },
+    bigBonus: 4, bigShare: 0.14,
+    fancyDrinks: { from: 6, share: 0.3 },               // orange juice or cocoa with something in it
 
     cook: {                                             // seconds on the griddle
       bubbles: 2.5,                                     // pale with bubbles: wait
@@ -24,12 +27,12 @@
     customerSlots: 4,
 
     patiencePerItem: 9,                                // extra for each item after the first
-    patienceFloor: 20,
+    patienceFloor: 15,
     temper: { patient: 1.3, hurried: 0.75 },   // times the usual patience; who is which: js/crowd.js
     unicorn: { chance: 0.01, fromDay: 4, wait: 1.6, stays: 18 },   // fills every order, then visits a while
   mixup: { chance: 0.01, fromLevel: 3 },                   // (both come by luck from unicorn.fromDay)                   // the professor and his odd orders, just as rare
   visitors: { first: { day: 3, who: 'pirate' }, chance: 0.45, twoFromLevel: 6, two: 0.1, patience: 1.8 },
-  threeOrders: { fromLevel: 9, share: 0.12 },
+  threeOrders: { fromLevel: 9, share: 0.12, more: 0.01, moreFrom: 12 },   // three things, more often near the top
     wrongFoodHearts: 1,                                 // hearts (of 3) lost for wrong food
     tipIfPatienceAbove: 0.66,
     tip: 1,
@@ -42,12 +45,13 @@
     adjust: { afterDays: 2, slower: 1.25, faster: 0.88,      // quiet difficulty adjustment: kinder after hard days,
       sharpDays: 4, sharp: 0.78 },                           // quicker after days when nobody left, quicker still after a run of them
 
-    // total stars for levels 1 to 8; each level takes more than the last
-    levels: [0, 7, 16, 40, 65, 105, 155, 220, 285, 360, 440, 530],
+    // total stars for each level; each level takes more than the last
+    levels: [0, 14, 35, 60, 90, 130, 170, 210, 255, 300, 355, 410,
+      470, 535, 595, 655, 715, 790, 875, 965, 1050, 1140, 1220, 1315, 1415, 1520, 1630, 1725, 1830, 1935],
     stuckSeconds: 8,
 
     // the level at which each new thing appears
-    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, goals: 2, special: 3, stickers: 1 },
+    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1 },
 
     // one row for each level: customers in a day, seconds they wait, share who order two things
     plan: {
@@ -62,7 +66,26 @@
       9: { count: 16, patience: 33, two: 0.45 },
       10: { count: 17, patience: 33, two: 0.45 },
       11: { count: 17, patience: 33, two: 0.5 },
-      12: { count: 18, patience: 33, two: 0.5 }
+      12: { count: 18, patience: 33, two: 0.5 },
+      // the long climb: busier, quicker to lose patience. Level 30 asks for quick hands and a well-kitted shop.
+      13: { count: 19, patience: 32, two: .52, gap: 7.8 },
+      14: { count: 19, patience: 31, two: .53, gap: 7.7 },
+      15: { count: 20, patience: 31, two: .55, gap: 7.5 },
+      16: { count: 20, patience: 30, two: .57, gap: 7.4 },
+      17: { count: 21, patience: 29, two: .59, gap: 7.2 },
+      18: { count: 22, patience: 29, two: .61, gap: 7.0 },
+      19: { count: 22, patience: 28, two: .63, gap: 6.8 },
+      20: { count: 23, patience: 27, two: .65, gap: 6.6 },
+      21: { count: 24, patience: 26, two: .67, gap: 6.5 },
+      22: { count: 24, patience: 25, two: .69, gap: 6.3 },
+      23: { count: 25, patience: 24, two: .72, gap: 6.1 },
+      24: { count: 26, patience: 24, two: .74, gap: 5.9 },
+      25: { count: 26, patience: 23, two: .76, gap: 5.7 },
+      26: { count: 27, patience: 22, two: .78, gap: 5.4 },
+      27: { count: 28, patience: 21, two: .81, gap: 5.2 },
+      28: { count: 29, patience: 20, two: .83, gap: 5.0 },
+      29: { count: 29, patience: 19, two: .86, gap: 4.8 },
+      30: { count: 30, patience: 18, two: .88, gap: 4.6 }
     },
     secondsPerCustomer: 8,
     twoToppingShare: { 4: 0.1, 5: 0.1, 6: 0.15, 7: 0.2 },
@@ -86,7 +109,7 @@
       irons:  { prices: [100, 200, 280, 340], at: [4, 7, 8, 8] },   // a waffle maker
       taps:   { prices: [160], at: [5] },                       // a second lemonade
       cocoa:  { prices: [150, 220], at: [6, 8] },               // cocoa pots
-      plates: { prices: [90, 170], at: [3, 6] },                // another plate
+      plates: { prices: [90, 170, 300, 450, 600, 800, 1000], at: [3, 6, 13, 16, 19, 22, 25] },   // another plate, up to ten
       fast:   { prices: [120, 220, 330], speed: 0.14 },         // each step cooks this much faster
       iron:   { prices: [100, 180, 260], speed: 0.15 },         // each step: waffles cook this much faster
       jug:    { prices: [80, 150, 230], fill: 0.2 },            // each step takes this many seconds off a pour
@@ -100,30 +123,42 @@
       register: { prices: [150, 280, 420], at: [5, 9, 11], coins: 1 },       // more coins from every customer
       clover: { prices: [130, 260], at: [7, 10] },                           // visitors come more often
       jukebox: { prices: [240, 380], at: [9, 11], patience: 0.06 },
-      aquarium: { prices: [260, 400], at: [10, 12], patience: 0.06 }
+      aquarium: { prices: [260, 400], at: [10, 12], patience: 0.06 },
+      piggy: { prices: [400, 650], at: [13, 19], coins: 1 },
+      cookbook: { prices: [380, 600], at: [14, 20], patience: 0.06 },
+      goldbell: { prices: [450, 700], at: [15, 21], tip: 1 },
+      eggtimer: { prices: [420, 640], at: [16, 22], seconds: 1.5 },          // food stays golden longer
+      mixer: { prices: [520, 800], at: [18, 24], speed: 0.09 },              // pancakes and waffles cook faster
+      juicer: { prices: [500, 760], at: [19, 25], fill: 0.12 },              // quicker pours
+      popper: { prices: [480, 720], at: [23, 27], seconds: 1 },              // longer to make a quick one
+      trophy: { prices: [1200, 2000], at: [26, 30], coins: 2 }
     },
     // Rosy's things. They all stack: one of each kind can be worn together. 0 = only as a set prize.
     pet: {
-      fur:     { gold: 0, cocoa: 80, snow: 80, berry: 100, lilac: 100, mint: 160, sky: 160 },
-      hat:     { party: 30, chef: 45, wizard: 60, crown: 90, propeller: 100, cowboy: 120, pirate: 140, horn: 170, tiara: 200, flowers: 0, sunhat: 0 },
-      glasses: { round: 35, hearts: 50, stars: 60, shades: 90 },
-      bow:     { pink: 25, daisy: 25, rainbow: 70, tie: 70 },
-      back:    { cape: 80, wings: 120 },
+      fur:     { gold: 0, cocoa: 80, snow: 80, berry: 100, lilac: 100, mint: 160, sky: 160, peach: 250, teal: 320, cherry: 420, midnight: 500, galaxy: 0 },
+      hat:     { party: 30, chef: 45, wizard: 60, crown: 90, propeller: 100, cowboy: 120, pirate: 140, horn: 170, tiara: 200, headphones: 240, frog: 320, halo: 600, flowers: 0, sunhat: 0, winter: 0, strawberry: 0, viking: 0, bunny: 0, galaxy: 0, phoenix: 0 },
+      glasses: { round: 35, hearts: 50, stars: 60, shades: 90, flower: 180, pixel: 300, goggles: 0, diamond: 0 },
+      bow:     { pink: 25, daisy: 25, rainbow: 70, tie: 70, bee: 150, clover: 200, moon: 260, comet: 0 },
+      back:    { cape: 80, wings: 120, dragon: 0 },
       paws:    { socks: 35, boots: 55 },
       bed:     { bed1: 30, bed2: 55, bed3: 90, bed5: 110, bed4: 140, bed6: 170, bed7: 210, bed8: 260 },
       toy:     { ball: 20, bone: 40, duck: 60, carrot: 60, rope: 80, teddy: 120 },        // every toy she owns is out to play with
       trick:   { roll: 40, jump: 60, boogie: 80, spin: 100, wave: 130 }       // every trick learned takes its turn
     },
+    // never for sale: only a Secret chest from beating a rival holds one
+    secrets: ['hat.galaxy', 'hat.phoenix', 'glasses.diamond', 'bow.comet', 'back.dragon', 'fur.galaxy'],
+    // how rare a thing for sale looks: up to this many coins it is common, then rare, and above that ultra rare
+    rarity: { common: 90, rare: 200 },
     offers: 3,                                          // kitchen things on sale at a time
 
     decor: {
-      wall:    { rainbow: 100, beach: 100, candy: 160, space: 200, jungle: 220 },
-      counter: { rainbow: 75, beach: 75, candy: 120, space: 150, jungle: 165 },
-      art:     { rainbow: 40, beach: 40, candy: 70, space: 85, jungle: 95 },
-      plant:   { rainbow: 45, beach: 45, candy: 80, space: 95, jungle: 105 },
-      lights:  { rainbow: 60, beach: 60, candy: 90, space: 110, jungle: 120 }
+      wall:    { rainbow: 100, beach: 100, candy: 160, space: 200, jungle: 220, winter: 320, ocean: 360, farm: 400, castle: 480, sakura: 560 },
+      counter: { rainbow: 75, beach: 75, candy: 120, space: 150, jungle: 165, winter: 240, ocean: 270, farm: 300, castle: 360, sakura: 420 },
+      art:     { rainbow: 40, beach: 40, candy: 70, space: 85, jungle: 95, winter: 130, ocean: 145, farm: 160, castle: 190, sakura: 220 },
+      plant:   { rainbow: 45, beach: 45, candy: 80, space: 95, jungle: 105, winter: 150, ocean: 165, farm: 180, castle: 220, sakura: 260 },
+      lights:  { rainbow: 60, beach: 60, candy: 90, space: 110, jungle: 120, winter: 170, ocean: 190, farm: 210, castle: 250, sakura: 290 }
     },
-    themeAt: { candy: 6, space: 8, jungle: 10 },     // the level a new theme goes on sale
+    themeAt: { candy: 6, space: 8, jungle: 10, winter: 13, ocean: 16, farm: 19, castle: 22, sakura: 25, stand: 11, fair: 21 },     // the level a new theme goes on sale
 
     // one small goal each day; the reward is fixed and shown before she starts
     goals: { quick: 4, lemons: 4, pancakes: 6, topped: 4, happy: 0.8, coins: 5, waffles: 3 },
@@ -137,12 +172,35 @@
       odds: { light: 70, medium: 24, big: 6 },
       coins: { light: [8, 1], medium: [18, 2], big: [45, 4] },
       stars: { light: 0, medium: 2, big: 4 },
-      taps: { light: 3, medium: 3, big: 4 },
+      taps: { light: 3, medium: 3, big: 4, secret: 5 },
       // bigger chests also give one bonus: a rare friend's power (all but the unicorn's magic)
       buffs: { medium: ['double', 'cool'],
         big: ['fast', 'freeze', 'double', 'cool', 'toppings', 'fill', 'cook', 'boo', 'stars', 'beam', 'honey', 'colors', 'royal', 'rescue', 'rush', 'jars'] },
       // a chest for serving this many people within this many seconds, nobody leaving hungry between
       streak: { need: 7, secs: 48, fromLevel: 2, perDay: 1 }
+    },
+
+    // the Sweets counter: a new food at levels 15, 20 and 25
+    sweets: { from: { ice: 13, muffin: 18, smoothie: 23 }, share: 0.22, melt: 18, bake: 6, hold: 16, blendSecs: 1.6 },
+    // a challenge day after each of these levels: how many people may leave, and the twist
+    // Each one tests what she has had a few levels to practise. The level does not move on until it is won.
+    // allow: people who may leave; spoil: food that may burn or melt. After `ease` losses it gets one kinder each time.
+    ease: 2,
+    rivalShare: 0.65,                            // of that day's orders of their food, how many she must serve
+    challenges: {
+      5: { allow: 2, spoil: 2, twist: 'rush', rival: 'waffle', item: 'waffle', pace: 0.85, waffleShare: 0.75 },                    // waffles and drinks
+      10: { allow: 2, spoil: 1, twist: 'critic', rival: 'berry', item: 'topped', patience: 0.85 },            // all the toppings
+      17: { allow: 3, spoil: 1, twist: 'icecream', rival: 'scoop', item: 'ice', sweetShare: 0.6 },         // ice cream
+      22: { allow: 4, spoil: 2, twist: 'birthday', rival: 'muffin', item: 'muffin', two: 0.8, sweetShare: 0.5 },   // muffins
+      27: { allow: 5, spoil: 2, twist: 'superrush', rival: 'smoothie', item: 'smoothie', pace: 0.85, patience: 0.92, sweetShare: 0.5 },   // smoothies, all at once
+      30: { allow: 6, spoil: 3, twist: 'boss' }
+    },
+    boss: { every: 15, snatch: 4, warnFrom: 21 },
+    // a few neighbors who keep coming back; hearts grow each time they are served, and at these they bring a present
+    regulars: {
+      fromDay: 4, gifts: [3, 6, 10],
+      list: [{ id: 'n03', name: 'Pip', want: 'pancake' }, { id: 'n08', name: 'Juno', want: 'lemon' }, { id: 'n15', name: 'Milo', want: 'pancake+cream' },
+        { id: 'n22', name: 'Tess', want: 'pancake+berry' }, { id: 'n31', name: 'Ollie', want: 'waffle' }]
     },
 
     days: {                                             // the very first day is written out
