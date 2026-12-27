@@ -16,9 +16,26 @@ icons.mkdir(exist_ok=True)
 
 people = ['grandma', 'boy', 'man', 'woman', 'girl', 'cat', 'banker']
 names = [p + m for p in people for m in ('', '_happy', '_impatient')]
-names += ['rosy', 'rosy_happy', 'rosy_perk', 'rosy_cover', 'rosy_nap', 'raw', 'bubbles', 'pancake', 'dark', 'burnt',
+names += ['raw', 'bubbles', 'pancake', 'dark', 'burnt',
           'pancake_plate', 'plate_cream', 'glass_empty', 'lemonade', 'cream', 'batter', 'jug', 'griddle', 'bin',
           'coin', 'cushion', 'bg_wall', 'counter', 'logo']
+# days 2 to 6
+names += ['p_' + b + t for b in ('pancake', 'waffle') for t in ('', '_cream', '_berry', '_blue', '_choc', '_cream_berry',
+          '_cream_blue', '_cream_choc', '_berry_blue', '_berry_choc', '_blue_choc')]
+moods = ('', '_happy', '_perk', '_cover', '_nap')
+worn = {'hat': 'party chef wizard crown flowers sunhat', 'glasses': 'round hearts stars', 'bow': 'pink daisy',
+        'back': 'cape wings', 'paws': 'socks boots'}
+names += ['pet_' + f + m for f in ('gold', 'cocoa', 'snow', 'berry', 'lilac') for m in moods]
+names += [f'wear_{s}_{k}{m}' for s, ks in worn.items() for k in ks.split() for m in moods]
+for old in [*assets.glob('rosy*.webp'), *assets.glob('wear_back_pack*.webp')]:
+    old.unlink()
+names += ['strawberries', 'waffle', 'iron_open', 'iron_filled', 'iron_closed', 'blue_bowl', 'choc_bowl', 'cocoa', 'mug_empty',
+          'cocoa_pot', 'clock', 'warmer', 'fridge', 'sofa', 'seat', 'radio', 'bed1', 'bed2', 'bed3', 'toy_ball', 'toy_bone',
+          'toy_duck', 'art_rainbow', 'art_beach', 'plant_rainbow', 'plant_beach', 'bg_wall_rainbow', 'bg_wall_beach',
+          'counter_rainbow', 'counter_beach']
+for old in ('pancake_plate', 'plate_cream'):          # replaced by the p_ pictures
+    names.remove(old)
+    (assets / f'{old}.webp').unlink(missing_ok=True)
 
 if out.exists():
     for n in names:
@@ -32,7 +49,7 @@ if out.exists():
 
 if out.exists():                                     # the picture a texted link shows
     card = Image.open(assets / 'bg_wall.webp').convert('RGBA').resize((1200, 812)).crop((0, 90, 1200, 720))
-    for n, height, x, y in (('logo', 420, 40, 40), ('rosy_happy', 440, 800, 170), ('stack', 0, 0, 0)):
+    for n, height, x, y in (('logo', 420, 40, 40), ('pet_gold_happy', 500, 770, 130), ('stack', 0, 0, 0)):
         if not height:
             continue
         im = Image.open(assets / f'{n}.webp').convert('RGBA')
@@ -48,7 +65,7 @@ manifest = {
 (root / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
 
 files = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css']
-files += [f'js/{n}.js' for n in ('config', 'text', 'logic', 'audio', 'view', 'main')]
+files += [f'js/{n}.js' for n in ('config', 'text', 'logic', 'career', 'audio', 'view', 'main')]
 files += sorted('assets/' + p.name for p in assets.glob('*.webp'))
 files += ['icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']
 digest = hashlib.sha256()

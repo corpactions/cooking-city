@@ -1,7 +1,11 @@
 """Food, kitchen things and buttons' pictures."""
 import math, random
-from mathutils import Vector
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
 from lib import *
+import parts
 
 GOLD_TOP = '#d98a2b'
 EDGE = '#f4cd7c'
@@ -87,11 +91,211 @@ def strawberry(loc=(0, 0, 0), s=1.0, tilt=0):
     tube([(x0, y0, z0 + s), (x0 + 0.05 * s, y0, z0 + 1.22 * s)], 0.035 * s, leaf)
 
 
+SLICE = [(0, -0.76), (0.08, -0.71), (0.20, -0.53), (0.32, -0.27), (0.40, 0.02), (0.41, 0.25), (0.33, 0.40), (0.18, 0.46), (0, 0.44)]
+
+
+def rounded(points, steps=5):
+    """Smooths a closed outline (Catmull-Rom curve through the points)."""
+    out, n = [], len(points)
+    for i in range(n):
+        p0, p1, p2, p3 = (points[(i + k - 1) % n] for k in range(4))
+        for j in range(steps):
+            t = j / steps
+            out.append(tuple(0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
+                                    + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3) for k in range(2)))
+    return out
+
+
+SLICE_OUTLINE = rounded(SLICE + [(-x, y) for x, y in reversed(SLICE[1:-1])], 9)
+
+
+def surface(x, y):
+    """Height of whatever is already on top at (x, y), so nothing gets pushed through it."""
+    bpy.context.view_layer.update()
+    hit, loc = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((x, y, 20)), Vector((0, 0, -1)))[:2]
+    return loc.z if hit else 0.0
+
+
+def rest(local, move):
+    """The lowest height at which these underside points clear everything below them."""
+    need = -100.0
+    for p in local:
+        q = move @ p
+        need = max(need, surface(q.x, q.y) - q.z)
+    return need
+
+
+TEX = (-0.48, 0.48, -0.82, 0.52)      # x0, x1, y0, y1 of the slice that the painting covers
+
+
+def paint_flesh(size=640):
+    """Paints the cut face of a hulled strawberry: dark skin, red flesh, feathery pale core, fine veins."""
+    x0, x1, y0, y1 = TEX
+    X, Y = np.meshgrid(np.linspace(x0, x1, size), np.linspace(y0, y1, size))
+    rng = np.random.default_rng(5)
+
+    def noise(cells):
+        g = rng.random((cells + 2, cells + 2))
+        t = np.linspace(0, cells, size)
+        i = t.astype(int)
+        f = t - i
+        f = f * f * (3 - 2 * f)
+        a = g[i][:, i] * (1 - f) + g[i][:, i + 1] * f
+        b = g[i + 1][:, i] * (1 - f) + g[i + 1][:, i + 1] * f
+        return a * (1 - f[:, None]) + b * f[:, None]
+
+    fine, mid = noise(70) - 0.5, noise(22) - 0.5
+    wX, wY = X + mid * 0.030 + fine * 0.012, Y + (noise(22) - 0.5) * 0.030      # wobble, so nothing is ruled straight
+
+    pts = np.array(SLICE_OUTLINE)
+    ang = np.arctan2(pts[:, 1], pts[:, 0])
+    order = np.argsort(ang)
+    R = np.interp(np.arctan2(Y, X), ang[order], np.hypot(*pts.T)[order], period=2 * math.pi)
+    ring = np.hypot(X, Y) / R
+
+    def hexrgb(h):
+        return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+
+    img = np.ones((size, size, 3)) * hexrgb('#dc2230')
+
+    def paint(colour, amount):
+        nonlocal img
+        t = np.clip(amount, 0, 1)[..., None]
+        img = img * (1 - t) + hexrgb(colour) * t
+
+    def smooth(a, b, v):
+        t = np.clip((v - a) / (b - a), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    paint('#bd0f1f', smooth(0.55, 0.86, ring + mid * 0.16))                  # deeper red towards the skin
+    halo = np.hypot(wX / 0.15, (wY - 0.02) / 0.34)
+    paint('#ee5f62', 1 - smooth(0.35, 1.0, halo))                            # pink around the core
+    # veins: from the core out to each seed, curving upwards a little
+    for k in range(1, len(SLICE_OUTLINE), max(1, len(SLICE_OUTLINE) // 22)):
+        ex, ey = SLICE_OUTLINE[k]
+        sx, sy = 0.0, max(-0.30, min(0.22, ey * 0.55 - 0.04))
+        mx, my = ex * 0.45, sy + (ey - sy) * 0.25
+        near = np.full((size, size), 9.0)
+        along = np.zeros((size, size))
+        for t in np.linspace(0, 0.86, 70):
+            px = (1 - t) ** 2 * sx + 2 * (1 - t) * t * mx + t * t * ex
+            py = (1 - t) ** 2 * sy + 2 * (1 - t) * t * my + t * t * ey
+            d = np.hypot(wX - px, wY - py)
+            along = np.where(d < near, t, along)
+            near = np.minimum(near, d)
+        paint('#f7a29e', (1 - smooth(0.002, 0.011, near)) * (0.80 - along * 0.75))
+    # the core: narrow, pale, ragged at the edges, wider near the top
+    h = np.clip((wY + 0.42) / 0.72, 0, 1)
+    half = 0.008 + 0.052 * np.sin(np.pi * np.clip(h, 0.02, 0.98) ** 1.5)
+    inside = np.abs(wX + fine * 0.03) / half
+    ends = smooth(-0.46, -0.30, wY) * (1 - smooth(0.24, 0.34, wY))
+    paint('#f07c80', (1 - smooth(0.7, 1.9, inside)) * ends)
+    paint('#f7b9bc', (1 - smooth(0.3, 1.1, inside)) * ends * 0.85)
+    paint('#f0a8a0', (1 - smooth(0.006, 0.018, np.abs(wY - 0.33) + np.abs(wX) * 0.25)) * 0.6)   # where the stalk was
+    paint('#9c0a16', smooth(0.93, 0.975, ring))                              # skin
+    img = np.clip(img * (1 + fine[..., None] * 0.07 + mid[..., None] * 0.08), 0, 1)
+    return img
+
+
+def flesh_material():
+    m = bpy.data.materials.get('flesh')
+    if m:
+        return m
+    size = 640
+    pic = bpy.data.images.new('flesh', size, size, alpha=True)
+    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba[..., :3] = paint_flesh(size)
+    pic.pixels.foreach_set(rgba.ravel())
+    pic.pack()
+    m = bpy.data.materials.new('flesh')
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = 0.34
+    b.inputs['Coat Weight'].default_value = 0.22
+    t = nt.nodes.new('ShaderNodeTexImage')
+    t.image = pic
+    t.extension = 'EXTEND'
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    return m
+
+
+def slice_mesh(variant=0):
+    """One half strawberry: flat cut face on top, rounded back underneath. Centred on its own origin,
+    with its seeds attached, so it can be placed or dropped as one thing."""
+    rnd = random.Random(100 + variant)
+    wide, skew = rnd.uniform(0.92, 1.08), rnd.uniform(-0.06, 0.06)
+
+    def shape(x, y):          # no two berries are the same or quite symmetrical
+        return x * wide * (1 + 0.04 * math.sin(y * 7 + variant)) + skew * y * y, y
+
+    out = SLICE_OUTLINE
+    n, rings = len(out), 40
+    verts, spots, faces = [], [], []
+
+    def ring(k, z, paint_k):
+        for x, y in out:
+            sx, sy = shape(x * k, y * k)
+            verts.append((sx, sy, z))
+            spots.append((x * paint_k, y * paint_k))
+
+    for r in range(rings + 1):                                   # cut face
+        k = max(r / rings, 0.001)
+        ring(k, 0.085 + 0.012 * (1 - k * k), k)
+    for k, z in ((1.012, 0.070), (1.012, 0.040), (0.985, -0.005), (0.93, -0.055), (0.83, -0.105), (0.68, -0.145),
+                 (0.45, -0.172), (0.22, -0.184), (0.001, -0.188)):    # rounded skin underneath
+        ring(k, z, 0.985)
+    total = len(verts) // n
+    for r in range(total - 1):
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append((r * n + i, (r + 1) * n + i, (r + 1) * n + j, r * n + j))
+    o = mesh_obj('slice', verts, faces, flesh_material(), True)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0015)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.materials.append(mat('#c01420', 0.3, coat=0.4))        # the skin on the back
+    for i, f in enumerate(o.data.polygons):
+        if i // n >= rings + 1:
+            f.material_index = 1
+    uv = o.data.uv_layers.new(name='uv')
+    x0, x1, y0, y1 = TEX
+    for loop in o.data.loops:
+        x, y = spots[loop.vertex_index]
+        uv.data[loop.index].uv = ((x - x0) / (x1 - x0), (y - y0) / (y1 - y0))
+    seed = mat('#e9b23c', 0.45, coat=0.2)
+    seeds = []
+    for row, (k, z, step) in enumerate(((0.997, 0.032, 9), (0.930, -0.042, 11))):
+        for i in range(3 + row * 4, n, max(1, n // step)):   # seeds set into the skin of the back
+            x, y = out[i]
+            if y < 0.34:
+                sx, sy = shape(x * k, y * k)
+                b = ball((sx, sy, z + rnd.uniform(-0.008, 0.008)), (0.011, 0.015, 0.010), seed, seg=10)
+                seeds.append(b)
+    bpy.context.view_layer.update()
+    return parts.weld(o, seeds)
+
+
+def slice_of_strawberry(loc, s=1.0, turn=0.0, tip=8.0, variant=None):
+    """A cut strawberry resting on what is under it. Its point faces `turn` degrees."""
+    out = SLICE_OUTLINE
+    move = Matrix.Translation((loc[0], loc[1], 0)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ \
+        Matrix.Rotation(math.radians(tip), 4, 'X') @ Matrix.Scale(s, 4)
+    under = [Vector((x * k, y * k, z)) for k, z in ((0.985, -0.005), (0.83, -0.105), (0.45, -0.172)) for x, y in out[::5]] + \
+        [Vector((0, 0, -0.188))]
+    z = max(rest(under, move), loc[2] + 0.188 * s)
+    o = slice_mesh(int(abs(turn)) % 7 if variant is None else variant)
+    o.matrix_world = Matrix.Translation((0, 0, z + 0.003)) @ move
+    return o
+
+
 def strawberries():
-    lathe([(0, 0), (0.75, 0), (1.05, 0.25), (1.18, 0.55), (1.10, 0.57), (0.95, 0.32), (0, 0.18)],
-          mat('#5aa9d6', 0.2, coat=0.8))
-    for loc, s, t in (((-0.50, 0.25, 0.28), 0.85, -18), ((0.52, 0.28, 0.30), 0.82, 20), ((0.02, -0.28, 0.36), 0.98, 4)):
-        strawberry(loc, s, t)
+    import more                      # a bowl of cut strawberries, tipped in like every other topping
+    more.bowlful(more.SLICES, '#5aa9d6', lambda r: (((-0.42, 0.28, -130), (0.42, 0.30, 130), (-0.34, -0.34, -50), (0.38, -0.32, 55)),
+                                                    ((0.0, 0.36, 180), (-0.24, -0.04, -20), (0.28, 0.02, 35))), 0.92, 3, 'strawberries')
 
 
 def cream_bowl():

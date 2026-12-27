@@ -57,7 +57,22 @@ def mug(x, y, z, col):
     tube([(x + 0.16, y, z + 0.27), (x + 0.29, y, z + 0.19), (x + 0.16, y, z + 0.08)], 0.035, m)
 
 
-def wall():
+# colours of the shop for each decorating theme
+THEMES = {
+    '': dict(plaster=('#e8a878', '#dd9a6c'), wood=('#8a5230', '#95592f'), rail='#6f3f22', awning=('#e4574f', '#fff1d8'),
+             lamp='#2f8f8a', lights=('#ffd36b', '#ffb37a', '#fff0b0'), top=('#8f5128', '#7c4320'), trim='#f4bb35',
+             planks=(('#d99a5b', '#c9874a'), ('#d29052', '#c58246'), ('#dfa464', '#cf9052'))),
+    'rainbow': dict(plaster=('#c9b4ee', '#bda6e6'), wood=('#e4738a', '#f0905a'), rail='#7b5cc0', awning=('#7b5cc0', '#ffd23a'),
+                    lamp='#e4574f', lights=('#ff7b8a', '#7fd6ff', '#b6ff8a'), top=('#7b5cc0', '#6a4bb0'), trim='#ffd23a',
+                    planks=(('#f7b267', '#f0a055'), ('#f29ca8', '#e98795'), ('#f9d56e', '#f0c658'))),
+    'beach': dict(plaster=('#a9dcea', '#9bd2e2'), wood=('#f3ead6', '#e6d9bd'), rail='#2b7f9e', awning=('#2fa3c9', '#fff8e8'),
+                  lamp='#e8a35c', lights=('#fff0b0', '#bff3ff', '#ffd9a0'), top=('#2b7f9e', '#246d89'), trim='#f2d290',
+                  planks=(('#e9d3a4', '#dcc28c'), ('#f1e0b8', '#e4cea0'), ('#ddc08a', '#cfae75'))),
+}
+
+
+def wall(theme=''):
+    th = THEMES[theme]
     reset(); _mats.clear()
     render_setup(samples=128, transparent=False)
     w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True
@@ -70,13 +85,13 @@ def wall():
     Y = 3.0
     hole = (-4.0, 0.75, 1.25, 4.35)  # window x0, x1, z0, z1
     x0, x1, z0, z1 = hole
-    plaster = mat('#e8a878', 0.9, mottle='#dd9a6c', mottle_scale=0.8, bump=0.3, bump_scale=9)
+    plaster = mat(th['plaster'][0], 0.9, mottle=th['plaster'][1], mottle_scale=0.8, bump=0.3, bump_scale=9)
     for ax0, ax1, az0, az1 in ((-6, x0, -1, 7), (x1, 6, -1, 7), (x0, x1, -1, z0), (x0, x1, z1, 7)):
         box(((ax0 + ax1) / 2, Y + 0.2, (az0 + az1) / 2), (ax1 - ax0, 0.4, az1 - az0), plaster, 0)
     # wooden wainscot
     for i in range(34):
-        box((-6 + i * 0.36, Y - 0.04, 0.35), (0.34, 0.1, 1.7), mat(('#8a5230', '#95592f')[i % 2], 0.55), 0.03)
-    box((0, Y - 0.08, 1.20), (12, 0.2, 0.14), mat('#6f3f22', 0.45), 0.05)
+        box((-6 + i * 0.36, Y - 0.04, 0.35), (0.34, 0.1, 1.7), mat(th['wood'][i % 2], 0.55), 0.03)
+    box((0, Y - 0.08, 1.20), (12, 0.2, 0.14), mat(th['rail'], 0.45), 0.05)
 
     # street outside
     def glow(c, e=0.9):
@@ -106,7 +121,7 @@ def wall():
     # striped awning
     for i in range(9):
         x = x0 + (i + 0.5) * ww / 9
-        c = mat(('#e4574f', '#fff1d8')[i % 2], 0.7)
+        c = mat(th['awning'][i % 2], 0.7)
         box((x, Y - 0.35, z1 + 0.28), (ww / 9, 0.55, 0.14), c, 0.03, (24, 0, 0))
         ball((x, Y - 0.62, z1 + 0.12), (ww / 18, 0.06, 0.17), c)
     plant(x0 + 0.55, Y - 0.35, z0 + 0.08, 0.85, 3)
@@ -135,35 +150,36 @@ def wall():
     # hanging lamps and a string of little lights
     for lx in (-1.55, 1.05):
         tube([(lx, 1.6, 6.5), (lx, 1.6, 5.05)], 0.02, mat('#3b2a22', 0.6))
-        lathe([(0.52, 0), (0.46, 0.16), (0.24, 0.40), (0.07, 0.48), (0, 0.48)], mat('#2f8f8a', 0.3, coat=0.6), loc=(lx, 1.6, 4.62))
+        lathe([(0.52, 0), (0.46, 0.16), (0.24, 0.40), (0.07, 0.48), (0, 0.48)], mat(th['lamp'], 0.3, coat=0.6), loc=(lx, 1.6, 4.62))
         ball((lx, 1.6, 4.66), 0.17, mat('#ffd98a', 0.5, emit=7))
         light('POINT', (lx, 1.4, 4.35), 45, '#ffc877', 0.25)
     for i in range(27):
         x = -4.6 + i * 0.355
         sag = 0.22 * math.sin((i % 9) / 8 * math.pi)
-        ball((x, Y - 0.6, 5.35 - sag), 0.055, mat(('#ffd36b', '#ffb37a', '#fff0b0')[i % 3], 0.5, emit=5))
+        ball((x, Y - 0.6, 5.35 - sag), 0.055, mat(th['lights'][i % 3], 0.5, emit=5))
 
     camera_front(7.68, 1040, 1536, 2.6, dist=14.0, fstop=0.32)
-    shoot('bg_wall')
+    shoot('bg_wall' + ('_' + theme if theme else ''))
 
 
-def counter():
+def counter(theme=''):
+    th = THEMES[theme]
     reset(); _mats.clear()
     render_setup(samples=96, transparent=True)
     studio(strength=0.5)
     # 7.68 x 5.90 units = 768 x 590 px on screen. z = 5.9 is the top edge.
     top = 5.9
     wood = [mat(c, 0.42, coat=0.15, mottle=d, mottle_scale=1.3, bump=0.12, bump_scale=25)
-            for c, d in (('#d99a5b', '#c9874a'), ('#d29052', '#c58246'), ('#dfa464', '#cf9052'))]
+            for c, d in th['planks']]
     for i in range(8):
         box((0, 0.35, top - 1.0 - i * 0.68), (8.2, 0.3, 0.665), wood[i % 3], 0.035)
     box((0, 0.55, top - 3.55), (8.2, 0.1, 5.9), mat('#8a5028', 0.6), 0)
     box((0, 0.30, top - 0.62), (8.2, 0.4, 0.62), mat('#a5602f', 0.45, mottle='#935326', mottle_scale=1.5), 0.04)
     # serving ledge the customers stand behind
-    box((0, -0.15, top - 0.27), (8.2, 1.1, 0.34), mat('#8f5128', 0.3, coat=0.5, mottle='#7c4320', mottle_scale=1.5), 0.12)
-    box((0, -0.72, top - 0.47), (8.2, 0.12, 0.10), mat('#f4bb35', 0.3, metal=1), 0.04)
+    box((0, -0.15, top - 0.27), (8.2, 1.1, 0.34), mat(th['top'][0], 0.3, coat=0.5, mottle=th['top'][1], mottle_scale=1.5), 0.12)
+    box((0, -0.72, top - 0.47), (8.2, 0.12, 0.10), mat(th['trim'], 0.3, metal=1), 0.04)
     camera_front(7.68, 1180, 1536, top - 2.95)
-    shoot('counter')
+    shoot('counter' + ('_' + theme if theme else ''))
 
 
 def cushion():
@@ -177,4 +193,8 @@ def cushion():
 
 
 for job in (sys.argv[sys.argv.index('--') + 2:] or ['wall', 'counter', 'cushion']):
-    {'wall': wall, 'counter': counter, 'cushion': cushion}[job]()
+    name, _, theme = job.partition(':')
+    if name == 'cushion':
+        cushion()
+    else:
+        {'wall': wall, 'counter': counter}[name](theme)

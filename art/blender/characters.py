@@ -6,6 +6,8 @@ from mathutils import Vector
 from lib import *
 
 MOOD = 'idle'
+ITEM = ''   # when set, only this wearable is drawn; the puppy just hides what is behind her
+FUR = 'gold'
 WHITE = '#fbf7f0'
 DARK = '#2a1a14'
 
@@ -276,13 +278,205 @@ def banker():
     tube([(0.44, -0.98, 1.02), (0.16, -1.03, 0.68)], 0.033, mat('#f2c94c', 0.3, metal=0.6))
 
 
+# fur colours: (base, belly, ear), body strands, pale strands, ear strands. Her own dirty blonde is 'gold'.
+FURS = {
+    'gold': (('#d8a860', '#f3dcae', '#b88342'), ('#e2b56c', '#cf9c52', '#efc985'), ('#f6e2b8', '#edd29c'), ('#bd8844', '#a87334', '#cf9c52')),
+    'cocoa': (('#8a5530', '#c99a70', '#6d3f22'), ('#96603a', '#7f4c2a', '#a87048'), ('#d2a880', '#c2946a'), ('#734528', '#5f361d', '#86542f')),
+    'snow': (('#ece6dc', '#fbf8f2', '#ddd3c4'), ('#f7f3ec', '#e6dfd3', '#ffffff'), ('#ffffff', '#f2ede4'), ('#e2d9ca', '#d3c8b6', '#ede6da')),
+    'berry': (('#eda0b4', '#fbd9e0', '#d97f98'), ('#f3b0c2', '#e58fa8', '#f9c4d2'), ('#fde4ea', '#f8d0da'), ('#de88a0', '#cc708a', '#eda0b4')),
+    'lilac': (('#b9a0e0', '#e4d8f6', '#9a7fc8'), ('#c5adea', '#a98fd4', '#d5c2f2'), ('#eee6fb', '#dfd2f4'), ('#a288d0', '#8d72bc', '#b9a0e0')),
+}
+BODY_ITEMS = ('back', 'paws')   # these stay put when her head tips over for a nap
+
+
+def face_front(x, z):
+    """How far forward her fur reaches at (x, z); a little way back from the face if nothing is there."""
+    bpy.context.view_layer.update()
+    hit, loc = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((x, -5, z)), Vector((0, 1, 0)))[:2]
+    return loc.y if hit else -0.35
+
+
+def pale_star(x, y, z, r, m, points=5):
+    pts = [(x + math.sin(i * math.pi / points) * (r if i % 2 == 0 else r * 0.46), y,
+            z + math.cos(i * math.pi / points) * (r if i % 2 == 0 else r * 0.46)) for i in range(points * 2)]
+    mesh_obj('star', pts, [tuple(range(points * 2))], m, False)
+
+
+def hat(kind):
+    if kind == 'party':
+        lathe([(0.34, 0), (0.20, 0.34), (0.03, 0.72), (0, 0.74)], mat('#4a8fd4', 0.35, coat=0.5), loc=(0.10, -0.12, 2.56), rot=(0, 12, 0))
+        ball((0.25, -0.12, 3.43), 0.12, mat('#ffd35c', 0.6, sheen=0.5))
+        for a, z in ((-2.0, 0.16), (-1.2, 0.34), (-1.7, 0.50)):
+            r = 0.34 * (1 - z / 0.76)
+            ball((0.10 + z * 0.21 + math.cos(a) * r, -0.12 + math.sin(a) * r, 2.68 + z), 0.055, mat('#ff7b8a', 0.4))
+    elif kind == 'chef':
+        white = mat('#fffdf8', 0.7, sheen=0.4)
+        lathe([(0, 0), (0.44, 0), (0.46, 0.30), (0, 0.32)], white, loc=(0.02, -0.06, 2.50), rot=(0, 9, 0))
+        blob([((0.06, -0.06, 2.98), (0.40, 0.36, 0.26)), ((-0.28, -0.06, 2.92), 0.26), ((0.42, -0.06, 2.94), 0.26),
+              ((0.06, -0.06, 3.12), 0.23)], white, voxel=0.03, smooth=5)
+    elif kind == 'crown':
+        gold = mat('#f6c02c', 0.2, metal=1)
+        lathe([(0.38, 0), (0.42, 0.22), (0.38, 0.22), (0.35, 0)], gold, loc=(0, -0.1, 2.54))
+        for i in range(7):
+            a = -math.pi / 2 + (i - 3) * math.pi / 3.5
+            x, y = math.cos(a) * 0.40, -0.1 + math.sin(a) * 0.40
+            tube([(x, y, 2.74), (x * 1.04, y, 3.02)], [0.10, 0.02], gold)
+            ball((x * 1.04, y, 3.05), 0.055, gold)
+        for x, c in ((-0.22, '#3fa9f5'), (0.0, '#ff4f6d'), (0.22, '#4fd06a')):
+            ball((x, -0.52 + abs(x) * 0.12, 2.65), (0.065, 0.04, 0.065), mat(c, 0.1, coat=1, emit=0.15))
+    elif kind == 'wizard':
+        cloth = mat('#6a4fc2', 0.6, sheen=0.4)
+        lathe([(0, 0), (0.86, -0.02), (0.86, 0.04), (0.42, 0.08)], cloth, loc=(0, -0.05, 2.54), rot=(-8, 0, 0))
+        tube([(0, -0.05, 2.48), (0.04, -0.05, 2.88), (0.14, -0.05, 3.18), (0.38, -0.05, 3.28)], [0.42, 0.20, 0.09, 0.02], cloth)
+        gold = mat('#ffd84d', 0.4, emit=0.6)
+        for x, z, r in ((-0.14, 2.70, 0.12), (0.18, 2.88, 0.08), (0.02, 3.06, 0.06)):
+            pale_star(x, -0.50 + (z - 2.62) * 0.5, z, r, gold)
+    elif kind == 'flowers':
+        for i, c in enumerate(('#e4574f', '#f08c2e', '#ffd23a', '#4caf50', '#4a8fd4', '#7b5cc0', '#e0589a')):
+            a = math.pi * (0.10 + 0.80 * i / 6)
+            x, z = -math.cos(a) * 0.62, 2.40 + math.sin(a) * 0.40
+            fy = face_front(x, z) - 0.07
+            for k in range(5):
+                q = k * 2 * math.pi / 5
+                ball((x + math.cos(q) * 0.085, fy, z + math.sin(q) * 0.085), (0.075, 0.05, 0.075), mat(c, 0.45), seg=16)
+            ball((x, fy - 0.055, z), 0.055, mat('#fff3b0', 0.4), seg=16)
+    elif kind == 'sunhat':
+        straw = mat('#f2cf7a', 0.75, bump=0.6, bump_scale=30)
+        lathe([(0, 0), (0.95, -0.04), (0.98, 0.02), (0.48, 0.07), (0.44, 0.40), (0, 0.46)], straw, loc=(0, -0.02, 2.54), rot=(-10, 0, 0))
+        lathe([(0.50, 0.09), (0.475, 0.22)], mat('#2fa3c9', 0.5), loc=(0, -0.02, 2.54), rot=(-10, 0, 0))
+
+
+def glasses(kind):
+    y, z = -0.95, 2.17
+    col = {'round': '#2f8fb0', 'hearts': '#ff3f6c', 'stars': '#ffc21f'}[kind]
+    m = mat(col, 0.2, coat=0.9, emit=0.1)
+    for s in (-1, 1):
+        x = s * 0.31
+        if kind == 'round':
+            pts = [(x + math.cos(a) * 0.23, y, z + math.sin(a) * 0.23) for a in [i * math.pi / 10 for i in range(20)]]
+        elif kind == 'hearts':
+            pts = []
+            for i in range(24):
+                t = 2 * math.pi * i / 24
+                pts.append((x + 16 * math.sin(t) ** 3 * 0.0165, y,
+                            z + (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * 0.0165 + 0.03))
+        else:
+            pts = [(x + math.sin(i * math.pi / 5) * (0.30 if i % 2 == 0 else 0.17), y,
+                    z + math.cos(i * math.pi / 5) * (0.30 if i % 2 == 0 else 0.17)) for i in range(10)]
+        o = tube(pts, 0.04, m, res=2 if kind == 'stars' else 6, cyclic=True)
+        tube([(x + s * 0.23, y + 0.02, z + 0.04), (s * 0.70, -0.55, z + 0.08), (s * 0.78, -0.2, z + 0.05)], 0.03, m)
+    tube([(-0.09, y, z + 0.06), (0, y - 0.03, z + 0.11), (0.09, y, z + 0.06)], 0.032, m)
+
+
+def bow(kind):
+    x, z = -0.62, 2.54
+    y = min(face_front(x + dx, z + dz) for dx in (-0.3, 0, 0.3) for dz in (-0.15, 0.15)) - 0.13
+    if kind == 'pink':
+        pink = mat('#ec3f7c', 0.4, sheen=0.4)
+        for s in (-1, 1):
+            blob([((x + s * 0.21, y, z + s * 0.07), (0.23, 0.11, 0.18))], pink, voxel=0.02)
+        ball((x, y - 0.1, z), 0.11, mat('#ffd35c', 0.35, coat=0.5))
+    else:
+        for k in range(8):
+            a = k * math.pi / 4
+            ball((x + math.cos(a) * 0.19, y - 0.04, z + math.sin(a) * 0.19), (0.13, 0.06, 0.13), mat('#ffffff', 0.45), seg=18)
+        ball((x, y - 0.1, z), 0.13, mat('#ffc21f', 0.45), seg=20)
+
+
+def back(kind):
+    if kind == 'cape':
+        red = mat('#d9302f', 0.55, sheen=0.5)
+        nx, nz = 24, 12
+        verts, faces = [], []
+        for j in range(nz + 1):
+            v = j / nz
+            for i in range(nx + 1):
+                u = i / nx * 2 - 1
+                verts.append((u * (0.52 + 0.92 * v), 0.98 + 0.10 * math.sin(u * 9) * v, 1.50 - 1.36 * v - 0.10 * u * u * v))
+        for j in range(nz):
+            for i in range(nx):
+                k = j * (nx + 1) + i
+                faces.append((k, k + 1, k + nx + 2, k + nx + 1))
+        mesh_obj('cape', verts, faces, red)
+        tube([verts[nz * (nx + 1) + i] for i in range(0, nx + 1, 3)], 0.04, mat('#f6c02c', 0.25, metal=1))
+    elif kind == 'wings':
+        rim = mat('#2c1a63', 0.5)
+        upper = mat('#38c6f4', 0.35, coat=0.5, emit=0.12, mottle='#7be3ff', mottle_scale=2.0)
+        lower = mat('#c46bf0', 0.35, coat=0.5, emit=0.12, mottle='#f09adf', mottle_scale=2.0)
+        for s in (-1, 1):
+            butterfly_wing(s, [(0.25, 1.35), (0.55, 1.95), (1.00, 2.42), (1.55, 2.62), (1.70, 2.30), (1.55, 1.78), (1.20, 1.38), (0.70, 1.20)],
+                           upper, rim, 1.00, [(1.47, 2.36, 0.085, '#ffffff'), (1.45, 2.02, 0.065, '#ffe36b'), (1.28, 1.68, 0.05, '#ffffff')])
+            butterfly_wing(s, [(0.25, 1.15), (0.80, 1.22), (1.35, 1.10), (1.56, 0.76), (1.38, 0.38), (1.02, 0.28), (0.66, 0.55), (0.38, 0.85)],
+                           lower, rim, 1.06, [(1.33, 0.72, 0.085, '#ffe36b'), (1.10, 0.50, 0.055, '#ffffff')])
+
+
+def paws(kind):
+    boots = kind == 'boots'
+    col = mat('#ffc21f', 0.25, coat=0.8) if boots else mat('#3f86d6', 0.85, sheen=0.5, bump=0.5, bump_scale=34)
+    trim = mat('#e4574f', 0.35, coat=0.6) if boots else mat('#fff6e0', 0.85, sheen=0.5)
+    cuff = 0.43 if boots else 0.40
+
+    def ring(x, y, z, rx, ry, thick):
+        tube([(x + math.cos(a) * rx, y + math.sin(a) * ry, z) for a in [i * math.pi / 12 for i in range(24)]], thick, trim, cyclic=True)
+
+    for s in (-1, 1):
+        # front paw: a foot and a short leg of the sock or boot around her leg
+        blob([((s * 0.292, -0.605, 0.155), (0.270, 0.330, 0.205)), ((s * 0.285, -0.485, 0.265), (0.232, 0.245, 0.170))],
+             col, voxel=0.018, smooth=6)
+        lathe([(0.232, 0.22), (0.236, cuff)], col, loc=(s * 0.282, -0.455, 0))
+        ring(s * 0.282, -0.455, cuff, 0.240, 0.240, 0.040)
+        if not boots:
+            ring(s * 0.282, -0.458, cuff - 0.085, 0.240, 0.243, 0.020)
+        # hind paw, sticking out at the side
+        blob([((s * 0.665, -0.215, 0.155), (0.245, 0.395, 0.200))], col, voxel=0.018, smooth=6)
+        ring(s * 0.665, -0.080, 0.300, 0.185, 0.165, 0.032)
+
+
+def smooth_outline(points, steps=6):
+    out, n = [], len(points)
+    for i in range(n):
+        p0, p1, p2, p3 = (points[(i + k - 1) % n] for k in range(4))
+        for j in range(steps):
+            t = j / steps
+            out.append(tuple(0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
+                                    + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3) for k in range(2)))
+    return out
+
+
+def butterfly_wing(side, outline, fill, rim, y, spots):
+    """One wing: a coloured sheet with a dark edge, veins running out from her back, and spots."""
+    pts = smooth_outline(outline)
+    verts = [(side * x, y, z) for x, z in pts]
+    mesh_obj('wing', verts, [tuple(range(len(verts)))], fill, False)
+    tube([(x, y - 0.015, z) for x, _, z in verts[::2]], 0.045, rim, res=4, cyclic=True)
+    root = outline[0]
+    for x, z in outline[2:-1]:
+        tube([(side * root[0], y - 0.02, root[1]), (side * (root[0] + (x - root[0]) * 0.55), y - 0.02, root[1] + (z - root[1]) * 0.62),
+              (side * (root[0] + (x - root[0]) * 0.90), y - 0.02, root[1] + (z - root[1]) * 0.92)], [0.022, 0.016, 0.006], rim, res=6)
+    for x, z, r, c in spots:
+        ball((side * x, y - 0.04, z), (r, 0.015, r), mat(c, 0.4, emit=0.25), seg=20)
+
+
+def dress(item):
+    """Adds one wearable and returns its objects. None of them hides her collar or name tag."""
+    before = set(bpy.data.objects)
+    slot, kind = item.split('.')
+    {'hat': hat, 'glasses': glasses, 'bow': bow, 'back': back, 'paws': paws}[slot](kind)
+    made = set(bpy.data.objects) - before
+    for o in made:
+        o['worn'] = True
+        o['body'] = slot in BODY_ITEMS
+    return made
+
+
 def rosy(font=None, collar=True):
-    base = mat('#d8a860', 0.75, sheen=0.5)
-    belly = mat('#f3dcae', 0.75, sheen=0.5)
-    earm = mat('#b88342', 0.75, sheen=0.5)
-    fur_body = [mat(c, 0.55, sheen=0.3) for c in ('#e2b56c', '#cf9c52', '#efc985')]
-    fur_pale = [mat(c, 0.55, sheen=0.3) for c in ('#f6e2b8', '#edd29c')]
-    fur_ear = [mat(c, 0.55, sheen=0.3) for c in ('#bd8844', '#a87334', '#cf9c52')]
+    skin, strands, pale, ear_strands = FURS[FUR]
+    base = mat(skin[0], 0.75, sheen=0.5)
+    belly = mat(skin[1], 0.75, sheen=0.5)
+    earm = mat(skin[2], 0.75, sheen=0.5)
+    fur_body = [mat(c, 0.55, sheen=0.3) for c in strands]
+    fur_pale = [mat(c, 0.55, sheen=0.3) for c in pale]
+    fur_ear = [mat(c, 0.55, sheen=0.3) for c in ear_strands]
 
     body = blob([((0, 0.18, 0.82), (0.62, 0.62, 0.74)), ((0, 0.02, 1.28), (0.45, 0.42, 0.45)),
                  ((-0.44, 0.22, 0.45), (0.36, 0.46, 0.40)), ((0.44, 0.22, 0.45), (0.36, 0.46, 0.40))],
@@ -342,12 +536,14 @@ def rosy(font=None, collar=True):
         tube([(0.06 * (k - 1), -0.14, 2.72), (0.10 * (k - 1), -0.20, 2.86), (0.17 * (k - 1) + 0.05, -0.30, 2.92)],
              [0.055, 0.035, 0.006], fur_body[k])
 
+    if ITEM:
+        dress(ITEM)
     if MOOD == 'nap':  # head droops to one side
         bpy.context.view_layer.update()
         turn = Matrix.Translation((0, -0.1, 1.55)) @ Matrix.Rotation(math.radians(15), 4, 'Y') @ Matrix.Translation((0, 0.1, -1.55 - 0.12))
         for o in set(bpy.data.objects) - before_head:
             pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
-            if (max(q.z for q in pts) + min(q.z for q in pts)) / 2 > 1.5:
+            if not o.get('body') and (max(q.z for q in pts) + min(q.z for q in pts)) / 2 > 1.5:
                 o.matrix_world = turn @ o.matrix_world
         bpy.context.view_layer.update()
     if MOOD == 'cover':  # both paws over her eyes
@@ -375,3 +571,7 @@ def rosy(font=None, collar=True):
     for loc, rr in toes:
         ball(loc, rr, face)
     text('Rosy', (0, ty - 0.085, 0.975), 0.27, mat('#5a2a12', 0.6), extrude=0.008, font=font)
+    if ITEM:
+        for o in bpy.data.objects:
+            if o.type != 'LIGHT' and not o.get('worn'):
+                o.is_holdout = True
