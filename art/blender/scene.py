@@ -68,6 +68,15 @@ THEMES = {
     'beach': dict(plaster=('#a9dcea', '#9bd2e2'), wood=('#f3ead6', '#e6d9bd'), rail='#2b7f9e', awning=('#2fa3c9', '#fff8e8'),
                   lamp='#e8a35c', lights=('#fff0b0', '#bff3ff', '#ffd9a0'), top=('#2b7f9e', '#246d89'), trim='#f2d290',
                   planks=(('#e9d3a4', '#dcc28c'), ('#f1e0b8', '#e4cea0'), ('#ddc08a', '#cfae75'))),
+    'candy': dict(plaster=('#ffc4e0', '#ffb4d6'), wood=('#8fe3d0', '#ffffff'), rail='#ff6fae', awning=('#ff6fae', '#ffffff'),
+                  lamp='#7b5cc0', lights=('#ff9ac8', '#9fe8ff', '#fff29a'), top=('#ff7ab8', '#f566a8'), trim='#ffffff',
+                  planks=(('#ffd9ec', '#ffcbe4'), ('#fff0c8', '#ffe6ac'), ('#cdeeff', '#bce6fc'))),
+    'space': dict(plaster=('#33356e', '#2a2c60'), wood=('#4a4f9a', '#555aa8'), rail='#9a7cf0', awning=('#3f6fe0', '#e8ecff'),
+                  lamp='#36e0b0', lights=('#7ff0ff', '#ff9aef', '#fff6a0'), top=('#2c2f66', '#242758'), trim='#9ae8ff',
+                  planks=(('#7a7fc4', '#6c71b6'), ('#878cd0', '#797ec2'), ('#6e73b8', '#6065aa'))),
+    'jungle': dict(plaster=('#9fd48a', '#8fca7a'), wood=('#8a5a30', '#96663a'), rail='#4a7a2a', awning=('#3f8a4a', '#ffe08a'),
+                   lamp='#e8a03a', lights=('#ffe36b', '#c8ff8a', '#ffc070'), top=('#5a7a2a', '#4e6c22'), trim='#ffd36b',
+                   planks=(('#c99a5a', '#b9894a'), ('#bf8f4f', '#af7f40'), ('#d2a566', '#c29556'))),
 }
 
 

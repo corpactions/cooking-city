@@ -5,19 +5,22 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 from lib import reset, studio, render_setup, frame, link, _mats
-import characters, food, extras, more
+import characters, food, extras, more, crowd, visitors, extra2
 
 FONT = r'C:\Windows\Fonts\comicbd.ttf'
 # name: (builder, camera elevation in degrees, width in pixels)
-SPRITES = {n: (getattr(characters, n), 6, 400) for n in ('grandma', 'boy', 'man', 'woman', 'girl', 'cat', 'banker')}
+SPRITES = {n: (getattr(characters, n), 6, 400) for n in ('grandma', 'boy', 'man', 'woman', 'girl', 'cat', 'banker', 'unicorn') + characters.NEIGHBORS}
+SPRITES.update({n: (f, 6, 400) for n, f in crowd.CROWD.items()})
+SPRITES.update({n: (f, 6, 400) for n, f in visitors.VISITORS.items()})
 SPRITES['rosy'] = (characters.rosy, 8, 420)
 SPRITES.update(food.SPRITES)
 SPRITES.update(extras.SPRITES)
 SPRITES.update(more.SPRITES)
+SPRITES.update(extra2.SPRITES)
 # Rosy is drawn in layers: 'pet-<fur>' is the puppy, 'wear-<slot>.<thing>' is one thing she can wear.
 # Every layer uses the same camera, so they line up when stacked.
-WEAR = ['hat.' + k for k in ('party', 'chef', 'crown', 'wizard', 'flowers', 'sunhat')] + \
-    ['glasses.' + k for k in ('round', 'hearts', 'stars')] + ['bow.pink', 'bow.daisy'] + \
+WEAR = ['hat.' + k for k in ('party', 'chef', 'crown', 'wizard', 'flowers', 'sunhat', 'pirate', 'horn', 'tiara', 'cowboy', 'propeller')] + \
+    ['glasses.' + k for k in ('round', 'hearts', 'stars', 'shades')] + ['bow.pink', 'bow.daisy', 'bow.rainbow', 'bow.tie'] + \
     ['back.' + k for k in ('cape', 'wings')] + ['paws.socks', 'paws.boots']
 for f in characters.FURS:
     SPRITES['pet-' + f] = SPRITES['rosy']

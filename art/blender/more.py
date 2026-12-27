@@ -64,7 +64,7 @@ def sprinkle(kind, spots, rnd, size=1.0, spread=1.0):
 
 
 # bottom to top: cream first, then chips, then blueberries, strawberries
-LAYERS = ('cream', 'choc', 'blue', 'berry')
+LAYERS = ('cream', 'choc', 'blue', 'berry', 'banana', 'sprinkle')
 
 
 def topped(base, tops):
@@ -87,6 +87,8 @@ def topped(base, tops):
                 bpy.context.view_layer.update()
         ground = [o for o in bpy.context.scene.objects if o.type == 'MESH']
         pieces = []
+        new = [t for t in stack if t in ('banana', 'sprinkle')]
+        stack, everything = [t for t in stack if t not in new], stack
         over = [t for t in stack if t != 'cream']
         spread = 0.86 if base == 'waffle' else 1.0
         if stack == ['berry']:
@@ -119,8 +121,19 @@ def topped(base, tops):
         elif over == ['choc', 'blue']:
             pieces += sprinkle(BERRIES, scatter(rnd, 7, 0.62, 0.33), rnd, spread=spread)
             pieces += sprinkle(CHIPS, scatter(rnd, 13, 0.72, 0.19), rnd, spread=spread)
+        stack = everything
         if pieces:
             settle.check(pieces, ground, key)
+        if 'banana' in stack or 'sprinkle' in stack:    # laid on last, over whatever is there
+            import extra2
+            bpy.context.view_layer.update()
+            if 'banana' in stack:
+                if len(stack) == 1:
+                    extra2.banana_on(rnd, ((-0.42, -0.20), (0.40, -0.16), (-0.02, 0.36), (0.05, -0.42), (-0.02, -0.02)), 1.0, spread=spread)
+                else:
+                    extra2.banana_on(rnd, ((-0.52, 0.22), (0.50, -0.32), (0.10, 0.50)), 0.92, spread=spread)
+            if 'sprinkle' in stack:
+                extra2.sprinkles_on(rnd, 70 if len(stack) == 1 else 44, 0.80, 1.05, spread=spread)
         if 'cream' in stack:
             if swirl:
                 bpy.data.objects.remove(swirl)
@@ -197,6 +210,47 @@ def choc_bowl():
     bowlful(CHIPS, '#6fbf8b', lambda r: (scatter(r, 30, 0.74, 0.20), scatter(r, 24, 0.62, 0.20), scatter(r, 14, 0.45, 0.20),
                                         scatter(r, 6, 0.25, 0.18)), 1.2, 9, 'choc_bowl')
 
+
+
+def stove_base():
+    """The griddle's red body and knobs, so every station is part of the same stove."""
+    box((0, 0, 0.30), (4.6, 3.1, 0.60), mat('#d94f45', 0.25, coat=0.8), 0.22)
+    for x in (-1.5, 1.5):
+        ball((x, -1.57, 0.28), (0.23, 0.13, 0.23), mat('#f5f0e8', 0.25, coat=0.6))
+        box((x, -1.70, 0.34), (0.06, 0.04, 0.18), mat('#44464d', 0.4), 0.015)
+    ball((0, -1.56, 0.30), (0.10, 0.05, 0.10), mat('#7dff8a', 0.3, emit=2.5))
+
+
+def stand_drink():
+    stove_base()
+    box((0, 0.02, 0.62), (4.34, 2.80, 0.10), mat('#c9ced6', 0.2, metal=1), 0.05)
+    for i in range(9):   # a drip grate where the glass stands
+        box((-1.6 + i * 0.4, 0.02, 0.68), (0.14, 2.3, 0.06), mat('#8d949e', 0.3, metal=1), 0.02)
+
+
+def stand_iron(state):
+    def build():
+        stove_base()
+        red = mat('#d94f45', 0.25, coat=0.8)
+        iron_m = mat('#2f3238', 0.30, metal=0.75, bump=0.12, bump_scale=60)
+        chrome = mat('#c9ced6', 0.2, metal=1)
+        ridge = mat('#6b7079', 0.35, metal=0.7)
+        box((0, 0.02, 0.62), (4.34, 2.80, 0.10), chrome, 0.05)
+        if state == 'closed':
+            box((0, 0.02, 0.95), (4.15, 2.62, 0.62), red, 0.25)
+            tube([(-0.6, -1.25, 1.0), (-0.6, -1.65, 1.05), (0.6, -1.65, 1.05), (0.6, -1.25, 1.0)], 0.13, mat('#2f3238', 0.5))
+            return
+        box((0, 0.02, 0.68), (4.0, 2.5, 0.10), iron_m, 0.04)
+        for i in range(8):
+            box((-1.75 + i * 0.5, 0.02, 0.77), (0.11, 2.3, 0.10), ridge, 0.03)
+        for j in range(5):
+            box((0, -1.08 + j * 0.55, 0.77), (3.8, 0.11, 0.10), ridge, 0.03)
+        if state == 'filled':
+            blob([((x * 0.75, y * 0.55, 0.80), (0.55, 0.45, 0.10)) for x in (-1.4, 0, 1.4) for y in (-1, 0, 1)],
+                 mat('#f7d77a', 0.35, coat=0.3), voxel=0.04, smooth=8)
+        box((0, 1.62, 1.55), (4.15, 0.34, 1.75), red, 0.16)      # the lid, standing open at the back
+        box((0, 1.43, 1.55), (3.7, 0.06, 1.35), iron_m, 0.03)
+    return build
 
 
 def mug_shape(full):
@@ -454,6 +508,10 @@ SPRITES = {
     'iron_closed': (iron('closed'), 32, 440),
     'blue_bowl': (blue_bowl, 26, 320),
     'choc_bowl': (choc_bowl, 26, 320),
+    'stand_drink': (stand_drink, 40, 600),
+    'stand_iron_open': (stand_iron('open'), 40, 600),
+    'stand_iron_filled': (stand_iron('filled'), 40, 600),
+    'stand_iron_closed': (stand_iron('closed'), 40, 600),
     'cocoa': (cocoa, 20, 260),
     'mug_empty': (mug_empty, 20, 200),
     'cocoa_pot': (cocoa_pot, 14, 340),
@@ -476,7 +534,9 @@ SPRITES = {
 }
 
 PAIRS = [(), ('cream',), ('berry',), ('blue',), ('choc',), ('cream', 'berry'), ('cream', 'blue'), ('cream', 'choc'),
-         ('berry', 'blue'), ('berry', 'choc'), ('blue', 'choc')]
+         ('berry', 'blue'), ('berry', 'choc'), ('blue', 'choc'), ('banana',), ('sprinkle',),
+         ('cream', 'banana'), ('cream', 'sprinkle'), ('berry', 'banana'), ('berry', 'sprinkle'), ('blue', 'banana'),
+         ('blue', 'sprinkle'), ('choc', 'banana'), ('choc', 'sprinkle'), ('banana', 'sprinkle')]
 for _base in ('pancake', 'waffle'):
     for _tops in PAIRS:
         SPRITES['_'.join(('p', _base) + _tops)] = (topped(_base, _tops), 34, 320)

@@ -1,7 +1,7 @@
 /* Screens, saving and the flow from one day to the next. */
 (function (root) {
   'use strict';
-  var TEXT = root.TEXT, CONFIG = root.CONFIG, Logic = root.Logic, Career = root.Career, Sound = root.Sound, ShopView = root.ShopView;
+  var TEXT = root.TEXT, CONFIG = root.CONFIG, Logic = root.Logic, Career = root.Career, Sound = root.Sound, ShopView = root.ShopView, VISITORS = root.VISITORS;
   var el = root.UI.el, pic = root.UI.pic, petHtml = root.UI.petHtml;
   var KEY = 'cookingcity.save';
   var COLORS = ['#e4574f', '#f08c2e', '#3f9a5a', '#2f8fb0', '#7b5cc0', '#e0589a'];
@@ -85,6 +85,8 @@
     trip: '<svg class="sky" viewBox="0 0 120 120" style="color:#f4bb35"><rect x="10" y="30" width="100" height="58" rx="14"/><path d="M22 42h18v18H22zM48 42h18v18H48zM74 42h24v18H74z" fill="#bfe6fa"/><circle cx="34" cy="90" r="12" fill="#5c3018"/><circle cx="86" cy="90" r="12" fill="#5c3018"/></svg>',
     chilly: '<svg class="sky" viewBox="0 0 120 120" style="color:#4a8fd4"><path class="ln" d="M60 10v100M17 35l86 50M103 35L17 85M46 16l14 14 14-14M46 104l14-14 14 14"/></svg>'
   };
+  SUNS.rain = '<svg class="sky" viewBox="0 0 120 120" style="color:#4a8fd4"><path d="M32 62a22 22 0 0 1 2-44 28 28 0 0 1 52 6 19 19 0 0 1 0 38z"/><path class="ln" d="M40 76l-6 18M64 76l-6 18M88 76l-6 18"/></svg>';
+  SUNS.fun = '<svg class="sky" viewBox="0 0 120 120" style="color:#ffb41f"><path d="M60 8l15 33 36 4-27 24 8 36-32-18-32 18 8-36L9 45l36-4z"/></svg>';
   function coinsPill(cls) { return '<div class="pill ' + (cls || '') + '">' + pic('coin') + '<b>' + save.coins + '</b></div>'; }
   function levelPill() {
     var n = Career.levelOf(CONFIG, save), L = CONFIG.levels, lo = L[n - 1], hi = L[n] || lo + 100;
@@ -170,9 +172,16 @@
     if (up.fridge) put('fridge', 640, 236, 116, 206);
     if (up.sofa) put('sofa', 506, 452, 250, 154);
     if (up.music) put('radio', 148, 452, 112, 96);
+    if (up.aquarium) put('aquarium', 448, 250, 150, 120);
+    if (up.jukebox) put('jukebox', 176, 250, 104, 134);
+    if (up.balloons) put('balloons', 0, 240, 100, 150);
+    if (up.tipjar) put('tipjar', 690, 590, 64, 80);
+    if (up.register) put('register', 30, 630, 108, 84);
+    if (up.clover) put('clover', 632, 596, 60, 74);
     if (theme('plant')) put('plant_' + theme('plant'), 12, 448, 122, 178);
     if (up.warm) put('warmer', 128, 582, 100, 86);
     if (wear.bed === 'bed3') put('bed3', 214, 378, 320, 308);
+    else if (wear.bed === 'bed7' || wear.bed === 'bed8') put(wear.bed, 214, 440, 320, 260);
     else put(wear.bed || 'cushion', 234, 584, 280, 108);
     html += '<div class="thing petter" style="left:272px;top:' + (wear.bed === 'bed3' ? 446 : 416) + 'px;width:204px;height:228px">' + petHtml(wear) + '</div>';
     Career.petList(save, 'toy').forEach(function (k, i) { put('toy_' + k, 540 + i * 74, 618, 72, 64); });
@@ -200,6 +209,7 @@
   /* ---------- between days ---------- */
   function hub() {
     stopDay();
+    Career.welcome(CONFIG, save);
     var gave = Career.neighbor(CONFIG, save);
     if (gave) bought = { day: save.day };
     if (gave) store();
@@ -211,20 +221,31 @@
     var news = Career.hint(C, save);
     if (news !== 'sunny' && !save.seen.hints) return card('hints', function () { seen('hints'); hub(); });
 
+    if (Career.on(C, save, 'goals') && !save.seen.goals) return card('goals', function () { seen('goals'); hub(); });
+    if (save.day >= C.visitors.first.day && !save.seen.stickers) return card('stickers', function () { seen('stickers'); hub(); });
+
     var stocked = Career.on(C, save, 'supplies');
+    var t = Career.today(C, save);
+    var headline = t.special ? TEXT.specials[t.special][0] : TEXT.dayWord + ' ' + save.day;
+    var story = t.special ? TEXT.specials[t.special][1] : TEXT.hints[news];
+    Sound.pickSong(save.day);
     var buttons = (Career.on(C, save, 'shop') ? '<button class="tile" data-shop>' + BAG + '<span>' + TEXT.shop + '</span></button>' : '') +
       (Career.on(C, save, 'decorate') ? '<button class="tile" data-deco>' + BRUSH + '<span>' + TEXT.decorate + '</span></button>' : '') +
       (stocked ? '<button class="tile" data-food>' + BASKET + '<span>' + TEXT.buyFood + '</span></button>' : '');
     var s = show('hub', room(save) +
-      '<div class="news">' + SUNS[news] + '<div><h1>' + TEXT.dayWord + ' ' + save.day + '</h1><p>' + TEXT.hints[news] + '</p>' +
+      '<div class="news' + (t.special ? ' special' : '') + '">' + SUNS[t.special === 'rain' ? 'rain' : t.special ? 'fun' : news] + '<div><h1>' + headline + '</h1><p>' + story + '</p>' +
+      (t.goal ? '<p class="goaltext">&#9733; ' + TEXT.goals[t.goal.kind].replace('{n}', t.goal.need) + ' <span>' + pic('coin') + t.goal.reward + '</span></p>' : '') +
       (gave ? '<p class="small">' + TEXT.neighbor + '</p>' : '') + '</div></div>' +
-      '<div class="hubpills">' + coinsPill() + levelPill() + '<button class="helpdot" data-book>?</button></div>' +
+      '<div class="hubpills">' + coinsPill() + levelPill() + (save.seen.stickers ? '<button class="helpdot sticker" data-stickers>&#9733;</button>' : '') + '<button class="helpdot" data-book>?</button></div>' +
       '<div class="dock"><div class="tiles">' + buttons + '</div><button class="big" data-open>' + GO + TEXT.open + '</button></div>');
     pet();
     on('[data-shop]', function () { shop('kitchen'); });
     on('[data-deco]', function () { decorate(); });
     on('[data-food]', function () { supplies(); });
     on('[data-book]', function () { book(hub); });
+    on('[data-stickers]', function () { seen('book'); stickers(); });
+    if (save.seen.stickers && !save.seen.book && Object.keys(save.met).length) coach('[data-stickers]');     // her first sticker is in there
+    if (t.special) root.UI.party(screen, 'confetti', 36, headline);
     on('[data-open]', function () {
       if (stocked && !(save.stock.batter > 0) && save.coins >= Career.packCost(C, 'batter')) {
         s.querySelector('.news p').textContent = TEXT.needBatter;
@@ -236,34 +257,78 @@
   }
   function seen(key) { save.seen[key] = true; store(); }
 
+  /* ---------- the sticker book of rare friends ---------- */
+  function stickers() {
+    var all = VISITORS.all, met = all.filter(function (id) { return save.met[id]; }).length;
+    show('book stickers', backdrop() + '<div class="sheet top"><h1>' + TEXT.stickers + '</h1><p>' + TEXT.stickerCount.replace('{n}', met).replace('{all}', all.length) + '</p><div class="grid">' +
+      all.map(function (id) {
+        var got = !!save.met[id];
+        return '<button class="friend' + (got ? '' : ' hidden') + '" data-friend="' + id + '">' + pic(got ? id + '_happy' : id) + '<span>' + (got ? TEXT.visitors[id].name : TEXT.secret) + '</span></button>';
+      }).join('') + '</div><p class="about"></p><button class="big" data-done>' + CHECK + TEXT.close + '</button></div>');
+    on('[data-friend]', function (b) {
+      var id = b.dataset.friend, got = !!save.met[id];
+      screen.querySelector('.about').textContent = got ? TEXT.visitors[id].power : TEXT.secret;
+      if (got) { Sound.play(id === 'unicorn' ? 'magic' : 'v_' + id); root.UI.anim(b, 'jump', 800); }
+    });
+    on('[data-done]', hub);
+  }
+
   /* ---------- buying food ---------- */
-  var bought = {};
-  function supplies(teaching) {
+  var bought = {}, cart = null;
+  function supplies(teaching, keep) {
+    if (!keep) cart = null;
     if (teaching || !bought.day || bought.day !== save.day) bought = { day: save.day };
     var count = Career.shop(CONFIG, save).plan.length;
     var rows = Career.sells(CONFIG, save).map(function (k) {
       var cost = Career.packCost(CONFIG, k);
-      var art = { batter: 'batter', cream: 'cream', berry: 'strawberries', blue: 'blue_bowl', choc: 'choc_bowl', lemon: 'jug', cocoa: 'cocoa_pot' }[k];
+      var art = 's_' + { lemon: 'jar_lemon', cocoa: 'jar_cocoa' }[k] || '';
+      if (art === 's_') art = 's_' + k;
+      art = k === 'lemon' ? 's_jar_lemon' : k === 'cocoa' ? 's_jar_cocoa' : 's_' + k;
+      var picked = cart ? (cart[k] || 0) : 0;
       return '<div class="supply">' + pic(art) + '<div class="name"><b>' + TEXT.foods[k] + '</b><span>' + TEXT.have.replace('{n}', save.stock[k] || 0) +
         '</span>' + (CONFIG.spoils[k] ? '<em>' + TEXT.fruit + '</em>' : '') + '</div>' +
-        '<button class="turn" data-less="' + k + '"' + (bought[k] > 0 ? '' : ' disabled') + '>' + MINUS + '</button>' +
-        '<button class="buy" data-more="' + k + '"' + (save.coins >= cost ? '' : ' disabled') + '>+' + CONFIG.pack + '<small>' + pic('coin') + cost + '</small></button></div>';
+        (cart ? '<b class="picked' + (picked ? '' : ' zero') + '">+' + picked * CONFIG.pack + '</b>' : '') +
+        '<button class="turn" data-less="' + k + '"' + ((cart ? picked : bought[k]) > 0 ? '' : ' disabled') + '>' + MINUS + '</button>' +
+        '<button class="buy" data-more="' + k + '"' + (save.coins - cartCost() >= cost ? '' : ' disabled') + '>+' + CONFIG.pack + '<small>' + pic('coin') + cost + '</small></button></div>';
     }).join('');
     show('supplies', backdrop() + '<div class="sheet top' + (Career.sells(CONFIG, save).length > 5 ? ' many' : '') + '"><div class="row head"><h1>' + TEXT.buyFood + '</h1>' + coinsPill() + '</div>' +
-      '<p>' + TEXT.customers.replace('{n}', count) + '</p>' + rows + '<button class="big" data-done>' + CHECK + TEXT.close + '</button></div>');
+      '<p>' + (cart ? TEXT.pickNote : TEXT.customers.replace('{n}', count)) + '</p>' + rows +
+      '<div class="row act">' + (cart ? '<button class="big gold" data-commit' + (cartCost() ? '' : ' disabled') + '>' + TEXT.buyThese + ' ' + pic('coin') + cartCost() + '</button>' +
+        '<button class="plain" data-clear>' + TEXT.startOver + '</button>'
+        : '<button class="big gold" data-pickme>&#10024; ' + TEXT.pickForMe + '</button><button class="big" data-done>' + CHECK + TEXT.close + '</button>') + '</div></div>');
     on('[data-more]', function (b) {
       var k = b.dataset.more;
+      if (cart) { if (save.coins - cartCost() >= Career.packCost(CONFIG, k)) { cart[k] = (cart[k] || 0) + 1; supplies(false, true); } return; }
       if (Career.buy(CONFIG, save, k)) { bought[k] = (bought[k] || 0) + 1; store(); Sound.play('coin'); supplies(); }
     });
-    on('[data-less]', function (b) { if (Career.putBack(CONFIG, save, b.dataset.less, bought)) { store(); supplies(); } });
+    on('[data-less]', function (b) {
+      var k = b.dataset.less;
+      if (cart) { if (cart[k] > 0) cart[k]--; supplies(false, true); return; }
+      if (Career.putBack(CONFIG, save, k, bought)) { store(); supplies(); }
+    });
+    on('[data-pickme]', function () { cart = Career.suggest(CONFIG, save); Sound.play('sticker'); supplies(false, true); });
+    on('[data-clear]', function () { supplies(); });
+    on('[data-commit]', function () {
+      Object.keys(cart).forEach(function (k) {
+        for (var i = 0; i < cart[k]; i++) if (Career.buy(CONFIG, save, k)) bought[k] = (bought[k] || 0) + 1;
+      });
+      store();
+      Sound.play('coin');
+      supplies();
+      root.UI.party(screen, 'confetti', 24);
+    });
     on('[data-done]', hub);
     if (teaching) coach('[data-more="batter"]');
   }
 
+  function cartCost() {
+    return cart ? Object.keys(cart).reduce(function (s, k) { return s + cart[k] * Career.packCost(CONFIG, k); }, 0) : 0;
+  }
+
   /* ---------- the upgrade shop ---------- */
   function thingPic(it) {
-    return { spot: 'griddle', fast: 'clock', jug: 'jug', warm: 'warmer', fridge: 'fridge', sofa: 'sofa', seat: 'seat', music: 'radio',
-      blue: 'blue_bowl', choc: 'choc_bowl', cocoa: 'cocoa_pot' }[it.key];
+    return { spot: 's_pan', irons: 's_iron_open', taps: 's_jar_lemon', plates: 's_plate', fast: 'clock', iron: 's_iron_closed', jug: 's_jar_lemon', warm: 'warmer', fridge: 'fridge', sofa: 'sofa', seat: 'seat', music: 'radio',
+      cocoa: 's_jar_cocoa', tipjar: 'tipjar', balloons: 'balloons', register: 'register', clover: 'clover', jukebox: 'jukebox', aquarium: 'aquarium' }[it.key];
   }
   function pips(it) {
     if (it.max < 2) return '';
@@ -341,12 +406,14 @@
     var act = '';
     if (it && !it.owned && !it.prize) act = '<button class="big gold' + (save.coins >= it.price ? '' : ' short') + '" data-get>' + TEXT.buy + ' ' + pic('coin') + it.price + '</button>' +
       '<button class="pin' + (save.pin === 'pet.' + it.id ? ' on' : '') + '" data-pin>' + JAR + '<span>' + TEXT.saveFor + '</span></button>';
-    else if (it && !it.owned && it.prize) act = '<p class="small">' + TEXT.prizeHow.replace('{theme}', TEXT.themes[cat + '.' + pick === Career.SET_PRIZE.rainbow ? 'rainbow' : 'beach']) + '</p>';
+    else if (it && !it.owned && it.prize) act = '<p class="small">' + TEXT.prizeHow.replace('{theme}', TEXT.themes[Career.THEMES.filter(function (th) { return Career.SET_PRIZE[th] === cat + '.' + pick; })[0]]) + '</p>';
+    var slid = screen && screen.querySelector('.wearables'), from = slid && slid.dataset.cat === cat ? slid.scrollTop : 0;
     show('dress', backdrop() + '<div class="sheet top">' + shopHead('rosy') +
       '<div class="stagebox">' + pic(wear.bed || 'cushion', 'bedpic') + '<div class="petter">' + petHtml(wear, it && cat === 'trick' ? 'happy' : '') + '</div>' +
       '<div class="toys">' + toys.map(function (k) { return pic('toy_' + k); }).join('') + '</div></div>' +
-      '<div class="cats">' + cats + '</div><div class="wearables">' + things + '</div>' +
+      '<div class="cats">' + cats + '</div><div class="wearables" data-cat="' + cat + '">' + things + '</div>' +
       '<div class="row act">' + act + '<button class="plain" data-done>' + CHECK + TEXT.close + '</button></div></div>');
+    screen.querySelector('.wearables').scrollTop = from;
     if (it && cat === 'trick') root.UI.anim(screen.querySelector('.stagebox .petter'), it.kind, 1100);
     pet();
     on('[data-tab]', function (b) { shop(b.dataset.tab); });
@@ -369,7 +436,8 @@
 
   /* The new thing drops in with a sound and a sparkle. */
   function celebrate(art, label) {
-    Sound.play('levelup');
+    Sound.play('jackpot');
+    root.UI.party(screen, 'confetti', 45);
     var d = el(screen, 'drop', 0, 0, 768, 1024, '<div>' + art + '<h1>' + label + '!</h1></div>' + new Array(17).join('<i></i>'));
     setTimeout(function () { d.remove(); }, 1600);
   }
@@ -384,7 +452,8 @@
     if (spot) {
       var chosen = choice || look.use[spot];
       look.use[spot] = chosen;
-      tray = ['cozy'].concat(Career.THEMES).map(function (t) {
+      var themes = ['cozy'].concat(Career.THEMES.filter(function (t) { return Career.levelOf(CONFIG, save) >= (CONFIG.themeAt[t] || 0); }));
+      tray = themes.map(function (t) {
         var owned = Career.owns(save, spot, t);
         var art = spot === 'wall' ? 'bg_wall' + (t === 'cozy' ? '' : '_' + t) : spot === 'counter' ? 'counter' + (t === 'cozy' ? '' : '_' + t)
           : spot === 'art' && t !== 'cozy' ? 'art_' + t : spot === 'plant' && t !== 'cozy' ? 'plant_' + t : '';
@@ -425,44 +494,47 @@
 
   /* ---------- teaching: card, try it, then for real ---------- */
   var LESSONS = {
-    pancake: { text: 'cardPancake', book: 'bookPancake', art: ['batter', 'pancake', 'p_pancake'], who: 'grandma', want: ['pancake'] },
-    cream: { text: 'cardCream', book: 'bookCream', art: ['cream', 'p_pancake_cream'], who: 'boy', want: ['pancake+cream'] },
-    lemon: { text: 'cardLemon', book: 'bookLemon', art: ['jug', 'lemonade'], who: 'girl', want: ['lemon'], force: pickUp('lemon') },
-    bin: { text: 'cardBin', book: 'bookBin', art: ['p_pancake_cream', 'bin'], who: 'man', want: ['pancake'],
+    pancake: { text: 'cardPancake', book: 'bookPancake', art: ['s_batter', 's_cake_pancake', 'p_pancake'], who: 'grandma', want: ['pancake'] },
+    cream: { text: 'cardCream', book: 'bookCream', art: ['s_cream', 'p_pancake_cream'], who: 'boy', want: ['pancake+cream'] },
+    lemon: { text: 'cardLemon', book: 'bookLemon', art: ['s_jar_lemon', 's_order_lemon'], who: 'girl', want: ['lemon'], force: pickUp('lemon') },
+    bin: { text: 'cardBin', book: 'bookBin', art: ['p_pancake_cream', 's_bin'], who: 'man', want: ['pancake'],
       setup: function (shop) { shop.plates[0] = { base: 'pancake', tops: ['cream'] }; },
       force: function (shop) { return shop.hand ? 'bin' : 'plate0'; }, doneOn: 'bin' },
-    berry: { text: 'cardBerry', book: 'bookBerry', art: ['strawberries', 'p_pancake_berry'], who: 'girl', want: ['pancake+berry'] },
-    waffle: { text: 'cardWaffle', book: 'bookWaffle', art: ['iron_filled', 'iron_closed', 'p_waffle'], who: 'man', want: ['waffle'] },
-    spot: { text: 'cardSpot', book: 'bookSpot', art: ['griddle', 'griddle'], who: 'cat', want: ['pancake', 'pancake'] },
-    blue: { text: 'cardBlue', book: 'bookBlue', art: ['blue_bowl', 'p_pancake_blue'], who: 'boy', want: ['pancake+blue'] },
-    choc: { text: 'cardChoc', book: 'bookChoc', art: ['choc_bowl', 'p_pancake_choc'], who: 'woman', want: ['pancake+choc'] },
-    cocoa: { text: 'cardCocoa', book: 'bookCocoa', art: ['cocoa_pot', 'cocoa'], who: 'grandma', want: ['cocoa'], force: pickUp('cocoa') }
+    berry: { text: 'cardBerry', book: 'bookBerry', art: ['s_berry', 'p_pancake_berry'], who: 'girl', want: ['pancake+berry'] },
+    waffle: { text: 'cardWaffle', book: 'bookWaffle', art: ['s_iron_filled', 's_iron_closed', 'p_waffle'], who: 'man', want: ['waffle'] },
+    spot: { text: 'cardSpot', book: 'bookSpot', art: ['s_pan', 's_pan'], who: 'cat', want: ['pancake', 'pancake'] },
+    blue: { text: 'cardBlue', book: 'bookBlue', art: ['s_blue', 'p_pancake_blue'], who: 'boy', want: ['pancake+blue'] },
+    choc: { text: 'cardChoc', book: 'bookChoc', art: ['s_choc', 'p_pancake_choc'], who: 'woman', want: ['pancake+choc'] },
+    cocoa: { text: 'cardCocoa', book: 'bookCocoa', art: ['s_jar_cocoa', 's_order_cocoa'], who: 'grandma', want: ['cocoa'], force: pickUp('cocoa') },
+    banana: { text: 'cardBanana', book: 'bookBanana', art: ['s_banana', 'p_pancake_banana'], who: 'girl', want: ['pancake+banana'] },
+    sprinkle: { text: 'cardSprinkle', book: 'bookSprinkle', art: ['s_sprinkle', 'p_pancake_sprinkle'], who: 'boy', want: ['pancake+sprinkle'] }
   };
   // show picking a drink up first, then handing it over
   function pickUp(kind) {
     return function (shop) {
-      var full = kind === 'lemon' ? shop.glass >= 1 : shop.mug >= 1;
-      return !shop.hand && full && shop.slots.some(Boolean) ? kind : shop.hint();
+      return !shop.hand && shop.isFull(kind, 0) && shop.slots.some(Boolean) ? kind + '0' : shop.hint();
     };
   }
   // cards with no cooking to try
   var IDEAS = {
-    shop: { text: 'cardShop', book: 'bookShop', art: ['coin', 'griddle'] },
+    shop: { text: 'cardShop', book: 'bookShop', art: ['coin', 's_pan'] },
     decor: { text: 'cardDecor', book: 'bookDecor', art: ['art_rainbow', 'plant_beach'] },
-    supplies: { text: 'cardSupplies', book: 'bookSupplies', art: ['coin', 'strawberries'] },
-    hints: { text: 'cardHints', book: 'bookHints', art: ['jug', 'lemonade'] },
+    supplies: { text: 'cardSupplies', book: 'bookSupplies', art: ['coin', 's_berry'] },
+    hints: { text: 'cardHints', book: 'bookHints', art: ['s_jar_lemon', 's_order_lemon'] },
+    goals: { text: 'cardGoals', book: 'bookGoals', art: ['coin', 'banker_happy'] },
+    stickers: { text: 'cardStickers', book: 'bookStickers', art: ['robot_happy', 'pirate_happy', 'fairy_happy'] },
     pet: { text: 'cardPet', book: 'bookPet', art: ['pet_gold_happy', 'toy_duck'] },
     stars: { text: 'cardStars', book: 'bookStars', art: ['grandma_happy', 'coin'] },
-    sheet: { text: 'cardSheet', book: 'bookSheet', art: ['coin', 'batter'] }
+    sheet: { text: 'cardSheet', book: 'bookSheet', art: ['coin', 's_batter'] }
   };
   function lesson(key) { return LESSONS[key] || IDEAS[key]; }
 
   function pending() {
-    var list = ['pancake', 'cream', 'lemon'];
+    var list = ['pancake', 'lemon'];
     if (save.daysPlayed >= 1) list.push('bin');
-    if (Career.on(CONFIG, save, 'berry')) list.push('berry');
+    ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle'].forEach(function (k) { if (Career.on(CONFIG, save, k) || save.up[k]) list.push(k); });
     if (Career.waffleOn(CONFIG, save)) list.push('waffle');
-    ['spot', 'blue', 'choc', 'cocoa'].forEach(function (k) { if (save.up[k]) list.push(k); });
+    ['spot', 'cocoa'].forEach(function (k) { if (save.up[k]) list.push(k); });
     return list.filter(function (k) { return !save.seen[k]; });
   }
 
@@ -473,7 +545,7 @@
     card(key, function () {
       tryIt(key, function () {
         seen(key);
-        if (['berry', 'waffle', 'blue', 'choc', 'cocoa'].indexOf(key) >= 0) taught = key;
+        if (['berry', 'waffle', 'blue', 'choc', 'cocoa', 'banana', 'sprinkle'].indexOf(key) >= 0) taught = key;
         teach(then);
       });
     });
@@ -502,7 +574,6 @@
     var L = LESSONS[key];
     clear();
     var kit = Career.kit(CONFIG, save);
-    if (key === 'waffle') kit.waffle = true;
     var shop = new Logic.Shop(CONFIG, save.day, { practice: true, kit: kit, customers: [{ at: 0.2, who: L.who, want: L.want }] });
     if (L.setup) L.setup(shop);
     var done = false;
@@ -568,6 +639,7 @@
 
   function pause() {
     if (!view || view.shop.practice) return;
+    view.letGo();
     paused = true;
     Sound.sizzle(null);
     show('pause', '<div class="sheet"><h1>' + TEXT.paused + '</h1>' + petHtml(save.pet.wear, 'nap', 'midrosy') +
@@ -580,13 +652,13 @@
 
   /* The picture book of everything unlocked so far. */
   function book(back) {
-    var keys = ['pancake', 'cream', 'lemon', 'bin', 'berry', 'waffle', 'spot', 'blue', 'choc', 'cocoa', 'stars', 'sheet', 'shop', 'pet', 'decor', 'supplies', 'hints'];
+    var keys = ['pancake', 'cream', 'lemon', 'bin', 'berry', 'waffle', 'spot', 'blue', 'choc', 'cocoa', 'banana', 'sprinkle', 'stars', 'sheet', 'shop', 'pet', 'decor', 'supplies', 'hints', 'goals', 'stickers'];
     var pages = keys.filter(function (k) { return k === 'pancake' || k === 'cream' || k === 'lemon' || k === 'stars' || save.seen[k]; });
     var at = 0;
     function page() {
       var key = pages[at], L = lesson(key), canTry = !!LESSONS[key];
       show('book', '<div class="sheet"><h2>' + TEXT.help + '</h2><h1>' + TEXT[L.book] + '</h1>' + artRow(L.art) +
-        (key === 'pancake' ? '<div class="colors">' + pic('raw') + pic('bubbles') + pic('pancake') + pic('dark') + pic('burnt') + '</div><p>' + TEXT.bookGold + '</p>' : '') +
+        (key === 'pancake' ? '<div class="colors">' + pic('s_cake_raw') + pic('s_cake_bubbles') + pic('s_cake_pancake') + pic('s_cake_dark') + pic('s_cake_burnt') + '</div><p>' + TEXT.bookGold + '</p>' : '') +
         '<p class="lesson">' + TEXT[L.text] + '</p>' + SPEAKER +
         '<div class="row"><button class="turn" data-prev>' + BACK + '</button>' + (canTry ? '<button class="plain" data-try>' + GO + TEXT.tryIt + '</button>' : '') +
         '<button class="turn" data-next>' + GO + '</button></div>' +
@@ -640,10 +712,12 @@
     }
     var s = show('closing', backdrop() + '<div class="sheet clip"><div class="clamp"></div><h1>' + TEXT.closed + '</h1>' +
       row('in', pic('coin'), '', TEXT.moneyIn, r.moneyIn) +
-      row('out', pic('batter'), '&minus;', TEXT.onFood, r.food) +
+      row('out', pic('s_batter'), '&minus;', TEXT.onFood, r.food) +
       (r.kept < 0 ? row('keep', JAR, '', TEXT.stocked, -r.kept) : row('keep', JAR, '=', TEXT.keep, r.kept)) +
       (r.gift ? row('in', pic('coin'), '+', TEXT.gift, r.gift) : '') +
       '<div class="tally"><span>&#9733; ' + TEXT.stars + ' +' + r.stars + '</span><span>' + pic('coin') + ' ' + TEXT.jar + ' ' + save.coins + '</span></div>' +
+      (r.reward ? '<div class="goalwin">&#9733; ' + TEXT.goalDone + ' ' + pic('coin') + '+' + r.reward + '</div>' : '') +
+      (r.stickers.length ? '<div class="newstickers"><span>' + TEXT.sticker + '</span>' + r.stickers.map(function (id) { return pic(id + '_happy'); }).join('') + '</div>' : '') +
       (r.levelNow > r.levelBefore ? '<div class="levelup">' + TEXT.levelWord + ' ' + r.levelNow + '!</div>' : '') +
       '</div><div class="banker' + (r.best ? ' dancing' : '') + '">' + pic(r.perfect ? 'banker_happy' : 'banker') +
       '<p>' + line + '</p></div>' +
@@ -661,7 +735,9 @@
       setTimeout(count, 55);
     }
     setTimeout(count, 400);
-    Sound.play(r.perfect || r.levelNow > r.levelBefore ? 'levelup' : 'bell');
+    if (r.levelNow > r.levelBefore) { Sound.play('fanfare'); root.UI.party(screen, 'confetti', 90); }
+    else if (r.perfect) { Sound.play('shower'); root.UI.party(screen, 'coin', 40); }
+    else Sound.play('bell');
     s.querySelector('.banker').addEventListener('click', function () {   // a tap skips him
       this.classList.add('hush');
       nums.forEach(function (n) { n.textContent = n.dataset.count; });
@@ -734,7 +810,7 @@
   document.addEventListener('visibilitychange', hidden);
   addEventListener('pagehide', function () { Sound.pause(); });
   document.addEventListener('pointerdown', function () { Sound.unlock(); }, true);
-  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) { if (!(e.target.closest && e.target.closest('.wearables'))) e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });

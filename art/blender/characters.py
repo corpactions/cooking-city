@@ -36,19 +36,45 @@ def eye(x, y, z, r, iris, lid_mat, lid=0.0, closed=False):
         tube(pts, [r * 0.14, r * 0.2, r * 0.14], lid_mat)
 
 
+def tear(x, y, z):
+    water = mat('#8fd3ff', 0.05, coat=1, emit=0.35, alpha=0.95)
+    ball((x, y, z), (0.062, 0.045, 0.075), water)
+    tube([(x, y, z + 0.035), (x, y + 0.01, z + 0.15)], [0.038, 0.004], water)
+
+
+def animal_face(x, z, y, mouth_z, mouth_y):
+    """Angry and sad looks for the animal neighbors. True if it drew the mouth."""
+    if MOOD not in ('angry', 'sad'):
+        return False
+    dark = mat('#3a221a', 0.5)
+    for s in (-1, 1):
+        inner, outer = (z - 0.10, z + 0.07) if MOOD == 'angry' else (z + 0.10, z - 0.05)
+        tube([(s * (x - 0.17), y - 0.03, inner), (s * (x + 0.17), y + 0.04, outer)], 0.034, dark)
+    if MOOD == 'angry':
+        ball((0, mouth_y, mouth_z - 0.02), (0.16, 0.05, 0.085), mat('#5a2030', 0.5))
+        box((0, mouth_y - 0.055, mouth_z), (0.20, 0.02, 0.06), mat(WHITE, 0.3), 0.012)
+        for s in (-1, 1):   # a little huff of steam
+            for k, r in enumerate((0.09, 0.07, 0.05)):
+                ball((s * (0.98 + k * 0.10), -0.30, z + 0.22 + k * 0.13), r, mat('#ffffff', 0.5, emit=0.5))
+    else:
+        tube([(-0.14, mouth_y, mouth_z - 0.07), (0, mouth_y - 0.03, mouth_z + 0.02), (0.14, mouth_y, mouth_z - 0.07)], 0.018, dark)
+        tear(x + 0.08, y - 0.10, z - 0.48)
+    return True
+
+
 def person(skin='#f1bd98', blush='#e88a7a', hair='#c9c7cc', style='bun', shirt='#e2a62c',
            accent='#fbf3e6', iris='#4f7d8c', glasses=False, mouth='smile', lip='#b9515a',
-           kid=False, moustache=False, brow=None, frame_col='#7a3f5e'):
+           kid=False, moustache=False, brow=None, frame_col='#7a3f5e', width=1.0, head=(1.0, 1.0)):
     sk = mat(skin, 0.5, sss=0.035)
     hm = mat(hair, 0.42, coat=0.15, bump=0.25, bump_scale=26)
     sm = mat(shirt, 0.82, sheen=0.4, bump=0.5, bump_scale=55)
     am = mat(accent, 0.8, sheen=0.3)
     c = (0, 0, 2.55)
-    r = (0.80 if not kid else 0.82, 0.74, 0.84 if not kid else 0.80)
+    r = ((0.80 if not kid else 0.82) * head[0], 0.74, (0.84 if not kid else 0.80) * head[1])
 
     # torso, shoulders and neck
     lathe([(0, 0.0), (0.86, 0.0), (0.84, 0.35), (0.80, 0.85), (0.78, 1.20), (0.62, 1.52), (0.34, 1.70), (0, 1.74)],
-          sm, scale=(1, 0.66, 1))
+          sm, scale=(width, 0.66, 1))
     tube([(0, 0, 1.5), (0, -0.02, 1.95)], 0.24, sk)
 
     # head, ears, nose
@@ -64,22 +90,34 @@ def person(skin='#f1bd98', blush='#e88a7a', hair='#c9c7cc', style='bun', shirt='
     lid_m = mat('#5a3326', 0.6)
     for s in (-1, 1):
         ex, ez = s * 0.285, 2.66
-        eye(ex, -0.635, ez, 0.175, iris, lid_m, lid={'idle': 0.06, 'impatient': 0.62}.get(MOOD, 0.06), closed=MOOD == 'happy')
+        eye(ex, -0.635, ez, 0.175, iris, lid_m, lid={'idle': 0.06, 'impatient': 0.62, 'angry': 0.55, 'sad': 0.40}.get(MOOD, 0.06), closed=MOOD == 'happy')
         b = brow or hair
-        dz = {'happy': 0.05, 'impatient': -0.04}.get(MOOD, 0.0)
-        inner = -0.07 if MOOD == 'impatient' else 0.0
+        dz = {'happy': 0.05, 'impatient': -0.04, 'angry': -0.05}.get(MOOD, 0.0)
+        inner = {'impatient': -0.07, 'angry': -0.17, 'sad': 0.15}.get(MOOD, 0.0)
         xs = (ex - 0.15, ex, ex + 0.15)
         zs = [ez + 0.31 + dz, ez + 0.36 + dz, ez + 0.31 + dz]
         k = 2 if s < 0 else 0
         zs[k] += inner
-        tube([surf(x, z, c, r, 0.055) for x, z in zip(xs, zs)], [0.018, 0.028, 0.018], mat(b, 0.6))
+        tube([surf(x, z, c, r, 0.055) for x, z in zip(xs, zs)], [0.018, 0.028, 0.018] if MOOD != 'angry' else [0.03, 0.046, 0.03], mat(b, 0.6))
         bx = s * 0.47
         p = surf(bx, 2.36, c, r, -0.006)
-        ball((p[0], p[1] - 0.035, p[2]), (0.13, 0.025, 0.075), mat(blush, 0.65, sss=0.06, alpha=0.5), rot=(0, 0, s * 26))
+        ball((p[0], p[1] - 0.035, p[2]), (0.13, 0.025, 0.075) if MOOD != 'angry' else (0.18, 0.03, 0.11),
+             mat(blush, 0.65, sss=0.06, alpha=0.5) if MOOD != 'angry' else mat('#e8493c', 0.6, alpha=0.75), rot=(0, 0, s * 26))
 
     # mouth
     mz = 2.19
-    if MOOD == 'impatient':
+    if MOOD == 'angry':      # an open, gritted shout
+        ball((0, -0.725, mz - 0.02), (0.19, 0.07, 0.105), mat('#6d2430', 0.5))
+        box((0, -0.80, mz + 0.012), (0.25, 0.025, 0.07), mat(WHITE, 0.25), 0.012)
+        tube([(-0.21, -0.72, mz - 0.08), (-0.11, -0.79, mz + 0.075), (0.11, -0.79, mz + 0.075), (0.21, -0.72, mz - 0.08)], 0.026, mat(lip, 0.4))
+        for s in (-1, 1):    # a little huff of steam
+            for k, rr in enumerate((0.10, 0.08, 0.055)):
+                ball((s * (1.00 + k * 0.11), -0.20, 2.98 + k * 0.14), rr, mat('#ffffff', 0.5, emit=0.5))
+    elif MOOD == 'sad':
+        tube([(-0.17, -0.72, mz - 0.075), (-0.07, -0.775, mz + 0.01), (0.07, -0.775, mz + 0.01), (0.17, -0.72, mz - 0.075)],
+             [0.012, 0.028, 0.028, 0.012], mat(lip, 0.4))
+        tear(0.34, -0.80, 2.36)
+    elif MOOD == 'impatient':
         tube([(-0.13, -0.745, mz - 0.03), (0, -0.775, mz + 0.035), (0.13, -0.745, mz - 0.03)], [0.012, 0.028, 0.012], mat(lip, 0.4))
     elif mouth == 'open' or MOOD == 'happy':
         ball((0, -0.705, mz), (0.19, 0.075, 0.115), mat('#6d2430', 0.5))
@@ -122,6 +160,8 @@ def person(skin='#f1bd98', blush='#e88a7a', hair='#c9c7cc', style='bun', shirt='
             if p.y < -0.30 and p.z < 3.16:
                 continue
             ball(p, rnd.uniform(0.055, 0.085), hm, seg=10)
+    elif style == 'none':
+        pass                                        # the caller adds hair or a hat
     else:  # neat side part
         parts = [((0, 0.10, 2.92), (0.85, 0.76, 0.62)), ((0, 0.28, 2.58), (0.80, 0.56, 0.54)),
                  ((0.24, -0.40, 3.22), (0.56, 0.36, 0.24)), ((-0.46, -0.34, 3.15), (0.30, 0.30, 0.20))]
@@ -221,7 +261,9 @@ def cat():
         for k in (-1, 0, 1):
             tube([(s * 0.28, -0.80, 2.19 + k * 0.05), (s * 0.95, -0.70, 2.19 + k * 0.13)], [0.010, 0.004], mat('#fffaf0', 0.5))
     lm = mat('#6a2f22', 0.5)
-    if MOOD == 'happy':
+    if animal_face(0.31, 2.83, -0.80, 2.06, -0.81):
+        pass
+    elif MOOD == 'happy':
         ball((0, -0.79, 2.06), (0.11, 0.05, 0.09), mat('#c4525f', 0.5))
     elif MOOD == 'impatient':
         tube([(-0.11, -0.80, 2.03), (0, -0.83, 2.09), (0.11, -0.80, 2.03)], 0.016, lm)
@@ -278,12 +320,197 @@ def banker():
     tube([(0.44, -0.98, 1.02), (0.16, -1.03, 0.68)], 0.033, mat('#f2c94c', 0.3, metal=0.6))
 
 
+# ---------- more neighbors ----------
+def arms(sk, sm, wide=1.0, thick=1.0, hand=1.0):
+    for s in (-1, 1):
+        tube([(s * 0.66 * wide, 0, 1.40), (s * 0.98 * wide, -0.12, 0.85), (s * 0.55, -0.62, 0.62)],
+             [0.21 * thick, 0.18 * thick, 0.14 * thick], sm)
+        ball((s * 0.43, -0.70, 0.62), (0.15 * hand, 0.13 * hand, 0.12 * hand), sk)
+
+
+def beard(col, low=False):
+    z = -0.08 if low else 0.0
+    blob([((x, y, zz + z), r) for x, y, zz, r in ((0, -0.52, 1.94, 0.33), (-0.36, -0.42, 2.04, 0.26), (0.36, -0.42, 2.04, 0.26),
+                                                 (-0.60, -0.24, 2.22, 0.20), (0.60, -0.24, 2.22, 0.20), (0, -0.50, 1.76, 0.24))],
+         mat(col, 0.6, bump=0.6, bump_scale=45), voxel=0.025, smooth=4)
+
+
+def grandpa():
+    sk, sm, am = person(skin='#a9714b', blush='#9c5a48', hair='#e8e6e2', style='none', shirt='#8a6a4a', iris='#3b2416',
+                        glasses=True, frame_col='#3d3a36', moustache=True, head=(1.0, 1.04))
+    white = mat('#e8e6e2', 0.55, bump=0.5, bump_scale=40)
+    for s in (-1, 1):   # hair only round the sides, and bushy brows
+        blob([((s * 0.76, 0.06, 2.72), 0.24), ((s * 0.68, 0.34, 2.60), 0.28), ((s * 0.78, -0.10, 2.52), 0.16)], white, voxel=0.025, smooth=3)
+        tube([(s * 0.14, -0.74, 2.99), (s * 0.30, -0.78, 3.03), (s * 0.46, -0.68, 2.98)], [0.03, 0.055, 0.02], white)
+    ball((0.86, -0.04, 2.56), (0.07, 0.09, 0.12), mat('#c9ced6', 0.3, metal=0.7))     # hearing aid
+    ball((0, -0.50, 1.38), (0.24, 0.10, 0.38), mat('#f4efe4', 0.7))                    # shirt under the cardigan
+    for z in (1.02, 0.72):
+        ball((0.02, -0.57, z), 0.055, mat('#4a3222', 0.3, coat=0.6))
+    arms(sk, sm)
+
+
+def mei():
+    sk, sm, am = person(skin='#f2c9a0', blush='#e58a80', hair='#14100f', style='none', shirt='#f2b63c', iris='#2e1c12',
+                        kid=True, glasses=True, frame_col='#d9453f', brow='#14100f', mouth='open')
+    hm = mat('#14100f', 0.35, coat=0.3, bump=0.15, bump_scale=30)
+    blob([((0, 0.14, 2.90), (0.90, 0.80, 0.66)), ((0, 0.30, 2.45), (0.86, 0.58, 0.55))], hm, voxel=0.026, smooth=5)
+    blob([((s * 0.80, -0.02, z), (0.20, 0.42, 0.34)) for s in (-1, 1) for z in (2.62, 2.30)], hm, voxel=0.026, smooth=3)
+    blob([((x, -0.52 + abs(x) * 0.14, 3.20 - abs(x) * 0.10), (0.24, 0.20, 0.17)) for x in (-0.46, -0.23, 0, 0.23, 0.46)], hm, voxel=0.022, smooth=3)
+    ball((0.58, -0.50, 3.14), (0.16, 0.08, 0.11), mat('#4fc0c8', 0.3, coat=0.6))
+    ball((0, -0.54, 1.10), (0.24, 0.05, 0.24), mat('#e4574f', 0.5))
+    arms(sk, sm, thick=0.85, hand=0.9)
+
+
+def zuri():
+    sk, sm, am = person(skin='#6f432b', blush='#8f4438', hair='#1c110d', style='none', shirt='#7a55c8', iris='#2a160c',
+                        kid=True, mouth='open', lip='#7d2f38', brow='#1c110d')
+    hm = mat('#1c110d', 0.6, bump=0.4, bump_scale=40)
+    rnd = random.Random(11)
+    blob([((0, 0.14, 2.86), (0.84, 0.74, 0.62)), ((0, 0.28, 2.52), (0.76, 0.52, 0.52))], hm, voxel=0.028, smooth=4)
+    for s in (-1, 1):   # two round puffs
+        centre = Vector((s * 0.72, 0.02, 3.42))
+        for i in range(230):
+            d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+            ball(centre + d * 0.40, rnd.uniform(0.07, 0.10), hm, seg=10)
+        ball(centre, 0.40, hm)
+        tube([(s * 0.62 + math.cos(a) * 0.20, -0.20, 3.10 + math.sin(a) * 0.10) for a in [i * math.pi / 8 for i in range(16)]],
+             0.05, mat('#ffd23a', 0.4), cyclic=True)
+        ball((s * 0.84, -0.07, 2.28), 0.055, mat('#ffd23a', 0.3, coat=0.6))
+    for z in (1.30, 0.95, 0.60):
+        tube([(-0.60, -0.50, z), (0, -0.58, z - 0.04), (0.60, -0.50, z)], 0.055, mat('#ffd23a', 0.7))
+    arms(sk, sm, thick=0.85, hand=0.9)
+
+
+def leo():
+    sk, sm, am = person(skin='#eebc94', blush='#d9786a', hair='#a8622a', style='none', shirt='#2f9e58', iris='#3f6f8c',
+                        brow='#80451a', mouth='open')
+    hm = mat('#a8622a', 0.45, bump=0.3, bump_scale=28)
+    blob([((0, 0.12, 2.92), (0.84, 0.74, 0.58)), ((0, 0.28, 2.56), (0.78, 0.52, 0.50)), ((-0.14, -0.36, 3.36), (0.52, 0.34, 0.26)),
+          ((0.26, -0.40, 3.46), (0.34, 0.24, 0.24))], hm, voxel=0.024, smooth=4)
+    for s in (-1, 1):
+        ball((s * 0.20, -0.36, 1.66), (0.22, 0.09, 0.08), mat('#fbfbf7', 0.7), rot=(0, s * 30, 0))
+    arms(sk, sm)
+    tyre, steel, seat = mat('#26282e', 0.6), mat('#c9ced6', 0.2, metal=1), mat('#2f5f9e', 0.6)
+    box((0, 0.55, 1.05), (1.75, 0.16, 1.15), seat, 0.07)                       # chair back
+    for s in (-1, 1):
+        tube([(s * 0.84, 0.55, 1.60), (s * 0.90, 0.62, 1.98), (s * 1.10, 0.62, 2.04)], 0.055, steel)
+        ball((s * 1.14, 0.62, 2.04), (0.12, 0.08, 0.08), tyre)
+        turn = math.radians(s * 24)
+        wheel = lambda rad: [(s * 1.20 + math.sin(turn) * math.cos(a) * rad, 0.05 + math.cos(turn) * math.cos(a) * rad,
+                              0.62 + math.sin(a) * rad) for a in [i * math.pi / 18 for i in range(36)]]
+        tube(wheel(0.80), 0.085, tyre, cyclic=True)
+        tube(wheel(0.64), 0.028, steel, cyclic=True)
+        for pt in wheel(0.78)[::6]:
+            tube([(s * 1.20, 0.05, 0.62), pt], 0.016, steel)
+        ball((s * 1.20, 0.05, 0.62), 0.09, steel)
+
+
+def sam():
+    sk, sm, am = person(skin='#c08057', blush='#ad5f48', hair='#201713', style='none', shirt='#d9453f', iris='#2e1c12',
+                        brow='#201713', mouth='open', width=1.34, head=(1.06, 0.98))
+    hm = mat('#201713', 0.6, bump=0.9, bump_scale=60)
+    blob([((0, 0.08, 2.86), (0.87, 0.77, 0.58)), ((0, 0.24, 2.60), (0.82, 0.56, 0.50))], hm, voxel=0.026, smooth=6)
+    beard('#201713')
+    for z in (1.30, 0.96, 0.62):
+        ball((0, -0.58, z), 0.07, mat('#fbf7f0', 0.7))
+    arms(sk, sm, wide=1.34, thick=1.3, hand=1.15)
+
+
+def unicorn():
+    """The rare visitor. White, rainbow mane, golden horn, all softly glowing."""
+    white = mat('#fffafc', 0.45, sheen=0.6, emit=0.16)
+    pale = mat('#ffd9e8', 0.5, emit=0.12)
+    gold = mat('#ffd34d', 0.18, metal=0.8, emit=0.35)
+    rainbow = [mat(c, 0.35, coat=0.6, emit=0.22) for c in ('#ff7aa8', '#ffab5e', '#ffe36b', '#8fe08a', '#7cc8ff', '#b99aff')]
+    lathe([(0, 0), (0.70, 0), (0.70, 0.7), (0.54, 1.35), (0.34, 1.80), (0, 1.85)], white, scale=(1, 0.7, 1))
+    blob([((0, -0.02, 2.46), (0.74, 0.64, 0.68)), ((0, -0.36, 2.14), (0.50, 0.42, 0.34))], white, voxel=0.028, smooth=10)
+    blob([((-0.14, -0.70, 2.08), (0.26, 0.20, 0.20)), ((0.14, -0.70, 2.08), (0.26, 0.20, 0.20))], pale, voxel=0.02)
+    for s in (-1, 1):
+        lathe([(0.24, 0), (0.17, 0.28), (0.05, 0.50), (0, 0.53)], white, loc=(s * 0.48, 0.02, 2.92), rot=(0, s * 24, 0), scale=(1, 0.55, 1))
+        lathe([(0.12, 0), (0.07, 0.22), (0, 0.34)], pale, loc=(s * 0.50, -0.13, 2.98), rot=(0, s * 24, 0), scale=(1, 0.3, 1))
+        eye(s * 0.32, -0.62, 2.52, 0.19, '#5a4ab0', mat('#4a3630', 0.6), lid=0.0, closed=MOOD == 'happy')
+        for k in (0, 1):     # long lashes
+            tube([(s * (0.44 + k * 0.05), -0.66, 2.66 - k * 0.07), (s * (0.62 + k * 0.05), -0.62, 2.76 - k * 0.09)], [0.022, 0.006], mat('#3a2a5a', 0.5))
+        ball((s * 0.50, -0.64, 2.24), (0.13, 0.04, 0.08), mat('#ff86a8', 0.6, alpha=0.65), rot=(0, 0, s * 28))
+        ball((s * 0.11, -0.90, 2.12), (0.035, 0.02, 0.05), mat('#d9789a', 0.4))
+        tube([(s * 0.52, 0, 1.30), (s * 0.78, -0.20, 0.82), (s * 0.45, -0.60, 0.64)], [0.19, 0.16, 0.14], white)
+        ball((s * 0.36, -0.66, 0.64), (0.17, 0.14, 0.13), gold)
+    tube([(-0.13, -0.88, 1.96), (0, -0.91, 1.90), (0.13, -0.88, 1.96)], 0.018, mat('#c0567a', 0.5))
+    # a twisted horn
+    tube([(0, -0.30, 3.02), (0, -0.40, 3.82)], [0.16, 0.012], gold)
+    for k in range(5):
+        z, r = 3.10 + k * 0.13, 0.15 - k * 0.025
+        tube([(math.cos(a) * r, -0.31 - k * 0.016 + math.sin(a) * r, z + a * 0.012) for a in [i * math.pi / 8 for i in range(16)]], 0.022, gold, cyclic=True)
+    # rainbow forelock and mane
+    for i, m in enumerate(rainbow):
+        x = 0.16 + i * 0.075
+        tube([(x * 0.5, -0.25, 3.14), (x + 0.20, -0.62, 3.02 - i * 0.04), (x + 0.36, -0.60, 2.78 - i * 0.11)], [0.10, 0.11, 0.035], m)
+        side = 0.72 + (i % 3) * 0.09
+        tube([(-0.20 - i * 0.04, 0.06 + i * 0.02, 3.12 - i * 0.05), (-side - 0.06, 0.02, 2.80 - i * 0.14), (-side - 0.02, -0.08, 2.20 - i * 0.16),
+              (-side - 0.20, -0.14, 1.95 - i * 0.14)], [0.14, 0.17, 0.13, 0.03], m)
+    for x, z, s_ in ((-1.25, 3.20, 0.17), (1.15, 3.05, 0.13), (1.05, 1.90, 0.16), (-1.28, 1.20, 0.11), (0.85, 3.60, 0.11)):
+        pale_star(x, -0.3, z, s_, mat('#fff2a0', 0.3, emit=1.6))
+
+
+def bunny():
+    base = mat('#d9cfc4', 0.7, sheen=0.5)
+    pale = mat('#fbf6ef', 0.7, sheen=0.5)
+    pink = mat('#f2a7b0', 0.6)
+    top = mat('#4a8fd4', 0.85, sheen=0.4, bump=0.5, bump_scale=50)
+    lathe([(0, 0), (0.70, 0), (0.70, 0.7), (0.54, 1.35), (0.30, 1.75), (0, 1.8)], top, scale=(1, 0.7, 1))
+    head = blob([((0, -0.05, 2.38), (0.76, 0.66, 0.66)), ((-0.40, -0.30, 2.14), (0.36, 0.30, 0.30)),
+                 ((0.40, -0.30, 2.14), (0.36, 0.30, 0.30))], base, voxel=0.028, smooth=10)
+    muzzle = blob([((-0.13, -0.64, 2.10), (0.21, 0.17, 0.16)), ((0.13, -0.64, 2.10), (0.21, 0.17, 0.16))], pale, voxel=0.02)
+    def ear(path):
+        parts = []
+        for (p0, r0), (p1, r1) in zip(path, path[1:]):
+            parts += [(tuple(a + (b - a) * k / 5 for a, b in zip(p0, p1)), r0 + (r1 - r0) * k / 5) for k in range(6)]
+        return blob(parts, base, voxel=0.026, smooth=8)
+    ears = [ear([((-0.34, 0.04, 3.00), 0.20), ((-0.42, 0.06, 3.48), 0.24), ((-0.46, 0.06, 3.92), 0.17)]),
+            ear([((0.34, 0.04, 3.00), 0.20), ((0.55, 0.02, 3.44), 0.23), ((0.90, -0.04, 3.48), 0.19), ((1.14, -0.08, 3.22), 0.14)])]
+    tube([(-0.36, -0.17, 3.15), (-0.43, -0.20, 3.50), (-0.46, -0.14, 3.86)], [0.05, 0.10, 0.04], pink)
+    ball((0, -0.82, 2.19), (0.09, 0.055, 0.062), mat('#e0707c', 0.3, coat=0.6))
+    lid = mat('#4a3630', 0.6)
+    for s in (-1, 1):
+        eye(s * 0.29, -0.60, 2.48, 0.175, '#6a3d1c', lid, lid=0.6 if MOOD == 'impatient' else 0.0, closed=MOOD == 'happy')
+        for k in (-1, 0, 1):
+            tube([(s * 0.26, -0.78, 2.08 + k * 0.05), (s * 0.86, -0.68, 2.06 + k * 0.13)], [0.009, 0.004], mat('#fffaf0', 0.5))
+    lm = mat('#6a2f22', 0.5)
+    if animal_face(0.29, 2.76, -0.76, 1.93, -0.80):
+        pass
+    elif MOOD == 'happy':
+        ball((0, -0.77, 1.95), (0.11, 0.05, 0.09), mat('#c4525f', 0.5))
+    elif MOOD == 'impatient':
+        tube([(-0.11, -0.78, 1.92), (0, -0.81, 1.98), (0.11, -0.78, 1.92)], 0.016, lm)
+    else:
+        for s in (-1, 1):
+            tube([(0, -0.81, 2.04), (s * 0.07, -0.80, 1.97), (s * 0.15, -0.76, 2.02)], 0.014, lm)
+    ball((0, -0.76, 1.93), (0.075, 0.035, 0.09), mat('#ffffff', 0.3))      # front teeth
+
+    def clear(p):
+        return not (p.y < -0.38 and any(math.hypot(p.x - s * 0.29, p.z - 2.48) < 0.225 for s in (-1, 1))) \
+            and not (p.y < -0.68 and abs(p.x) < 0.22 and 1.86 < p.z < 2.30)
+    hair = [mat(c, 0.55) for c in ('#e3dacf', '#cfc3b6', '#efe9e1')]
+    fur(head, hair, 13000, 0.075, 0.0055, keep=clear, seed=41)
+    for i, o in enumerate(ears):
+        fur(o, hair, 3000, 0.06, 0.005, seed=43 + i, keep=lambda p: not (p.y < -0.08 and -0.55 < p.x < -0.30 and 3.15 < p.z < 3.85))
+    for s in (-1, 1):
+        ball((s * 0.20, -0.42, 1.66), (0.22, 0.09, 0.10), pale, rot=(0, s * 28, 0))
+        tube([(s * 0.52, 0, 1.30), (s * 0.78, -0.20, 0.82), (s * 0.45, -0.60, 0.64)], [0.19, 0.16, 0.14], top)
+        ball((s * 0.36, -0.66, 0.64), (0.16, 0.13, 0.12), pale)
+
+
+NEIGHBORS = ('grandpa', 'mei', 'zuri', 'leo', 'sam', 'bunny')
+
+
 # fur colours: (base, belly, ear), body strands, pale strands, ear strands. Her own dirty blonde is 'gold'.
 FURS = {
     'gold': (('#d8a860', '#f3dcae', '#b88342'), ('#e2b56c', '#cf9c52', '#efc985'), ('#f6e2b8', '#edd29c'), ('#bd8844', '#a87334', '#cf9c52')),
     'cocoa': (('#8a5530', '#c99a70', '#6d3f22'), ('#96603a', '#7f4c2a', '#a87048'), ('#d2a880', '#c2946a'), ('#734528', '#5f361d', '#86542f')),
     'snow': (('#ece6dc', '#fbf8f2', '#ddd3c4'), ('#f7f3ec', '#e6dfd3', '#ffffff'), ('#ffffff', '#f2ede4'), ('#e2d9ca', '#d3c8b6', '#ede6da')),
     'berry': (('#eda0b4', '#fbd9e0', '#d97f98'), ('#f3b0c2', '#e58fa8', '#f9c4d2'), ('#fde4ea', '#f8d0da'), ('#de88a0', '#cc708a', '#eda0b4')),
+    'mint': (('#94d8b8', '#d8f4e6', '#6fbf9c'), ('#a2e0c2', '#86cca8', '#b8ead2'), ('#e8faf2', '#d6f2e4'), ('#76c2a0', '#60ac8a', '#94d8b8')),
+    'sky': (('#92c4ee', '#d6eafc', '#6ca4d8'), ('#a2ceF2', '#84b8e4', '#b8daf6'), ('#eaf5ff', '#d8ebfc'), ('#74aade', '#5e94c8', '#92c4ee')),
     'lilac': (('#b9a0e0', '#e4d8f6', '#9a7fc8'), ('#c5adea', '#a98fd4', '#d5c2f2'), ('#eee6fb', '#dfd2f4'), ('#a288d0', '#8d72bc', '#b9a0e0')),
 }
 BODY_ITEMS = ('back', 'paws')   # these stay put when her head tips over for a nap
@@ -340,6 +567,41 @@ def hat(kind):
                 q = k * 2 * math.pi / 5
                 ball((x + math.cos(q) * 0.085, fy, z + math.sin(q) * 0.085), (0.075, 0.05, 0.075), mat(c, 0.45), seg=16)
             ball((x, fy - 0.055, z), 0.055, mat('#fff3b0', 0.4), seg=16)
+    elif kind == 'pirate':
+        dark, gold = mat('#26222e', 0.7, sheen=0.4), mat('#f6c02c', 0.25, metal=1)
+        blob([((0, -0.06, 2.66), (0.66, 0.50, 0.15)), ((0, -0.02, 2.84), (0.44, 0.36, 0.24)), ((-0.44, -0.24, 2.84), (0.27, 0.14, 0.19)),
+              ((0.44, -0.24, 2.84), (0.27, 0.14, 0.19)), ((0, -0.38, 2.92), (0.28, 0.11, 0.24))], dark, voxel=0.025, smooth=5)
+        tube([(-0.68, -0.30, 2.86), (-0.34, -0.45, 2.96), (0, -0.48, 3.18), (0.34, -0.45, 2.96), (0.68, -0.30, 2.86)], 0.035, gold)
+        ball((0, -0.51, 2.90), (0.13, 0.04, 0.13), mat('#d99a4a', 0.6))
+    elif kind == 'horn':
+        gold = mat('#ffd34d', 0.18, metal=0.8, emit=0.3)
+        tube([(0, -0.34, 2.66), (0, -0.44, 3.42)], [0.15, 0.012], gold)
+        for k in range(4):
+            z, r = 2.76 + k * 0.14, 0.14 - k * 0.027
+            tube([(math.cos(a) * r, -0.355 - k * 0.018 + math.sin(a) * r, z + a * 0.012) for a in [i * math.pi / 8 for i in range(16)]], 0.022, gold, cyclic=True)
+        for i, c in enumerate(('#ff7aa8', '#ffab5e', '#ffe36b', '#8fe08a', '#7cc8ff', '#b99aff')):
+            x = -0.45 + i * 0.18
+            ball((x, -0.42 + abs(x) * 0.2, 2.66 - abs(x) * 0.18), 0.095, mat(c, 0.4, emit=0.2), seg=18)
+    elif kind == 'tiara':
+        silver = mat('#eef2fa', 0.15, metal=1, emit=0.08)
+        arc = [(math.cos(a) * 0.50, -0.14 - math.sin(a) * 0.36, 2.60 + math.sin(a) * 0.10) for a in [i * math.pi / 14 for i in range(15)]]
+        tube(arc, 0.045, silver)
+        for i in (4, 7, 10):
+            x, y, z = arc[i]
+            tall = 0.36 if i == 7 else 0.24
+            tube([(x, y, z), (x, y, z + tall)], [0.06, 0.012], silver)
+            ball((x, y - 0.06, z + 0.08), (0.075, 0.045, 0.075), mat('#ff4fa0' if i == 7 else '#4fc3ff', 0.05, coat=1, emit=0.4))
+    elif kind == 'cowboy':
+        leather = mat('#a9713d', 0.55, bump=0.4, bump_scale=30)
+        lathe([(0, 0), (0.92, 0.02), (0.98, 0.14), (0.88, 0.10), (0.46, 0.08), (0.40, 0.46), (0.16, 0.52), (0, 0.40)], leather, loc=(0, -0.02, 2.56), rot=(-10, 0, 0), scale=(1, 0.8, 1))
+        lathe([(0.47, 0.10), (0.44, 0.22)], mat('#5a2a12', 0.5), loc=(0, -0.02, 2.56), rot=(-10, 0, 0), scale=(1, 0.8, 1))
+    elif kind == 'propeller':
+        lathe([(0.52, 0), (0.46, 0.22), (0.26, 0.38), (0, 0.42)], mat('#3f86d6', 0.6, sheen=0.4), loc=(0, -0.08, 2.54))
+        tube([(math.cos(a) * 0.52, -0.08 + math.sin(a) * 0.52, 2.56) for a in [i * math.pi / 14 for i in range(28)]], 0.05, mat('#e4574f', 0.4), cyclic=True)
+        tube([(0, -0.08, 2.92), (0, -0.08, 3.20)], 0.035, mat('#ffd23a', 0.3))
+        for s, c in ((-1, '#e4574f'), (1, '#4cd964')):
+            ball((s * 0.30, -0.08, 3.22), (0.30, 0.10, 0.04), mat(c, 0.25, coat=0.8), rot=(s * 14, 0, 0))
+        ball((0, -0.08, 3.23), 0.07, mat('#ffd23a', 0.3, coat=0.6))
     elif kind == 'sunhat':
         straw = mat('#f2cf7a', 0.75, bump=0.6, bump_scale=30)
         lathe([(0, 0), (0.95, -0.04), (0.98, 0.02), (0.48, 0.07), (0.44, 0.40), (0, 0.46)], straw, loc=(0, -0.02, 2.54), rot=(-10, 0, 0))
@@ -348,11 +610,14 @@ def hat(kind):
 
 def glasses(kind):
     y, z = -0.95, 2.17
-    col = {'round': '#2f8fb0', 'hearts': '#ff3f6c', 'stars': '#ffc21f'}[kind]
+    col = {'round': '#2f8fb0', 'hearts': '#ff3f6c', 'stars': '#ffc21f', 'shades': '#26222e'}[kind]
     m = mat(col, 0.2, coat=0.9, emit=0.1)
     for s in (-1, 1):
         x = s * 0.31
-        if kind == 'round':
+        if kind == 'shades':
+            ball((x, y, z), (0.25, 0.035, 0.18), mat('#2a2f55', 0.05, coat=1))
+            ball((x - 0.08, y - 0.04, z + 0.07), (0.07, 0.01, 0.03), mat('#ffffff', 0.2, emit=1.0), rot=(0, -30, 0))
+        if kind in ('round', 'shades'):
             pts = [(x + math.cos(a) * 0.23, y, z + math.sin(a) * 0.23) for a in [i * math.pi / 10 for i in range(20)]]
         elif kind == 'hearts':
             pts = []
@@ -371,7 +636,19 @@ def glasses(kind):
 def bow(kind):
     x, z = -0.62, 2.54
     y = min(face_front(x + dx, z + dz) for dx in (-0.3, 0, 0.3) for dz in (-0.15, 0.15)) - 0.13
-    if kind == 'pink':
+    if kind == 'rainbow':
+        for s in (-1, 1):
+            for k, c in enumerate(('#ff4d6d', '#ffb703', '#4cd964', '#36c5f0')):
+                r = 0.24 - k * 0.055
+                ball((x + s * 0.22, y - k * 0.04, z + s * 0.07), (r, 0.08, r * 0.82), mat(c, 0.4), seg=22)
+        ball((x, y - 0.14, z), 0.11, mat('#b388ff', 0.35, coat=0.5))
+    elif kind == 'tie':
+        blue = mat('#2f6fe0', 0.4, sheen=0.4)
+        for s in (-1, 1):
+            lathe([(0.19, 0), (0.05, 0.30), (0, 0.31)], blue, loc=(x + s * 0.32, y, z), rot=(0, -s * 90, 0), scale=(1, 0.45, 1))
+            ball((x + s * 0.22, y - 0.09, z), 0.035, mat('#ffffff', 0.4), seg=12)
+        ball((x, y - 0.08, z), 0.09, blue)
+    elif kind == 'pink':
         pink = mat('#ec3f7c', 0.4, sheen=0.4)
         for s in (-1, 1):
             blob([((x + s * 0.21, y, z + s * 0.07), (0.23, 0.11, 0.18))], pink, voxel=0.02)

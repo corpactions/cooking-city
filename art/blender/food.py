@@ -320,23 +320,58 @@ def batter():
         ball((-0.45 + i * 0.45, -1.02 - (0.08 if i == 1 else 0), 0.55), (0.12, 0.05, 0.09), mat('#fdf6e6', 0.3, coat=0.5))
 
 
+def lemon_wheel(c, r, turn=0.0):
+    """A cut lemon: yellow peel, white pith and juicy segments, facing the front."""
+    cx, cy, cz = c
+    ball((cx, cy, cz), (r, r * 0.16, r), mat('#f7c600', 0.35, coat=0.5))
+    ball((cx, cy - r * 0.10, cz), (r * 0.88, r * 0.09, r * 0.88), mat('#fffbe4', 0.4))
+    pulp = mat('#ffd933', 0.2, coat=0.8, emit=0.12, bump=0.5, bump_scale=30)
+    y = cy - r * 0.20
+    for i in range(8):
+        a0 = turn + 2 * math.pi * i / 8 + 0.07
+        a1 = turn + 2 * math.pi * (i + 1) / 8 - 0.07
+        arc = [(cx + math.cos(a0 + (a1 - a0) * k / 6) * r * 0.76, y, cz + math.sin(a0 + (a1 - a0) * k / 6) * r * 0.76) for k in range(7)]
+        mid = (a0 + a1) / 2
+        tip = (cx + math.cos(mid) * r * 0.12, y, cz + math.sin(mid) * r * 0.12)
+        pts = [tip] + arc
+        mesh_obj('pulp', pts, [tuple(range(len(pts)))], pulp, False)
+
+
+def ice_cube(c, size, rot):
+    box(c, (size, size, size), mat('#eef8ff', 0.05, coat=1, alpha=0.55, emit=0.12), size * 0.22, rot)
+
+
+def ring(x, y, z, r, thick, m):
+    tube([(x + math.cos(a) * r, y + math.sin(a) * r, z) for a in [i * math.pi / 18 for i in range(36)]], thick, m, cyclic=True)
+
+
+GLASS_RIM = ('#f4fbff', 0.04)
+
+
+def empty_glass(x, y, s):
+    lathe([(0, 0.02 * s), (0.47 * s, 0.02 * s), (0.64 * s, 1.75 * s)], mat('#dff1ff', 0.03, coat=1, alpha=0.16), loc=(x, y, 0))
+    lathe([(0, 0.02 * s), (0.46 * s, 0.02 * s), (0.475 * s, 0.14 * s), (0, 0.14 * s)], mat('#cfe8fb', 0.05, coat=1, alpha=0.6), loc=(x, y, 0))
+    rim = mat(GLASS_RIM[0], GLASS_RIM[1], coat=1)
+    ring(x, y, 1.75 * s, 0.64 * s, 0.030 * s, rim)
+    ring(x, y, 0.03 * s, 0.47 * s, 0.028 * s, rim)
+    for dx, top in ((-0.40, 1.50), (-0.30, 0.75)):                 # two shine lines on the glass
+        tube([(x + dx * s, y - 0.50 * s, 0.35 * s), (x + (dx - 0.06) * s, y - 0.55 * s, top * s)], [0.012 * s, 0.022 * s],
+             mat('#ffffff', 0.2, emit=0.7, alpha=0.8))
+
+
 def glass_of_lemonade(x=0.0, y=0.0, s=1.0):
-    lathe([(0, 0.0), (0.46 * s, 0.0), (0.60 * s, 1.35 * s)],
-          mat('#ffd21f', 0.12, coat=0.8, emit=0.12), loc=(x, y, 0.04))
-    lathe([(0.60 * s, 1.35 * s), (0.40 * s, 1.36 * s), (0, 1.37 * s)], mat('#ffe766', 0.15, emit=0.2), loc=(x, y, 0.04))
-    rim = mat('#eaf6ff', 0.05, coat=1)
-    for zz, rr in ((1.37, 0.60), (0.02, 0.47)):
-        tube([(x + math.cos(a) * rr * s, y + math.sin(a) * rr * s, zz * s + 0.02)
-              for a in [i * math.pi / 12 for i in range(24)]], 0.028 * s, rim, cyclic=True)
-    tube([(x + 0.12 * s, y - 0.05, 0.3 * s), (x + 0.45 * s, y - 0.15, 1.9 * s), (x + 0.72 * s, y - 0.2, 2.1 * s)],
-         0.06 * s, mat('#ec4f63', 0.35))
-    cx, cz = x - 0.55 * s, 1.50 * s
-    ball((cx, y - 0.25, cz), (0.40 * s, 0.09 * s, 0.40 * s), mat('#ffce12', 0.35))
-    ball((cx, y - 0.32, cz), (0.33 * s, 0.05 * s, 0.33 * s), mat('#fff3b0', 0.3, emit=0.1))
-    for i in range(7):
-        a = 2 * math.pi * i / 7
-        tube([(cx, y - 0.38, cz), (cx + math.cos(a) * 0.27 * s, y - 0.38, cz + math.sin(a) * 0.27 * s)],
-             0.018 * s, mat('#ffd93b', 0.3))
+    juice = mat('#ffd84a', 0.08, coat=0.8, emit=0.30, alpha=0.88)
+    lathe([(0, 0.14 * s), (0.45 * s, 0.14 * s), (0.585 * s, 1.45 * s), (0, 1.45 * s)], juice, loc=(x, y, 0))
+    lathe([(0, 1.452 * s), (0.585 * s, 1.452 * s)], mat('#ffe98a', 0.1, emit=0.35), loc=(x, y, 0))
+    ice_cube((x - 0.20 * s, y - 0.12 * s, 1.50 * s), 0.34 * s, (18, 24, 30))
+    ice_cube((x + 0.22 * s, y + 0.05 * s, 1.47 * s), 0.30 * s, (-20, 14, -35))
+    ice_cube((x + 0.05 * s, y - 0.42 * s, 1.18 * s), 0.27 * s, (12, -18, 20))     # seen through the drink
+    empty_glass(x, y, s)
+    p0, p1 = Vector((x + 0.05 * s, y + 0.05, 0.5 * s)), Vector((x + 0.55 * s, y - 0.05, 2.45 * s))
+    for i in range(10):
+        a, b = p0.lerp(p1, i / 10), p0.lerp(p1, (i + 1) / 10)
+        tube([tuple(a), tuple(b)], 0.062 * s, mat('#e8455c' if i % 2 else '#fffaf2', 0.4))
+    lemon_wheel((x - 0.60 * s, y - 0.20 * s, 1.72 * s), 0.42 * s, 0.2)
 
 
 def lemonade():
@@ -344,19 +379,22 @@ def lemonade():
 
 
 def jug():
-    body = mat('#ffd21f', 0.1, coat=0.9, emit=0.10)
-    lathe([(0, 0), (0.72, 0), (0.92, 0.4), (0.90, 1.0), (0.70, 1.55)], body)
-    glass = mat('#e6f4ff', 0.04, coat=1)
-    lathe([(0.70, 1.55), (0.66, 1.75), (0.76, 2.05), (0.72, 2.07), (0.62, 1.9)], glass)
-    lathe([(0, 1.56), (0.69, 1.55)], mat('#ffe766', 0.15, emit=0.2))
-    tube([(0.72, 0, 1.80), (1.30, 0, 1.65), (1.28, 0, 0.85), (0.90, 0, 0.60)], 0.11, glass)
-    tube([(-0.68, 0, 1.92), (-0.98, 0, 2.08)], [0.17, 0.07], glass)
-    for dx, dz, rr in ((-0.30, 0.95, 0.30), (0.30, 0.55, 0.24)):
-        ball((dx, -0.87, dz), (rr, 0.07, rr), mat('#fff3b0', 0.3, emit=0.1))
-        for i in range(7):
-            a = 2 * math.pi * i / 7
-            tube([(dx, -0.95, dz), (dx + math.cos(a) * rr * 0.8, -0.945, dz + math.sin(a) * rr * 0.8)], 0.016,
-                 mat('#f5bd00', 0.3))
+    juice = mat('#ffd84a', 0.08, coat=0.8, emit=0.30, alpha=0.90)
+    lathe([(0, 0.12), (0.70, 0.12), (0.88, 0.45), (0.87, 1.0), (0.72, 1.45), (0, 1.45)], juice)
+    lathe([(0, 1.452), (0.72, 1.452)], mat('#ffe98a', 0.1, emit=0.35))
+    ice_cube((-0.22, -0.15, 1.52), 0.40, (18, 24, 30))
+    ice_cube((0.30, 0.05, 1.50), 0.36, (-22, 12, -30))
+    lemon_wheel((-0.30, -0.92, 0.95), 0.34, 0.1)
+    lemon_wheel((0.33, -0.90, 0.58), 0.29, 0.5)
+    glass = mat('#dff1ff', 0.03, coat=1, alpha=0.18)
+    lathe([(0, 0.02), (0.74, 0.02), (0.95, 0.42), (0.93, 1.02), (0.72, 1.62), (0.70, 1.82), (0.80, 2.10)], glass)
+    rim = mat(GLASS_RIM[0], GLASS_RIM[1], coat=1)
+    ring(0, 0, 2.10, 0.80, 0.035, rim)
+    ring(0, 0, 0.04, 0.74, 0.035, rim)
+    handle = mat('#cfe8fb', 0.05, coat=1, alpha=0.75)
+    tube([(0.74, 0, 1.90), (1.36, 0, 1.75), (1.38, 0, 0.90), (0.92, 0, 0.55)], 0.11, handle)
+    tube([(-0.72, 0, 1.98), (-1.04, 0, 2.16)], [0.16, 0.06], handle)
+    tube([(-0.62, -0.62, 0.40), (-0.68, -0.66, 1.20)], [0.02, 0.035], mat('#ffffff', 0.2, emit=0.7, alpha=0.8))
 
 
 def griddle():
@@ -418,10 +456,7 @@ def cream_plate():
 
 
 def glass_empty():
-    rim = mat('#eaf6ff', 0.05, coat=1)
-    lathe([(0, 0.02), (0.46, 0.02), (0.60, 1.35)], mat('#dcefff', 0.05, coat=1, alpha=0.35))
-    for zz, rr in ((1.37, 0.60), (0.04, 0.47)):
-        tube([(math.cos(a) * rr, math.sin(a) * rr, zz) for a in [i * math.pi / 12 for i in range(24)]], 0.028, rim, cyclic=True)
+    empty_glass(0, 0, 1.0)
 
 
 SPRITES = {

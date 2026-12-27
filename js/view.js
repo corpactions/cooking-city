@@ -2,19 +2,39 @@
    Everything belongs to the instance, so two of these can run side by side. */
 (function (root) {
   'use strict';
-  var TEXT = root.TEXT, Sound = root.Sound, Logic = root.Logic;
+  var TEXT = root.TEXT, Sound = root.Sound, Logic = root.Logic, VISITORS = root.VISITORS;
   var SLOT_X = [96, 288, 480, 672];
-  var PLATE_X = [186, 324, 462];
-  var SPOTS = {                                       // where the griddle spots go
-    1: [[184, 620, 400, 242]],
-    2: [[180, 660, 204, 150], [390, 660, 204, 150]],
-    3: [[180, 624, 204, 126], [390, 624, 204, 126], [285, 754, 204, 126]],
-    4: [[180, 624, 204, 126], [390, 624, 204, 126], [180, 754, 204, 126], [390, 754, 204, 126]]
+  // Everything has one spot on the counter for ever, listed in the order she gets them: [x, y] of its middle.
+  var AT = {
+    plate: [[384, 543], [280, 543], [488, 543], [176, 543], [592, 543]],
+    pan: [[316, 668], [452, 668], [316, 800], [452, 800]],
+    lemon: [[184, 710], [64, 710]],
+    cocoa: [[584, 710], [704, 710]],
+    iron: [[184, 860], [584, 860], [64, 860], [704, 860]],
+    food: { batter: [72, 952], cream: [176, 952], berry: [280, 952], blue: [384, 952], choc: [488, 952], banana: [592, 952], sprinkle: [696, 952] },
+    cooktop: [384, 734], tray: [384, 952], bin: [712, 552]
   };
-  var TOPS = { 1: [[214, 866, 148, 148]], 2: [[188, 874, 144, 140], [352, 874, 144, 140]],
-    3: [[162, 884, 132, 130], [302, 884, 132, 130], [442, 884, 132, 130]],
-    4: [[154, 886, 105, 128], [261, 886, 105, 128], [368, 886, 105, 128], [475, 886, 105, 128]] };
-  var TOP_ART = { cream: 'cream', berry: 'strawberries', blue: 'blue_bowl', choc: 'choc_bowl' };
+  var GLASS_DOWN = 47;                               // the glass stands this far in front of its jar
+
+  /* A piece of the 3D counter, its own middle at (x, y) inside a box that starts at (ox, oy). */
+  function piece(parent, name, x, y, ox, oy, cls) {
+    var img = document.createElement('img');
+    img.className = 'piece ' + (cls || '');
+    img.alt = '';
+    img.draggable = false;
+    img._at = [x - (ox || 0), y - (oy || 0)];
+    parent.appendChild(img);
+    setPiece(img, name);
+    return img;
+  }
+  function setPiece(img, name) {
+    if (img.dataset.n === name) return;
+    var b = root.STAGE[name];
+    img.dataset.n = name;
+    img.src = 'assets/' + name + '.webp';
+    img.style.cssText = 'left:' + (img._at[0] + b[0]) + 'px;top:' + (img._at[1] + b[1]) + 'px;width:' + b[2] + 'px;height:' + b[3] + 'px';
+  }
+  function drinkFrame(v) { return v <= 0 ? 0 : v > 1 ? 7 : v >= root.CONFIG.pour.good ? 6 : Math.max(1, Math.min(5, Math.round(v / 0.15))); }
 
   function el(parent, cls, x, y, w, h, html) {
     var d = document.createElement('div');
@@ -53,9 +73,32 @@
     node.innerHTML = petLayers(wear, mood).map(function (n) { return pic(n); }).join('');
   }
   function orderPic(want) {
-    return want === 'lemon' ? 'lemonade' : want === 'cocoa' ? 'cocoa' : 'p_' + want.split('+').join('_');
+    var base = want.split('+')[0];
+    return base === 'lemon' ? 's_order_lemon' : base === 'cocoa' ? 's_order_cocoa' : 'p_' + want.split('+').join('_');
+  }
+  /* A drink with something in it shows what, beside the glass. */
+  function orderHtml(want) {
+    var a = want.split('+');
+    return pic(orderPic(want)) + (Logic.isDrink(want) && a.length > 1
+      ? '<span class="adds">' + a.slice(1).map(function (t) { return pic('s_' + t); }).join('') + '</span>' : '');
   }
   function plateName(p) { return orderPic(Logic.plateKey(root.CONFIG, p)); }
+  /* Confetti or coins raining down, with a flashing sign if there is something to shout. Only for show. */
+  var BRIGHT = ['#ff4d6d', '#ffb703', '#ffe63b', '#4cd964', '#36c5f0', '#b388ff'];
+  function party(parent, kind, count, banner) {
+    if (banner) Array.prototype.forEach.call(document.querySelectorAll('.shout'), function (n) { n.remove(); });   // one sign at a time
+    var box = el(parent, 'party'), html = '';
+    for (var i = 0; i < count; i++) {
+      var style = 'left:' + Math.round(Math.random() * 740) + 'px;animation-delay:' + (Math.random() * 0.7).toFixed(2) + 's;animation-duration:' +
+        (1.3 + Math.random()).toFixed(2) + 's';
+      html += kind === 'coin' ? '<img src="assets/coin.webp" alt="" style="' + style + '">'
+        : '<i style="' + style + ';background:' + BRIGHT[i % BRIGHT.length] + '"></i>';
+    }
+    if (banner) html += '<div class="shout">' + banner + '</div>';
+    box.innerHTML = html;
+    setTimeout(function () { box.remove(); }, 2800);
+  }
+
   /* String of little lights for the lights decoration. */
   function lights(theme) {
     if (!theme || theme === 'cozy') return '';
@@ -120,6 +163,12 @@
     if (up.warm) el(b, 'layer', 414, 350, 90, 82, pic('warmer', 'fill') + pips(up.warm));
     if (up.fridge) el(b, 'layer', 662, 214, 98, 174, pic('fridge', 'fill'));
     if (up.sofa) el(b, 'layer', 534, 300, 228, 132, pic('sofa', 'fill'));
+    if (up.aquarium) el(b, 'layer', 404, 252, 112, 96, pic('aquarium', 'fill'));
+    if (up.jukebox) el(b, 'layer', 204, 232, 92, 112, pic('jukebox', 'fill'));
+    if (up.balloons) el(b, 'layer', 0, 116, 90, 134, pic('balloons', 'fill floaty'));
+    if (up.register) el(b, 'layer', 118, 372, 82, 64, pic('register', 'fill'));
+    if (up.tipjar) el(b, 'layer', 560, 372, 52, 64, pic('tipjar', 'fill'));
+    if (up.clover) el(b, 'layer', 506, 374, 52, 62, pic('clover', 'fill'));
 
     this.customers = [];
     for (var i = 0; i < 4; i++) {
@@ -130,76 +179,77 @@
     el(b, 'layer', 0, 434, 768, 590, pic('counter' + (themed('counter') ? '_' + themed('counter') : ''), 'fill'));
     el(b, 'sign', 224, 446, 320, 46).textContent = o.shopName || TEXT.nameDefault;
 
-    this.plates = [];
-    for (var p = 0; p < 3; p++) {
-      var s = this.target('plate' + p, 'slot', PLATE_X[p], 504, 120, 112);
-      s.innerHTML = pic('p_pancake', 'food');
-      this.plates.push(s);
-    }
+    piece(b, 's_cook_4', AT.cooktop[0], AT.cooktop[1]);
+    piece(b, 's_tray_7', AT.tray[0], AT.tray[1]);
 
     this.stockBadges = {};
-    function badge(node, key) {
+    function badge(node, key, id) {
       if (!shop.stock) return;
       var n = el(node, 'stock');
-      self.stockBadges[key] = n;
+      self.stockBadges[id || key] = { node: n, key: key };
     }
+    function box(id, cls, x, y, w, h) { return self.target(id, cls, x, y, w, h); }
 
-    var batter = this.target('batter', 'pad', 14, 504, 154, 150, pic('batter', 'art'));
-    badge(batter, 'batter');
-
-    var grow = 1 + (up.jug || 0) * 0.07;
-    var lm = this.target('lemon', 'pad', 600, 504, 156, 154, '<div class="jugbox" style="scale:' + grow + '">' + pic('jug', 'jug') +
-      '<div class="glass">' + pic('glass_empty', 'empty') + '<div class="fillwrap">' + pic('lemonade', 'full') + '</div></div></div>' + pips(up.jug));
-    this.glass = lm.querySelector('.fillwrap');
-    badge(lm, 'lemon');
-
-    if (kit.cocoa) {
-      var cm = this.target('cocoa', 'pad', 596, 662, 138, 138, pic('cocoa_pot', 'pot') +
-        '<div class="mug">' + pic('mug_empty', 'empty') + '<div class="fillwrap">' + pic('cocoa', 'full') + '</div></div>');
-      this.mug = cm.querySelector('.fillwrap');
-      badge(cm, 'cocoa');
-    }
-
-    this.spots = [];
-    var where = SPOTS[shop.spots.length];
-    for (var g = 0; g < shop.spots.length; g++) {
-      var w = where[g];
-      var sp = this.target('griddle' + g, 'griddle' + (up.fast ? ' quick' : ''), w[0], w[1], w[2], w[3],
-        pic('griddle', 'body') + '<div class="glow"></div>' + pic('raw', 'cake') +
-        '<div class="steam s1"></div><div class="steam s2"></div><div class="steam s3"></div>' +
-        '<svg class="spark" viewBox="0 0 80 80"><path d="M30 6l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M62 44l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>' +
-        (g === 0 ? pips(up.fast) : ''));
-      sp.cake = sp.querySelector('.cake');
-      this.spots.push(sp);
-    }
-
-    if (kit.waffle) {
-      var iron = this.target('iron', 'iron', 8, 660, 166, 162, pic('iron_open', 'body') + '<span class="light"></span>' +
-        '<div class="steam s1"></div><div class="steam s2"></div>');
-      this.iron = iron;
-      badge(iron, 'batter2');
-      if (this.stockBadges.batter2) this.stockBadges.batter2.style.display = 'none';
-    }
-
-    var tops = kit.toppings, spread = TOPS[tops.length];
-    tops.forEach(function (t, k) {
-      var q = spread[k];
-      var pad = self.target(t, 'pad', q[0], q[1], q[2], q[3], pic(TOP_ART[t], 'art'));
-      badge(pad, t);
+    this.plates = shop.plates.map(function (_, i) {
+      var at = AT.plate[i], s = box('plate' + i, 'slot', at[0] - 52, 496, 104, 104);
+      piece(s, 's_plate', at[0], at[1], at[0] - 52, 496);
+      s.insertAdjacentHTML('beforeend', pic('p_pancake', 'food'));
+      return s;
     });
-    this.target('bin', 'pad small', 24, 832, 116, 116, pic('bin', 'art'));
+
+    this.drinkBoxes = { lemon: [], cocoa: [] };
+    ['lemon', 'cocoa'].forEach(function (kind) {
+      var mouth = kind === 'lemon' ? 'glass' : 'mug';
+      shop.drinks(kind).forEach(function (_, i) {
+        var at = AT[kind][i], ox = at[0] - 56, oy = 600;
+        var s = box(kind + i, 'station ' + kind, ox, oy, 112, 170);
+        piece(s, 's_jar_' + kind, at[0], at[1], ox, oy);
+        var cup = piece(s, 's_' + mouth + '_0', at[0], at[1] + GLASS_DOWN, ox, oy);
+        var stream = el(s, 'stream', 51, at[1] + 2 - oy, 10, 40, '<i></i>');
+        badge(s, kind, kind + i);
+        self.drinkBoxes[kind].push({ box: s, cup: cup, mouth: mouth, stream: stream });
+      });
+    });
+
+    this.spots = shop.spots.map(function (_, i) {
+      var at = AT.pan[i], ox = at[0] - 66, oy = at[1] - 66;
+      var s = box('griddle' + i, 'griddle' + (up.fast ? ' quick' : ''), ox, oy, 132, 128);
+      piece(s, 's_pan', at[0], at[1], ox, oy, 'body');
+      el(s, 'glow');
+      s.cake = piece(s, 's_cake_raw', at[0], at[1] - 9, ox, oy, 'cake');
+      s.insertAdjacentHTML('beforeend', '<div class="steam s1"></div><div class="steam s2"></div><div class="steam s3"></div>' +
+        '<svg class="spark" viewBox="0 0 80 80"><path d="M30 6l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M62 44l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>' +
+        (i === 0 ? pips(up.fast) : ''));
+      return s;
+    });
+
+    this.irons = shop.irons.map(function (_, i) {
+      var at = AT.iron[i], ox = at[0] - 58, oy = 772;
+      var s = box('iron' + i, 'iron', ox, oy, 116, 120);
+      s.body = piece(s, 's_iron_open', at[0], at[1], ox, oy, 'body');
+      s.insertAdjacentHTML('beforeend', '<span class="light"></span><div class="steam s1"></div><div class="steam s2"></div>' + (i === 0 ? pips(up.iron) : ''));
+      return s;
+    });
+
+    ['batter'].concat(kit.toppings).forEach(function (t) {
+      var at = AT.food[t], ox = at[0] - 52, oy = 904;
+      var s = box(t, 'food ' + t, ox, oy, 104, 104);
+      piece(s, 's_' + t, at[0], at[1], ox, oy);
+      badge(s, t);
+    });
+    var bin = box('bin', 'trash', AT.bin[0] - 52, 496, 104, 108);
+    piece(bin, 's_bin', AT.bin[0], AT.bin[1], AT.bin[0] - 52, 496);
 
     var wear = look.wear || {};
-    el(b, 'layer', 562, 924, 204, 98, pic(wear.bed || 'cushion', 'fill'));
-    var toys = look.toys || [];
-    if (toys.length) this.toy = el(b, 'layer toy', 724, 934 - 46 * toys.length, 42, 46 * toys.length,
-      toys.map(function (k) { return pic('toy_' + k); }).join(''));
-    var r = this.target('rosy', 'rosy', 580, 836, 170, 176, petHtml(wear));
+    var bed = wear.bed || 'cushion';
+    el(b, 'layer bedspot ' + bed, 4, 540, 122, 60, pic(bed, 'fill'));
+    var r = this.target('rosy', 'rosy', 8, 488, 112, 104, petHtml(wear));
     this.rosy = r;
     this.rosyImg = r.querySelector('.pet');
     ['', 'happy', 'perk', 'cover', 'nap'].forEach(function (m) {     // so a new face never flickers in
       petLayers(wear, m).forEach(function (n) { new Image().src = 'assets/' + n + '.webp'; });
     });
+    for (var n = 0; n < 8; n++) ['glass_', 'mug_'].forEach(function (m) { new Image().src = 'assets/s_' + m + n + '.webp'; });
 
     this.coins = el(b, 'pill coins', 12, 26, 132, 62, pic('coin') + '<b>0</b>');
     this.level = el(b, 'pill level', 150, 26, 244, 62,
@@ -215,10 +265,36 @@
       el(b, 'pill practice', 150, 26, 360, 62).textContent = TEXT.practice;
     }
 
+    if (shop.goal && !shop.practice) this.goalChip = el(b, 'goalchip', 556, 440, 204, 52);
+    if (shop.special && !shop.practice) {
+      var sky = el(b, 'weather ' + shop.special, 0, 0, 768, 434), bits = '';
+      var n = shop.special === 'rain' ? 46 : shop.special === 'parade' || shop.special === 'sweet' ? 22 : 0;
+      for (var w = 0; w < n; w++) bits += '<i style="left:' + Math.round(Math.random() * 760) + 'px;animation-delay:-' + (Math.random() * 3).toFixed(2) + 's;background:' + BRIGHT[w % BRIGHT.length] + '"></i>';
+      if (shop.special === 'birthday') bits = pic('balloons', 'left') + pic('balloons', 'right');
+      if (shop.special === 'animals') bits = '<b></b><b></b><b></b><b></b><b></b><b></b>';
+      sky.innerHTML = bits;
+    }
+    this.aura = el(b, 'aura', 0, 0, 768, 1024);
     this.fx = el(b, 'fx', 0, 0, 768, 1024);
     this.hand = el(this.fx, 'hand', 0, 0, 90, 110, ShopView.HAND);
 
+    this.fingers = {};                               // which glass each finger is holding
+    this.lift = function (e) {
+      var id = self.fingers[e.pointerId];
+      if (!id) return;
+      delete self.fingers[e.pointerId];
+      self.shop.act('stop:' + id);
+      self.handle(self.shop.drain());
+    };
+    addEventListener('pointerup', this.lift);
+    addEventListener('pointercancel', this.lift);
     b.addEventListener('pointerdown', function (e) { self.press(e); });
+  };
+
+  /* Stops every pour, for when the game is paused under her finger. */
+  V.letGo = function () {
+    var self = this;
+    Object.keys(this.fingers).forEach(function (p) { self.lift({ pointerId: p }); });
   };
 
   ShopView.HAND = '<svg viewBox="0 0 90 110"><path d="M32 8c7 0 11 5 11 11v30l6-3c5-2 10 0 12 4 4-2 10-1 12 4 6-1 11 3 11 10v15c0 18-12 30-31 30-15 0-22-6-29-17L11 70c-4-6-1-12 4-13s9 2 12 7l-6-45c-1-6 4-11 11-11z" fill="#fff" stroke="#6b3a1c" stroke-width="5" stroke-linejoin="round"/></svg>';
@@ -244,17 +320,21 @@
       });
     }
     if (!node) return;
-    this.tap(node.dataset.id);
+    var id = node.dataset.id;
+    this.tap(id);
+    if (this.shop.pouring[id]) this.fingers[e.pointerId] = id;
   };
 
   V.tap = function (id) {
     anim(this.targets[id], 'squash', 220);
     Sound.play('tap');
+    if (id === 'pause' || id === 'help') this.letGo();
     if (id === 'mute' || id === 'pause' || id === 'help') { if (this.opts.onMenu) this.opts.onMenu(id, this); return; }
     if (id === 'rosy') {
       Sound.play('bark');
+      this.chat(this.someone(), 'rosy', 'giggle');
       this.react('happy', 1.2, 3);
-      this.float('<svg class="love" viewBox="0 0 24 22"><path d="' + HEART + '"/></svg>', 665, 850);
+      this.float('<svg class="love" viewBox="0 0 24 22"><path d="' + HEART + '"/></svg>', 60, 500);
       return;
     }
     this.shop.act(id);
@@ -302,6 +382,45 @@
     return [parseFloat(t.style.left) + parseFloat(t.style.width) / 2, parseFloat(t.style.top) + parseFloat(t.style.height) / 2];
   };
 
+  /* A waiting customer, picked at random. */
+  V.someone = function (ok) {
+    var self = this, list = [];
+    this.shop.slots.forEach(function (c, i) {
+      var node = self.customers[i];
+      if (c && !node.leaving && !c.soldOut && (!ok || ok(c, node))) list.push(i);
+    });
+    return list.length ? list[Math.floor(Math.random() * list.length)] : -1;
+  };
+
+  /* One customer says one line, with a noise to match. Small talk waits its turn; reactions do not. */
+  V.say = function (slot, line, secs, pitch) {
+    var c = this.customers[slot];
+    c.querySelector('.say').textContent = line;
+    c.sayUntil = this.clock + secs;
+    this.chatAt = this.clock + secs;
+    Sound.chat(line, pitch || 1.1);
+  };
+
+  V.chat = function (slot, kind, noise, now) {
+    var c = this.customers[slot];
+    if (!c || this.shop.practice || (!now && this.clock < (this.chatAt || 0))) return false;
+    var lines = TEXT.chat[kind], line;
+    do { line = lines[Math.floor(Math.random() * lines.length)]; } while (lines.length > 1 && line === this.lastLine);
+    this.lastLine = line;
+    var say = c.querySelector('.say'), joke = kind === 'joke';
+    say.textContent = line;
+    c.sayUntil = this.clock + (joke ? 6 : 2.4);
+    this.chatAt = this.clock + (joke ? 7 : 4);
+    // the same person always has the same voice
+    var h = 0;
+    String(c.who).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 997; });
+    var pitch = 0.8 + (h % 60) / 100;
+    if (joke) setTimeout(function () { Sound.play(noise); setTimeout(function () { Sound.play('giggle', pitch); }, 500); }, 3800);
+    else Sound.play(noise, pitch);
+    Sound.chat(line, pitch);
+    return true;
+  };
+
   V.handle = function (events) {
     var self = this;
     events.forEach(function (e) {
@@ -311,45 +430,89 @@
         case 'arrive':
           Sound.play('bell');
           c.who = e.who;
+          c.sayUntil = 0; c.warned = 0; c.joked = false;
           c.leaving = false;
           c.querySelector('.say').textContent = e.soldOut ? TEXT.soldOut : '';
           c.classList.remove('leave', 'gone');
+          c.classList.toggle('unicorn', e.who === 'unicorn');
+          c.classList.toggle('rare', !!e.rare);
+          if (e.who === 'unicorn') {
+            Sound.play('magic');
+            Sound.unicorn();                              // its own minute of music
+            party(self.fx, 'confetti', 60, TEXT.unicorn);
+            self.react('spin', 1.6, 5);
+          } else if (e.rare) {
+            Sound.play('v_' + e.who);
+            party(self.fx, 'confetti', 34, TEXT.isHere.replace('{n}', TEXT.visitors[e.who].name));
+            self.react('spin', 1.4, 4);
+          }
           c.classList.toggle('soldout', !!e.soldOut);
           anim(c, 'enter', 500);
-          if (self.compliment && !e.soldOut) {              // someone notices what is new
+          if (e.rare) self.say(e.slot, TEXT.visitors[e.who].hello, 4.5, 1.25);
+          else if (self.compliment && !e.soldOut) {              // someone notices what is new
             self.compliment = false;
             c.querySelector('.say').textContent = TEXT.newThing;
-            setTimeout(function () { if (!c.leaving) c.querySelector('.say').textContent = ''; }, 2600);
-          }
+            c.sayUntil = self.clock + 2.6;
+          } else if (!e.soldOut && e.temper) self.chat(e.slot, e.temper, e.temper === 'patient' ? 'hi' : 'gasp');   // so she learns who is who
+          else if (!e.soldOut && Math.random() < 0.3) self.chat(e.slot, 'hello', 'hi');
           self.visits = self.visits || {};
-          if (self.visits[e.who]) { Sound.play('bark'); self.react('spin', 1.2, 3); }   // hello again!
+          if (self.visits[e.who] && !e.rare) { Sound.play('bark'); self.react('spin', 1.2, 3); }   // hello again!
           self.visits[e.who] = true;
           break;
+        case 'topDrink': Sound.play('squirt'); anim(self.drinkBoxes[e.key][e.i].box, 'squash', 220); break;
+        case 'power':
+          var v = VISITORS.byId[e.who], words = TEXT.visitors[e.who];
+          Sound.play('power_' + e.power);
+          party(self.fx, e.coins || e.power === 'double' || e.power === 'honey' || e.power === 'colors' ? 'coin' : 'confetti', 30, words.power);
+          if (e.coins) self.float(pic('coin') + '+' + e.coins, SLOT_X[e.slot], 210, 'combo');
+          if (e.stars) self.float('&#9733; +' + e.stars, SLOT_X[e.slot], 210, 'combo');
+          if (v.secs) self.showPower(e.power, v.secs);
+          if (e.who === 'dino') anim(self.board, 'stomp', 800);
+          if (e.target !== undefined) self.puffStars(SLOT_X[e.target], 250);
+          self.react('spin', 1.8, 6);
+          break;
+        case 'powerEnd': self.hidePower(e.power); Sound.play('soft'); good = false; break;
+        case 'magic':
+          Sound.play('shower');
+          party(self.fx, 'coin', 36, TEXT.magic);
+          self.react('spin', 2, 6);
+          e.slots.forEach(function (i) { self.puffStars(SLOT_X[i], 250); });
+          break;
         case 'pour': Sound.play('pour'); anim(self.spots[e.spot].cake, 'plop', 400); break;
+        case 'pourStart': Sound.play('pour'); break;
+        case 'pourStop': if (!e.full) { Sound.play('soft'); good = false; } break;
+        case 'spill':
+          Sound.play('splash');
+          var cup = self.middle(e.key + e.i);
+          self.float(TEXT.spill, cup[0] < 384 ? Math.max(90, cup[0]) : Math.min(678, cup[0]), cup[1], 'note');
+          self.chat(self.someone(), 'spill', 'gasp', true);
+          good = false;
+          break;
         case 'stage':
         case 'iron':
           if (e.stage === 'bubbles') Sound.play('sniff');
           if (e.stage === 'golden' || e.stage === 'ready') {
             Sound.play('ding');
             self.react('perk', 1.6, 2);
-            if (e.type === 'stage') anim(self.spots[e.spot].cake, 'bounce', 900); else anim(self.iron, 'squash', 220);
+            if (e.type === 'stage') anim(self.spots[e.spot].cake, 'bounce', 900); else anim(self.irons[e.iron], 'squash', 220);
           }
           if (e.stage === 'burnt') {
+            self.chat(self.someone(), 'burnt', 'gasp', true);
             Sound.play('smoke');
             self.react('cover', 2.6, 5);
-            var at = self.middle(e.type === 'iron' ? 'iron' : 'griddle' + e.spot);
+            var at = self.middle(e.type === 'iron' ? 'iron' + e.iron : 'griddle' + e.spot);
             self.puff(at[0], at[1]);
           }
           good = false;
           break;
         case 'ironPour': Sound.play('pour'); break;
-        case 'lid': Sound.play('pop'); anim(self.iron, 'squash', 220); break;
-        case 'ironWait': anim(self.iron, 'wiggle', 400); Sound.play('soft'); good = false; break;
+        case 'lid': Sound.play('pop'); anim(self.irons[e.iron], 'squash', 220); break;
+        case 'ironWait': anim(self.irons[e.iron], 'wiggle', 400); Sound.play('soft'); good = false; break;
         case 'wiggle': anim(self.spots[e.spot].cake, 'wiggle', 400); Sound.play('soft'); good = false; break;
         case 'flip':
           Sound.play('flip');
-          self.fly(e.base === 'waffle' ? 'waffle' : 'pancake', self.middle(e.base === 'waffle' ? 'iron' : 'griddle' + e.spot),
-            [PLATE_X[e.plate] + 60, 560], 'arc', 150);
+          self.fly(e.base === 'waffle' ? 'waffle' : 's_cake_pancake', self.middle(e.base === 'waffle' ? 'iron' + e.iron : 'griddle' + e.spot),
+            AT.plate[e.plate], 'arc', 130);
           self.plates[e.plate].dataset.wait = '1';
           setTimeout(function () { self.plates[e.plate].dataset.wait = ''; anim(self.plates[e.plate], 'squash', 220); }, 400);
           break;
@@ -363,15 +526,16 @@
           break;
         case 'bin':
           Sound.play('bin');
-          var from = typeof e.from === 'number' ? [PLATE_X[e.from] + 60, 560]
-            : self.middle(e.from === 'iron' ? 'iron' : 'griddle' + e.from.slice(4));
-          self.fly(typeof e.from === 'number' ? 'pancake' : 'burnt', from, [82, 884], 'arc', 120);
+          self.chat(self.someone(), 'bin', 'gasp', true);
+          var from = typeof e.from === 'number' ? AT.plate[e.from]
+            : self.middle(e.from.indexOf('iron') === 0 ? e.from : 'griddle' + e.from.slice(4));
+          self.fly(typeof e.from === 'number' ? 's_cake_pancake' : 's_cake_burnt', from, AT.bin, 'arc', 100);
           if (!self.shop.practice) self.float(pic('coin') + '&minus;' + e.coins, from[0], from[1], 'cost');
           break;
         case 'serve':
           Sound.play('coin');
           var x = SLOT_X[e.slot];
-          self.fly(orderPic(e.want), e.from.kind === 'plate' ? [PLATE_X[e.from.i] + 60, 560] : self.middle(e.from.kind),
+          self.fly(orderPic(e.want), e.from.kind === 'plate' ? AT.plate[e.from.i] : e.from.kind === 'magic' ? [384, 200] : self.middle(e.from.kind + e.from.i),
             [x, 330], 'arc', 130);
           if (!self.shop.practice) {
             var again = self.clock - (c.floatAt || -9) < 1;
@@ -379,16 +543,28 @@
             self.float(pic('coin') + '+' + (e.coins + e.tip + e.combo), x, again ? 330 : 260);
           }
           if (e.combo) self.float(TEXT.combo, x, 200, 'combo');
+          if (e.done && e.from.kind !== 'magic' && !self.shop.practice) {    // quick ones in a row get louder
+            self.streak = e.combo ? (self.streak || 0) + 1 : 0;
+            if (self.streak) Sound.play('jackpot', 1 + Math.min(self.streak - 1, 4) * 0.12);
+            if (self.streak >= 2) party(self.fx, 'confetti', 20 + 10 * Math.min(self.streak, 5), TEXT.roll.replace('{n}', self.streak + 1));
+          }
+          if (VISITORS.byId[c.who]) { if (e.done) self.say(e.slot, TEXT.visitors[c.who].bye, 2.5, 1.25); }
+          else if (e.from.kind === 'magic') { if (e.done) self.chat(e.slot, 'unicorn', 'giggle', true); }
+          else if (!e.done) self.chat(e.slot, 'more', 'hi', true);
+          else if (e.combo) self.chat(e.slot, 'fast', 'giggle', true);
+          else self.chat(e.slot, 'yum', 'yum', true);
           break;
         case 'wrong':
           Sound.play('wrong');
           anim(c, 'shake', 700);
-          c.wrongUntil = self.clock + 1.2;
+          c.wrongUntil = self.clock + 1.8;
+          self.chat(e.slot, 'wrong', 'grr', true);
           self.mistake('wrong');
           good = false;
           break;
         case 'leave':
           c.leaving = true;
+          if (e.who === 'unicorn') { Sound.stopUnicorn(); c.querySelector('.say').textContent = TEXT.visitors.unicorn.bye; }
           if (e.happy) {
             Sound.play('happy');
             self.react(e.who === 'banker' ? 'happy' : 'spin', 1.4, 3);
@@ -396,8 +572,10 @@
             anim(c, 'dance', 1000);
           } else {
             Sound.play('shrug');
-            var lines = TEXT.leaveLines;
-            c.querySelector('.say').textContent = e.soldOut ? TEXT.soldOut : lines[Math.floor(Math.random() * lines.length)];
+            var mad = !e.soldOut && Math.random() < 0.35;
+            setPic(c.querySelector('.person img'), e.who + (mad ? '_angry' : '_sad'));
+            if (e.soldOut) { c.querySelector('.say').textContent = TEXT.soldOut; c.sayUntil = self.clock + 3; }
+            else self.chat(e.slot, mad ? 'mad' : 'sad', mad ? 'grr' : 'aww', true);
           }
           c.classList.add('leave');
           setTimeout(function () { if (c.leaving) c.classList.add('gone'); }, e.happy ? 1100 : 1900);
@@ -429,6 +607,26 @@
     });
   };
 
+  /* While a visitor's power lasts, the screen glows its colour and a bar runs down. */
+  V.showPower = function (power, secs) {
+    this.hidePower(power);
+    var d = el(this.aura, 'glowing ' + power);
+    d.dataset.p = power;
+    d.innerHTML = '<div class="timer"><i style="animation-duration:' + secs + 's"></i></div>';
+    d.style.setProperty('--row', this.aura.children.length - 1);
+    this.board.classList.add('p-' + power);
+  };
+  V.hidePower = function (power) {
+    var d = this.aura.querySelector('[data-p="' + power + '"]');
+    if (d) d.remove();
+    this.board.classList.remove('p-' + power);
+  };
+
+  V.puffStars = function (x, y) {
+    var d = el(this.fx, 'stars', x - 80, y - 80, 160, 160, '<i></i><i></i><i></i><i></i><i></i><i></i>');
+    setTimeout(function () { d.remove(); }, 1400);
+  };
+
   V.puff = function (x, y) {
     var d = el(this.fx, 'puff', x - 80, y - 90, 160, 120, '<i></i><i></i><i></i>');
     setTimeout(function () { d.remove(); }, 1400);
@@ -453,15 +651,20 @@
       node.classList.toggle('empty', !c && !node.leaving);
       if (!c) return;
       var share = c.left / c.patience;
-      var mood = self.clock < (node.wrongUntil || 0) || (share < 0.34 && !c.soldOut) ? '_impatient' : '';
+      var waiting = !c.soldOut && !shop.practice;
+      var mood = self.clock < (node.wrongUntil || 0) || (waiting && share < 0.2) ? '_angry' : waiting && share < 0.45 ? '_impatient' : '';
+      // grumble once, then lose it once
+      if (waiting && share < 0.45 && !node.warned) { node.warned = 1; self.chat(i, 'wait', 'hmm'); }
+      if (waiting && share < 0.2 && node.warned < 2) { node.warned = 2; self.chat(i, 'angry', 'grr', true); }
       setPic(node.querySelector('.person img'), c.who + mood);
       node.classList.toggle('waiting', !!mood);
       var key = c.items.map(function (it) { return it.want + (it.done ? '!' : ''); }).join();
       var wants = node.querySelector('.wants');
+      wants.classList.toggle('three', c.items.length > 2);
       if (wants.dataset.k !== key) {
         wants.dataset.k = key;
         wants.innerHTML = c.items.map(function (it) {
-          return '<span class="want' + (it.done ? ' done' : '') + '">' + pic(orderPic(it.want)) + '</span>';
+          return '<span class="want' + (it.done ? ' done' : '') + '">' + orderHtml(it.want) + '</span>';
         }).join('');
       }
       var h = shop.practice ? 3 : shop.hearts(c), hearts = node.querySelector('.hearts');
@@ -471,6 +674,15 @@
       }
     });
 
+    // speech bubbles fade, and someone who is happy to wait tells a joke now and then
+    this.customers.forEach(function (node) {
+      if (node.sayUntil && self.clock > node.sayUntil && !node.leaving) { node.sayUntil = 0; node.querySelector('.say').textContent = ''; }
+    });
+    if (!shop.practice && !shop.closed && this.clock > (this.jokeAt || 12)) {
+      var who = this.someone(function (c, node) { return c.left / c.patience > 0.6 && !node.joked; });
+      if (who >= 0 && this.chat(who, 'joke', 'rimshot')) { this.customers[who].joked = true; this.jokeAt = this.clock + 22 + Math.random() * 14; }
+    }
+
     // griddle spots
     var worst = null, rank = { raw: 1, bubbles: 2, golden: 3, dark: 4, burnt: 0.5 };
     this.spots.forEach(function (node, i) {
@@ -478,18 +690,18 @@
       if (stage && (!worst || rank[stage] > rank[worst])) worst = stage;
       if (node.dataset.stage !== (stage || '')) {
         node.dataset.stage = stage || '';
-        if (stage) setPic(node.cake, stage === 'golden' ? 'pancake' : stage);
+        if (stage) setPiece(node.cake, 's_cake_' + (stage === 'golden' ? 'pancake' : stage));
       }
     });
-    if (this.iron) {
-      var st = shop.ironStage();
-      if (this.iron.dataset.stage !== st) {
-        this.iron.dataset.stage = st;
-        setPic(this.iron.querySelector('.body'), st === 'empty' ? 'iron_open' : st === 'filled' ? 'iron_filled' : 'iron_closed');
+    this.irons.forEach(function (node, i) {
+      var st = shop.ironStage(i);
+      if (node.dataset.stage !== st) {
+        node.dataset.stage = st;
+        setPiece(node.body, st === 'empty' ? 's_iron_open' : st === 'filled' ? 's_iron_filled' : 's_iron_closed');
       }
       var as = { cooking: 'bubbles', ready: 'golden', dark: 'dark' }[st];
       if (as && (!worst || rank[as] > rank[worst])) worst = as;
-    }
+    });
     Sound.sizzle(worst);
 
     // plates, glasses, what is picked up
@@ -499,18 +711,33 @@
       if (p) setPic(node.querySelector('img'), plateName(p));
       node.classList.toggle('held', !!(shop.hand && shop.hand.kind === 'plate' && shop.hand.i === i));
     });
-    this.glass.style.height = (shop.glass * 100) + '%';
-    this.targets.lemon.classList.toggle('ready', shop.glass >= 1);
-    this.targets.lemon.classList.toggle('held', !!(shop.hand && shop.hand.kind === 'lemon'));
-    if (this.mug) {
-      this.mug.style.height = (shop.mug * 100) + '%';
-      this.targets.cocoa.classList.toggle('ready', shop.mug >= 1);
-      this.targets.cocoa.classList.toggle('held', !!(shop.hand && shop.hand.kind === 'cocoa'));
-    }
+    var batter = !!(shop.hand && shop.hand.kind === 'batter');        // show where it can go
+    this.targets.batter.classList.toggle('held', batter);
+    this.spots.forEach(function (node, i) { node.classList.toggle('open', batter && !shop.stageOf(i)); });
+    this.irons.forEach(function (node, i) { node.classList.toggle('open', batter && shop.ironStage(i) === 'empty'); });
+    ['lemon', 'cocoa'].forEach(function (kind) {
+      self.drinkBoxes[kind].forEach(function (d, i) {
+        var v = shop.drinks(kind)[i], pouring = !!shop.pouring[kind + i], full = shop.isFull(kind, i);
+        setPiece(d.cup, 's_' + d.mouth + '_' + drinkFrame(v));
+        d.box.classList.toggle('pouring', pouring);
+        d.box.classList.toggle('ready', full);
+        d.box.classList.toggle('held', !!(shop.hand && shop.hand.kind === kind && shop.hand.i === i));
+        var tops = (shop.drinkTops[kind + i] || []).join();
+        if (d.tops !== tops) {
+          d.tops = tops;
+          if (!d.adds) d.adds = el(d.box, 'adds');
+          d.adds.innerHTML = tops ? tops.split(',').map(function (t) { return pic('s_' + t); }).join('') : '';
+        }
+        if (pouring) {                                // the stream ends at the surface
+          var deep = d.mouth === 'glass' ? 0.14 + 1.38 * v : 0.14 + v;
+          d.stream.style.height = Math.max(8, Math.round(45 - deep * 22.2)) + 'px';
+        }
+      });
+    });
     Object.keys(this.stockBadges).forEach(function (k) {
-      var node = self.stockBadges[k], n = shop.stock[k === 'batter2' ? 'batter' : k] || 0;
-      if (node.textContent !== String(n)) node.textContent = n;
-      node.classList.toggle('none', !n);
+      var b = self.stockBadges[k], n = shop.stock[b.key] || 0;
+      if (b.node.textContent !== String(n)) b.node.textContent = n;
+      b.node.classList.toggle('none', !n);
     });
 
     // top bar
@@ -521,6 +748,20 @@
       var lo = L[n - 1], hi = L[n] || lo + 100;
       this.level.querySelector('i').style.width = Math.min(100, (stars - lo) / (hi - lo) * 100) + '%';
       this.level.querySelector('.lv').textContent = TEXT.levelWord + ' ' + n;
+    }
+
+    if (this.goalChip) {
+      var g = shop.goal, got = Math.min(g.need, root.Career.progress(g, shop)), done = got >= g.need;
+      if (this.goalChip.dataset.v !== got + '') {
+        this.goalChip.dataset.v = got;
+        this.goalChip.innerHTML = '<span>' + TEXT.goals[g.kind].replace('{n}', g.need) + '</span><b>' + got + '/' + g.need + '</b>';
+        this.goalChip.classList.toggle('done', done);
+        if (done && g.kind !== 'noburn' && !this.cheered) {
+          this.cheered = true;
+          Sound.play('goal');
+          party(this.fx, 'confetti', 40, TEXT.goalDone);
+        }
+      }
     }
 
     // Rosy when nothing else is going on
@@ -547,10 +788,13 @@
   };
 
   V.destroy = function () {
+    removeEventListener('pointerup', this.lift);
+    removeEventListener('pointercancel', this.lift);
     Sound.sizzle(null);
+    Sound.stopUnicorn();
     this.board.remove();
   };
 
   root.ShopView = ShopView;
-  root.UI = { el: el, pic: pic, anim: anim, petHtml: petHtml, orderPic: orderPic, lights: lights };
+  root.UI = { party: party, el: el, pic: pic, anim: anim, petHtml: petHtml, orderPic: orderPic, lights: lights };
 })(this);
