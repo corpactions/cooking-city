@@ -130,6 +130,8 @@
     this.arrivedAt = 0;
     this.luck = opts.luck || Math.random;
     this.magicAt = null;
+    this.run = [];                                   // when the people in her current streak were served
+    this.chests = 0;                                 // streak chests given today
     this.emptyAt = 0;                                // when the shop last emptied; null while someone is there
     this.slots = [];
     for (var i = 0; i < config.customerSlots; i++) this.slots.push(null);
@@ -151,6 +153,62 @@
   }
 
   var P = Shop.prototype;
+
+  /* What is in a chest. The size is a surprise; small is common and big is rare. */
+  function chestPrize(cfg, level, luck, tier) {
+    var C = cfg.chest, names = Object.keys(C.odds), roll = (luck === undefined ? Math.random() : luck);
+    roll *= names.reduce(function (a, k) { return a + C.odds[k]; }, 0);
+    for (var i = 0; !tier && i < names.length; i++) if ((roll -= C.odds[names[i]]) < 0) tier = names[i];
+    tier = tier || names[names.length - 1];
+    return { tier: tier, coins: C.coins[tier][0] + C.coins[tier][1] * level, stars: C.stars[tier] };
+  }
+
+  P.openChest = function (src, tier) {
+    var e = chestPrize(this.cfg, this.kit.level, this.luck(), tier);
+    e.src = src;
+    e.buff = this.pickBuff(e.tier);
+    this.bonus(e.coins);
+    this.stats.stars += e.stars;
+    this.emit('chest', e);
+  };
+
+  /* A bonus power for a medium or big chest, only one that can still do some good. */
+  P.pickBuff = function (tier) {
+    var list = (this.cfg.chest.buffs[tier] || []).slice(), self = this;
+    if (this.closed || (this.next >= this.plan.length && !this.slots.some(Boolean))) return null;   // nobody left to help
+    list = list.filter(function (k) {                        // drop what would do nothing just now
+      if (k === 'toppings') return self.kit.toppings.length && self.plates.some(function (p) { return p && !p.tops.length; });
+      if (k === 'cook') return self.spots.some(Boolean) || self.irons.some(Boolean);
+      if (k === 'boo') return self.slots.some(function (c) { return c && !c.soldOut && c.who !== 'unicorn'; });
+      if (k === 'rescue') return self.plates.some(function (p) { return !p; });
+      return true;
+    });
+    return list.length ? list[Math.floor(this.luck() * list.length)] : null;
+  };
+
+  /* Given when the chest has been put away: the same thing the friend with that power does. */
+  P.buff = function (kind) {
+    this.power(VISITORS.list.filter(function (v) { return v.power === kind; })[0].id);
+  };
+
+  /* How her streak stands: people so far, and how much of the time is left (1 to 0). */
+  P.streak = function () {
+    var S = this.cfg.chest.streak, t = this.t;
+    if (this.practice || this.kit.level < S.fromLevel || this.chests >= S.perDay) return { count: 0, need: S.need, left: 0 };
+    var run = this.run.filter(function (at) { return t - at < S.secs; });
+    return { count: run.length, need: S.need, left: run.length ? 1 - (t - run[0]) / S.secs : 0 };
+  };
+
+  P.keepStreak = function () {
+    var S = this.cfg.chest.streak, t = this.t;
+    if (this.practice || this.kit.level < S.fromLevel || this.chests >= S.perDay) return;
+    this.run = this.run.filter(function (at) { return t - at < S.secs; });
+    this.run.push(t);
+    if (this.run.length < S.need) return;
+    this.run = [];
+    this.chests++;
+    this.openChest('streak');
+  };
 
   P.emit = function (type, data) {
     var e = data || {};
@@ -348,6 +406,7 @@
   P.leaveSad = function (i) {
     var c = this.slots[i];
     this.slots[i] = null;
+    this.run = [];
     if (!c.rare) this.stats.missed++;                // a visitor just waves goodbye
     this.emit('leave', { slot: i, who: c.who, happy: false, soldOut: c.soldOut, rare: c.rare });
   };
@@ -492,7 +551,10 @@
     if (this.hand && this.hand.kind === 'plate' && open(this.plates[this.hand.i])) i = this.hand.i;
     if (this.hand && (this.hand.kind === 'lemon' || this.hand.kind === 'cocoa')) {
       var held = this.hand.kind + this.hand.i;
-      if ((this.drinkTops[held] || []).indexOf(t) < 0 && (this.drinkTops[held] || []).length < this.cfg.maxToppings) glass = held;
+      var kind = this.hand.kind, ordered = this.slots.some(function (c) {    // only if someone ordered it that way
+        return c && c.items.some(function (it) { return !it.done && isDrink(it.want) && parse(it.want).base === kind && parse(it.want).tops.indexOf(t) >= 0; });
+      });
+      if (ordered && (this.drinkTops[held] || []).indexOf(t) < 0 && (this.drinkTops[held] || []).length < this.cfg.maxToppings) glass = held;
     }
     if (i < 0 && !glass) {                           // whatever someone is waiting for
       this.match().orders.some(function (o) {
@@ -543,6 +605,15 @@
       this.plates[from] = null;
       this.hand = null;
       return this.lose(coins, from);
+    }
+    if (this.hand && (this.hand.kind === 'lemon' || this.hand.kind === 'cocoa')) {
+      var kind = this.hand.kind, n = this.hand.i, self = this;
+      var cost = (this.drinkTops[kind + n] || []).reduce(function (sum, t) { return sum + self.cfg.cost[t]; }, this.cfg.cost[kind]);
+      this.drinks(kind)[n] = 0;
+      delete this.drinkTops[kind + n];
+      delete this.pouring[kind + n];
+      this.hand = null;
+      return this.lose(cost, kind + n);
     }
     this.hand = null;
     this.emit('binEmpty');
@@ -651,6 +722,7 @@
       this.slots[slot] = null;
       this.emit('leave', { slot: slot, who: c.who, happy: true });
       if (c.rare && !this.practice) this.power(c.who, slot);
+      this.keepStreak();
     }
   };
 
@@ -665,7 +737,8 @@
     if (!v || v.power === 'magic') return;
     var e = { power: v.power, who: who, slot: slot };
     if (v.secs) this.until[v.power] = this.t + v.secs;
-    if (v.power === 'coins') { e.coins = v.coins; this.bonus(v.coins); }
+    if (v.power === 'coins' && who === 'pirate') this.openChest('pirate', 'big');   // his treasure is always the big chest
+    else if (v.power === 'coins') { e.coins = v.coins; this.bonus(v.coins); }
     if (v.power === 'royal') { e.coins = 40; this.bonus(40); }
     if (v.power === 'stars') { e.stars = v.stars; this.stats.stars += v.stars; }
     if (v.power === 'cook') {                        // everything cooking turns golden, and stays so a moment
@@ -795,7 +868,7 @@
     return this.tapCustomer(i);
   };
 
-  var api = { Shop: Shop, level: level, kit: kit, plan: plan, parse: parse, isDrink: isDrink, plateKey: plateKey };
+  var api = { chestPrize: chestPrize, Shop: Shop, level: level, kit: kit, plan: plan, parse: parse, isDrink: isDrink, plateKey: plateKey };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Logic = api;
 })(this);

@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var CONFIG = {
-    version: '3.0.0',
+    version: 4,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
 
     price: { lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5 },   // toppings are added on top
     cost: { lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1 },
@@ -12,11 +12,11 @@
     cook: {                                             // seconds on the griddle
       bubbles: 2.5,                                     // pale with bubbles: wait
       golden: 5,                                        // golden: tap now
-      window: 3.5,                                      // how long it stays golden on day 1
-      windowPerLevel: 0.3,                              // the golden window shrinks a little each level
-      darkFor: 2.5                                      // darkening edges before it burns
+      window: 4,                                        // how long it stays golden on day 1
+      windowPerLevel: 0.25,                              // the golden window shrinks a little each level
+      darkFor: 3                                        // darkening edges before it burns
     },
-    waffle: { ready: 6, window: 3.5, darkFor: 2.5 },        // seconds with the lid closed
+    waffle: { ready: 6, window: 4, darkFor: 3 },        // seconds with the lid closed
     lemonFill: 2.4,                                     // seconds of holding to fill a glass to the brim
     cocoaFill: 2.6,
     pour: { good: 0.8, over: 1.08 },                    // let go between these; past "over" it spills
@@ -39,7 +39,8 @@
     comboBonus: 1,
     soldOutSeconds: 4,                                  // how long someone stays if it is sold out
 
-    adjust: { afterDays: 2, slower: 1.25, faster: 0.9 },  // quiet difficulty adjustment
+    adjust: { afterDays: 2, slower: 1.25, faster: 0.88,      // quiet difficulty adjustment: kinder after hard days,
+      sharpDays: 4, sharp: 0.78 },                           // quicker after days when nobody left, quicker still after a run of them
 
     // total stars for levels 1 to 8; each level takes more than the last
     levels: [0, 7, 16, 40, 65, 105, 155, 220, 285, 360, 440, 530],
@@ -50,18 +51,18 @@
 
     // one row for each level: customers in a day, seconds they wait, share who order two things
     plan: {
-      1: { count: 8, patience: 32, two: 0 },
-      2: { count: 11, patience: 30, two: 0.2 },
-      3: { count: 13, patience: 28, two: 0.3 },
-      4: { count: 14, patience: 27, two: 0.35 },
-      5: { count: 15, patience: 28, two: 0.35 },
-      6: { count: 15, patience: 28, two: 0.4 },
-      7: { count: 16, patience: 28, two: 0.4 },
-      8: { count: 16, patience: 28, two: 0.45 },
-      9: { count: 16, patience: 30, two: 0.45 },
-      10: { count: 17, patience: 30, two: 0.45 },
-      11: { count: 17, patience: 30, two: 0.5 },
-      12: { count: 18, patience: 30, two: 0.5 }
+      1: { count: 8, patience: 35, two: 0 },
+      2: { count: 11, patience: 33, two: 0.2 },
+      3: { count: 13, patience: 31, two: 0.3 },
+      4: { count: 14, patience: 30, two: 0.35 },
+      5: { count: 15, patience: 31, two: 0.35 },
+      6: { count: 15, patience: 31, two: 0.4 },
+      7: { count: 16, patience: 31, two: 0.4 },
+      8: { count: 16, patience: 31, two: 0.45 },
+      9: { count: 16, patience: 33, two: 0.45 },
+      10: { count: 17, patience: 33, two: 0.45 },
+      11: { count: 17, patience: 33, two: 0.5 },
+      12: { count: 18, patience: 33, two: 0.5 }
     },
     secondsPerCustomer: 8,
     twoToppingShare: { 4: 0.1, 5: 0.1, 6: 0.15, 7: 0.2 },
@@ -125,9 +126,24 @@
     themeAt: { candy: 6, space: 8, jungle: 10 },     // the level a new theme goes on sale
 
     // one small goal each day; the reward is fixed and shown before she starts
-    goals: { reward: 12, perLevel: 3, quick: 4, lemons: 4, pancakes: 6, topped: 4, happy: 0.8, coins: 5, waffles: 3 },
+    goals: { quick: 4, lemons: 4, pancakes: 6, topped: 4, happy: 0.8, coins: 5, waffles: 3 },
     // every third day is a special one, taken in turn
     specials: ['animals', 'birthday', 'parade', 'rain', 'sweet'],
+
+    // Rosy brings a present after a hard day: this many people left unserved
+    gift: { missed: 3 },
+    // treasure chests: how often each size turns up, what is inside [at level 0, more per level], and taps to open
+    chest: {
+      odds: { light: 70, medium: 24, big: 6 },
+      coins: { light: [8, 1], medium: [18, 2], big: [45, 4] },
+      stars: { light: 0, medium: 2, big: 4 },
+      taps: { light: 3, medium: 3, big: 4 },
+      // bigger chests also give one bonus: a rare friend's power (all but the unicorn's magic)
+      buffs: { medium: ['double', 'cool'],
+        big: ['fast', 'freeze', 'double', 'cool', 'toppings', 'fill', 'cook', 'boo', 'stars', 'beam', 'honey', 'colors', 'royal', 'rescue', 'rush', 'jars'] },
+      // a chest for serving this many people within this many seconds, nobody leaving hungry between
+      streak: { need: 7, secs: 48, fromLevel: 2, perDay: 1 }
+    },
 
     days: {                                             // the very first day is written out
       1: {

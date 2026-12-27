@@ -102,7 +102,7 @@ for f in files[1:]:
 version = digest.hexdigest()[:12]
 
 (root / 'sw.js').write_text(f"""/* Written by tools/build.py. Keeps the whole game on the iPad so it works without internet.
-   A new version downloads quietly and is used the next time the game is opened. The save is not touched. */
+   A new version downloads quietly; the game then offers an Update button. The save is not touched. */
 const CACHE = 'cooking-city-{version}';
 const FILES = {json.dumps(files)};
 self.addEventListener('install', e => e.waitUntil(
@@ -110,6 +110,7 @@ self.addEventListener('install', e => e.waitUntil(
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('cooking-city-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim())));
+self.addEventListener('message', e => {{ if (e.data === 'update') self.skipWaiting(); }});
 self.addEventListener('fetch', e => {{
   if (e.request.method !== 'GET') return;
   e.respondWith(caches.open(CACHE).then(c => c.match(e.request, {{ ignoreSearch: true }})).then(hit => hit || fetch(e.request)));

@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var ac = null, master = null, noiseBuf = null, sizzleGain = null, sizzleFilter = null, roomOn = false, roomTimer = null;
-  var muted = false;
+  var muted = false, out = null, musicBus = null, noMusic = false, noFx = false;
 
   function unlock() {
     if (!ac) {
@@ -11,9 +11,15 @@
       // play even when the iPad's side switch or mute setting is on, where Safari allows it
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
       ac = new AC();
+      out = ac.createGain();                       // everything; then one knob for sounds and one for music
+      out.gain.value = muted ? 0 : 0.8;
+      out.connect(ac.destination);
       master = ac.createGain();
-      master.gain.value = muted ? 0 : 0.8;
-      master.connect(ac.destination);
+      master.gain.value = noFx ? 0 : 1;
+      master.connect(out);
+      musicBus = ac.createGain();
+      musicBus.gain.value = noMusic ? 0 : 1;
+      musicBus.connect(out);
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       var d = noiseBuf.getChannelData(0);
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -162,8 +168,39 @@
       });
     },
     sniff: function () { hiss(0, 0.07, 2400, 0.05); hiss(0.11, 0.07, 2600, 0.05); },
+    // the road of levels: a bell for each step, higher every time
+    step: function (p) { tone(392 * p, 0, 0.35, 'triangle', 0.16); tone(784 * p, 0.03, 0.45, 'sine', 0.1); tone(1568 * p, 0.06, 0.2, 'sine', 0.04); },
+    arrive: function () { run([72, 76, 79, 84], 0.08, 0.5, 'triangle', 0.14); run([48, 55, 60], 0, 0.9, 'sine', 0.1); },
+    reveal: function () {
+      hiss(0, 0.9, 900, 0.07, 'bandpass', 7000);
+      run([67, 71, 74, 79, 83, 86], 0.07, 0.35, 'square', 0.035);
+      [72, 76, 79, 84, 88].forEach(function (n) { tone(midi(n), 0.45, 1.5, 'sine', 0.08); tone(midi(n) * 1.004, 0.47, 1.4, 'triangle', 0.04); });
+      for (var i = 0; i < 14; i++) tone(2200 + Math.random() * 2200, 0.55 + i * 0.07, 0.12, 'sine', 0.035);
+    },
+    rise: function (p) { tone(380 * p, 0, 0.14, 'sine', 0.26, 900 * p); tone(760 * p, 0.05, 0.16, 'triangle', 0.08); },
+    tick: function () { tone(1250, 0, 0.045, 'triangle', 0.09); tone(940, 0.13, 0.045, 'triangle', 0.06); },
+    three: function (p) { tone(523 * p, 0, 0.2, 'triangle', 0.18); },
+    oneDone: function () { run([79, 86], 0.08, 0.28, 'triangle', 0.13, 0.2); },
+    oneLost: function () { tone(294, 0.1, 0.18, 'triangle', 0.18, 247); tone(196, 0.27, 0.32, 'triangle', 0.18, 165); },
+    // chests: a knock and a rattle for every shake, then a spinning, dinging, coin-pouring win
+    chest_here: function () { [0, 1, 2, 3, 4, 5].forEach(function (i) { tone(midi(72 + i * 3), i * 0.07, 0.2, 'triangle', 0.13); }); },
+    knock: function (p) { tone(150 * p, 0, 0.14, 'triangle', 0.3, 70 * p); hiss(0, 0.1, 900 * p, 0.2); for (var i = 0; i < 6; i++) tone((1500 + Math.random() * 900) * p, 0.06 + i * 0.035, 0.07, 'square', 0.03); tone(330 * p, 0.05, 0.25, 'sine', 0.12, 660 * p); },
+    chest_light: function () { reels(10); dings(0.55, [84, 88, 91]); coins(0.6, 16); },
+    chest_medium: function () { reels(16); dings(0.8, [84, 88, 91, 84, 88, 91, 96]); coins(0.85, 28); },
+    chest_big: function () {
+      reels(24); dings(1.15, [84, 88, 91, 96, 84, 88, 91, 96, 91, 96, 100, 103]); coins(1.2, 55);
+      [[60, 64, 67], [65, 69, 72], [67, 71, 74], [72, 76, 79]].forEach(function (chord, i) { chord.forEach(function (n) { tone(midi(n), 1.25 + i * 0.28, i === 3 ? 1.6 : 0.26, 'sawtooth', 0.03); tone(midi(n - 12), 1.25 + i * 0.28, 0.3, 'triangle', 0.07); }); });
+      hiss(2.1, 1.3, 5000, 0.08, 'highpass', 9000);
+    },
+    land: function (p) { tone(1175 * p, 0, 0.09, 'square', 0.045); tone(1760 * p, 0.035, 0.16, 'sine', 0.09); },
+    starland: function (p) { tone(1568 * p, 0, 0.22, 'sine', 0.12); tone(2349 * p, 0.04, 0.26, 'triangle', 0.05); },
     levelup: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.3, 'triangle', 0.18); }); }
   };
+
+  /* The spinning-wheel sound: blips that climb and slow to a stop. */
+  function reels(n) { for (var i = 0, t = 0; i < n; i++) { tone(midi(64 + (i % 4) * 4 + Math.floor(i / 4) * 2), t, 0.07, 'square', 0.05); t += 0.028 + 0.03 * Math.pow(i / n, 3); } }
+  function dings(at, notes) { notes.forEach(function (n, i) { tone(midi(n), at + i * 0.09, 0.35, 'sine', 0.15); tone(midi(n + 12), at + i * 0.09, 0.14, 'square', 0.025); }); }
+  function coins(at, n) { for (var i = 0; i < n; i++) { var t = at + i * 0.04 + Math.random() * 0.03; tone(1800 + Math.random() * 2000, t, 0.09, 'square', 0.022); } }
 
   function play(name, pitch) {
     if (!ac || muted || ac.state !== 'running' || !SOUNDS[name]) return;
@@ -173,7 +210,7 @@
   /* A customer says a line out loud, unless something else is already being read. */
   function chat(text, pitch) {
     var synth = root.speechSynthesis;
-    if (!synth || muted || !ac || synth.speaking) return;
+    if (!synth || muted || noFx || !ac || synth.speaking) return;
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US';
     u.rate = 1;
@@ -300,7 +337,7 @@
     while (nextAt < now + 0.3) {
       if (!muted) {
         var usual = master;
-        if (song === 'unicorn' && unicornBus) master = unicornBus;
+        master = song === 'unicorn' && unicornBus ? unicornBus : musicBus;
         SONGS[song].step(step, nextAt - now, eighth(song));
         master = usual;
       }
@@ -318,7 +355,7 @@
     if (!ac) return;
     stopUnicorn();
     unicornBus = ac.createGain();
-    unicornBus.connect(master);
+    unicornBus.connect(musicBus);
     unicornUntil = ac.currentTime + 60;
     song = null;
     wake();
@@ -330,8 +367,16 @@
 
   function setMuted(m) {
     muted = m;
-    if (master) master.gain.value = m ? 0 : 0.8;
+    if (out) out.gain.value = m ? 0 : 0.8;
     if (m && root.speechSynthesis) root.speechSynthesis.cancel();
+  }
+
+  function setParts(music, fx) {
+    noMusic = !music;
+    noFx = !fx;
+    if (musicBus) musicBus.gain.value = noMusic ? 0 : 1;
+    if (master && !noFx) master.gain.value = 1;
+    if (master && noFx) master.gain.value = 0;
   }
 
   function say(text) {
@@ -345,7 +390,7 @@
   }
 
   root.Sound = {
-    unlock: unlock, play: play, sizzle: sizzle, room: room, setMuted: setMuted, say: say, chat: chat, unicorn: unicorn, stopUnicorn: stopUnicorn, pickSong: pickSong, score: score,
+    unlock: unlock, play: play, sizzle: sizzle, room: room, setMuted: setMuted, setParts: setParts, say: say, chat: chat, unicorn: unicorn, stopUnicorn: stopUnicorn, pickSong: pickSong, score: score,
     pause: function () { if (ac && ac.state === 'running') ac.suspend(); if (root.speechSynthesis) root.speechSynthesis.cancel(); }
   };
 })(this);

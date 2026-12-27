@@ -199,7 +199,7 @@ def wall(theme=''):
     light('SUN', (-3, -6, 7), 1.5, '#fffaf0', 30)
 
     Y = 3.0
-    x0, x1, z0, z1 = hole = (-2.55, 2.95, 1.55, 4.55)         # one wide shop window
+    x0, x1, z0, z1 = hole = (-1.0, 2.95, 1.55, 4.55)          # one shop window, leaving bare wall by the door for a picture
     plaster = mat(air['wall'], 1.0, emit=0.42)              # self-lit, so it is one even colour
     for ax0, ax1, az0, az1 in ((-6, x0, z0, z1), (x1, 6, z0, z1), (-6, 6, -1, z0), (-6, 6, z1, 7)):     # whole strips, so no patches
         box(((ax0 + ax1) / 2, Y + 0.2, (az0 + az1) / 2), (ax1 - ax0, 0.4, az1 - az0), plaster, 0)
@@ -212,6 +212,7 @@ def wall(theme=''):
     # the street: sky, two soft hills, round trees. No small detail behind faces.
     for c, zz in zip(air['sky'], (4.45, 3.6, 2.75, 1.9)):
         box((0.2, Y + 2.6, zz), (9, 0.1, 0.9), glow(c, 0.62), 0)
+    before = set(bpy.data.objects)                              # the view, drawn wide, then drawn in to fit the window
     for cx, cz, r in ((-1.9, 4.05, 0.3), (-1.55, 4.15, 0.4), (-1.15, 4.05, 0.28), (1.5, 3.85, 0.26), (1.85, 3.95, 0.34)):
         ball((cx, Y + 2.3, cz), (r, 0.05, r * 0.65), glow(air['cloud'], 0.95))
     for hx, hz, rx, rz, c in ((-1.6, 1.2, 2.6, 1.25, air['hill'][0]), (1.9, 1.1, 2.9, 1.5, air['hill'][1])):
@@ -220,7 +221,13 @@ def wall(theme=''):
         box((tx, Y + 1.5, tz - r - 0.15), (0.09, 0.05, 0.5), glow('#a9805c', 0.6), 0.02)
         ball((tx, Y + 1.45, tz), (r, 0.1, r), glow(air['tree'], 0.7))
 
-    scenery(theme, th, air, Y, x0, x1, z0, z1, glow)
+    scenery(theme, th, air, Y, -2.55, x1, z0, z1, glow)
+    view = bpy.data.objects.new('view', None); bpy.context.scene.collection.objects.link(view)
+    for o in set(bpy.data.objects) - before - {view}:
+        if o.parent is None:
+            o.parent = view
+    view.scale.x = 0.76
+    view.location.x = (x0 + x1) / 2 - (-2.55 + x1) / 2 * 0.76
 
     frame_m = mat('#ffffff', 0.45)
     cx, cz, ww, hh = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0
@@ -242,7 +249,6 @@ def wall(theme=''):
     ball((dx + 0.38, Y - 0.24, 1.75), 0.08, mat('#f4bb35', 0.25, metal=1))
     lathe([(0.16, 0), (0.13, 0.08), (0.08, 0.18), (0, 0.2)], mat('#f4bb35', 0.3, metal=1), loc=(dx, Y - 0.4, 4.22))
 
-    plant(3.45, Y - 0.5, -0.1, 1.25, 12)
     for i in range(27):                                        # string of little lights along the top
         x = -4.6 + i * 0.355
         sag = 0.14 * math.sin((i % 9) / 8 * math.pi)

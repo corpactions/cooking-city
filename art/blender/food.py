@@ -321,11 +321,11 @@ def batter():
 
 
 def lemon_wheel(c, r, turn=0.0):
-    """A cut lemon: yellow peel, white pith and juicy segments, facing the front."""
+    """A cut orange (the drink is orange juice; the code still calls it lemon)."""
     cx, cy, cz = c
-    ball((cx, cy, cz), (r, r * 0.16, r), mat('#f7c600', 0.35, coat=0.5))
-    ball((cx, cy - r * 0.10, cz), (r * 0.88, r * 0.09, r * 0.88), mat('#fffbe4', 0.4))
-    pulp = mat('#ffd933', 0.2, coat=0.8, emit=0.12, bump=0.5, bump_scale=30)
+    ball((cx, cy, cz), (r, r * 0.16, r), mat('#f27400', 0.35, coat=0.5, bump=0.4, bump_scale=40))
+    ball((cx, cy - r * 0.10, cz), (r * 0.88, r * 0.09, r * 0.88), mat('#ffe9c4', 0.4))
+    pulp = mat('#ff9400', 0.2, coat=0.8, emit=0.12, bump=0.5, bump_scale=30)
     y = cy - r * 0.20
     for i in range(8):
         a0 = turn + 2 * math.pi * i / 8 + 0.07

@@ -12,15 +12,18 @@
   var LAYERS = ['back', 'paws', 'bow', 'glasses', 'hat'];   // drawn over the puppy in this order
 
   function fresh() {
-    return { v: 1, coins: 0, stars: 0, day: 1, daysPlayed: 0, name: '', color: COLOR, muted: false,
+    return { v: 1, season: SEASON, coins: 0, stars: 0, day: 1, daysPlayed: 0, name: '', color: COLOR, muted: false,
       named: false, seen: {}, history: [], bestKept: 0,
-      lv: 2, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0 };
+      lv: 2, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false };
   }
 
-  /* Older saves gain any new fields. A player who has finished day 1 carries on at day 2. */
+  /* Version 4 starts everyone again from day 1, this once: a save from an earlier season is set aside.
+     Later versions leave this number alone, so progress is kept. */
+  var SEASON = 4;
+  /* Saves gain any new fields. */
   function migrate(s) {
     var f = fresh();
-    if (!s || typeof s !== 'object' || !(s.v >= 1)) return f;
+    if (!s || typeof s !== 'object' || !(s.v >= 1) || !(s.season >= SEASON)) return f;
     var fromDayOne = s.up === undefined, old = s.lv !== 2;
     Object.keys(f).forEach(function (k) {
       var want = f[k], got = s[k];
@@ -89,6 +92,11 @@
       }
     }
 
+    // asked for from the cheat menu: unicorn and professor come by luck, so only the others can be booked
+    if (save.summon && !cfg.days[day] && VISITORS.byId[save.summon] && save.summon !== 'unicorn') {
+      visitors = [save.summon].concat(visitors.filter(function (id) { return id !== save.summon; }));
+    }
+
     var goal = null, G = cfg.goals;
     if (on(cfg, save, 'goals') && !cfg.days[day]) {
       var kinds = ['quick', 'lemons', 'pancakes', 'happy', 'noburn', 'stars', 'coins', 'everyone'];
@@ -98,7 +106,7 @@
       var row = cfg.plan[Math.min(lv, Object.keys(cfg.plan).length)];
       var need = kind === 'happy' ? Math.floor(row.count * G.happy) : kind === 'noburn' || kind === 'everyone' ? Math.floor(row.count * 0.5)
         : kind === 'stars' ? row.count : kind === 'coins' ? row.count * G.coins : G[kind];
-      goal = { kind: kind, need: need, reward: G.reward + lv * G.perLevel };
+      goal = { kind: kind, need: need };                      // the prize is a treasure chest
     }
     return { special: special, visitors: visitors, goal: goal };
   }
@@ -112,7 +120,10 @@
     var h = save.history.slice(-cfg.adjust.afterDays);
     if (h.length < cfg.adjust.afterDays) return 1;       // quiet help after hard days, a bit faster after great ones
     if (h.every(function (d) { return d === 'hard'; })) return cfg.adjust.slower;
-    if (h.every(function (d) { return d === 'great'; })) return cfg.adjust.faster;
+    if (h.every(function (d) { return d === 'great'; })) {
+      var run = save.history.slice(-cfg.adjust.sharpDays);
+      return run.length === cfg.adjust.sharpDays && run.every(function (d) { return d === 'great'; }) ? cfg.adjust.sharp : cfg.adjust.faster;
+    }
     return 1;
   }
 
@@ -310,14 +321,24 @@
     return result;
   }
 
+  /* ---------- Rosy's present: always a small chest ---------- */
+  function openBox(cfg, save) {
+    if (!save.box) return null;
+    var got = Logic.chestPrize(cfg, levelOf(cfg, save), 0, 'light');
+    save.coins += got.coins;
+    save.stars += got.stars;
+    save.box = false;
+    return got;
+  }
+
   /* ---------- closing time ---------- */
   function close(cfg, save, sh) {
     var st = sh.stats, stocked = !!sh.stock;
     var food = stocked ? save.spent : st.food;
     var kept = st.moneyIn - food;
     var levelBefore = levelOf(cfg, save);
-    var reward = sh.goal && progress(sh.goal, sh) >= sh.goal.need ? sh.goal.reward : 0;
-    if (reward) { save.coins += reward; save.goals++; }
+    var goalDone = !!(sh.goal && (sh.goalChest || progress(sh.goal, sh) >= sh.goal.need));
+    if (goalDone) save.goals++;
     var fresh = [];                                     // visitors for her sticker book
     (sh.met || []).forEach(function (id) { if (!save.met[id]) fresh.push(id); save.met[id] = (save.met[id] || 0) + 1; });
     save.coins += stocked ? st.moneyIn : kept;          // stocked days were paid for in the morning
@@ -341,19 +362,21 @@
 
     var total = sh.plan.length;
     var perfect = st.served === total && st.wasted === 0 && st.burnt === 0 && st.leftover === 0 && !spoiled;
-    save.history = save.history.concat(st.missed >= 3 ? 'hard' : perfect ? 'great' : 'ok').slice(-5);
+    save.history = save.history.concat(st.missed >= 3 ? 'hard' : st.missed === 0 && st.burnt <= 1 ? 'great' : 'ok').slice(-5);
     var best = perfect && kept > save.bestKept;
     save.bestKept = Math.max(save.bestKept, kept);
+    delete save.summon;
+    if (st.missed >= cfg.gift.missed) save.box = true;     // a hard day: Rosy has something for her
     var day = save.day;
     save.day++;
     save.spent = 0;
     return { day: day, moneyIn: st.moneyIn, food: food, kept: kept, gift: gift, stars: st.stars, spoiled: spoiled,
-      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), reward: reward, stickers: fresh };
+      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, stickers: fresh };
   }
 
   var api = { fresh: fresh, migrate: migrate, levelOf: levelOf, waffleOn: waffleOn, on: on, kit: kit, hint: hint, shop: shop,
     patienceScale: patienceScale, sells: sells, packCost: packCost, buy: buy, putBack: putBack, neighbor: neighbor, welcome: welcome,
-    today: today, progress: progress, suggest: suggest, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
+    today: today, openBox: openBox, progress: progress, suggest: suggest, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
     THEMES: THEMES, SPOTS: SPOTS, LAYERS: LAYERS, SET_PRIZE: SET_PRIZE };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Career = api;

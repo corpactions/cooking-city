@@ -2,9 +2,9 @@
   blender -b -P stage_parts.py -- <outdir> [names...]
 Every piece is seen by the same camera at the same scale, so they fit together on the counter.
 Writes s_<name>.png and s_<name>.json: where the picture sits around the piece's own middle, in game pixels."""
-import json, math, os, sys
+import json, math, os, random, sys
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 from lib import *
@@ -60,8 +60,8 @@ def glass(level, ring=True):
             food.ring(0, 0, z, r(LINE) + 0.045, 0.030, mat('#22b45a', 0.3, emit=0.7))
         if level > 0:
             top = 0.14 + level * 1.38
-            lathe([(0, 0.14), (0.47, 0.14), (r(level) - 0.02, top), (0, top)], mat('#ffd84a', 0.08, coat=0.8, emit=0.32, alpha=0.93))
-            lathe([(0, top + 0.004), (r(level) - 0.03, top + 0.004)], mat('#ffec9a', 0.1, emit=0.4))
+            lathe([(0, 0.14), (0.47, 0.14), (r(level) - 0.02, top), (0, top)], mat('#ff8a00', 0.08, coat=0.8, emit=0.22, alpha=0.95))
+            lathe([(0, top + 0.004), (r(level) - 0.03, top + 0.004)], mat('#ffb340', 0.1, emit=0.3))
         if level == LINE:
             food.ice_cube((-0.16, -0.10, 1.42), 0.30, (18, 24, 30))
             food.ice_cube((0.18, 0.12, 1.40), 0.28, (-12, 14, 50))
@@ -117,7 +117,7 @@ def tray(n):
 S = food.SPRITES
 FILLS = [0, 0.15, 0.30, 0.45, 0.60, 0.75, LINE, 1.05]
 # name: (builder, scale, or a width in units to fit)
-PARTS = {'plate': (plate, 0.80), 'pan': (pan, 1.0), 'jar_lemon': (jar('#ffd84a', '#e8b93a', True, True), 0.82),
+PARTS = {'plate': (plate, 0.80), 'pan': (pan, 1.0), 'jar_lemon': (jar('#ff8a00', '#3f9e58', True, True), 0.82),
          'jar_cocoa': (jar('#6b3a1c', '#c46a3a', False, False), 0.82),
          'cook_1': (cooktop(3.0, 3.0), 1), 'cook_2': (cooktop(5.7, 3.0), 1), 'cook_4': (cooktop(5.7, 5.9), 1),
          'bin': (food.bin_, 0.9), 'batter': (food.batter, 0.80), 'cream': (food.cream_bowl, 0.80), 'berry': (food.strawberries, 0.80),
@@ -136,6 +136,83 @@ PARTS['banana'] = (extra2.banana_bowl, 0.80)
 PARTS['sprinkle'] = (extra2.sprinkle_bowl, 0.80)
 for k in ('raw', 'bubbles', 'pancake', 'dark', 'burnt'):
     PARTS['cake_' + k] = (S[k][0], 'fit', 1.62)
+
+
+# Mixed drinks: what the professor orders. A tinted lower layer, the topping itself on top, and a straw.
+TINT = {'cream': '#ffd9a8', 'berry': '#e8324a', 'blue': '#6a3fb0', 'choc': '#6b3a1c', 'banana': '#ffe27a', 'sprinkle': '#ff7ab8'}
+
+
+def straw(x0, z0, x1, z1):
+    a, b = Vector((x0, 0.0, z0)), Vector((x1, 0.05, z1))
+    for i in range(8):
+        tube([tuple(a.lerp(b, i / 8)), tuple(a.lerp(b, (i + 1) / 8))], 0.07, mat(RED if i % 2 else '#fffaf0', 0.3, coat=0.5))
+
+
+def dressing(top, z, r, rim):
+    """What sits on the drink. z: the surface, r: its radius, rim: the height of the cup's edge."""
+    rnd = random.Random(7)
+    if top in ('cream', 'sprinkle'):
+        food.cream_swirl((0, 0, z - 0.06), r * 1.25)
+        if top == 'sprinkle':
+            for i in range(90):
+                t, a = rnd.random(), rnd.uniform(0, 6.28)
+                rr, zz = r * 1.25 * 0.70 * (1 - t) ** 0.85 + 0.06, z - 0.06 + r * 1.25 * (0.24 + t * 0.84)
+                p = Vector((math.cos(a) * rr, math.sin(a) * rr, zz))
+                d = Vector((math.cos(a + 1.6), math.sin(a + 1.6), rnd.uniform(-0.4, 0.4))) * 0.07
+                tube([tuple(p - d), tuple(p + d)], 0.032, mat(extra2.RAINBOW[i % 6], 0.3, coat=0.6, emit=0.15))
+    elif top == 'berry':
+        for x, y, turn in ((-0.20, 0.10, 40), (0.22, -0.08, -110), (0.02, -0.24, 170)):
+            o = food.slice_mesh(int(abs(turn)) % 7)    # laid flat, half sunk in the drink
+            o.matrix_world = Matrix.Translation((x, y, z + 0.09)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Rotation(math.radians(16), 4, 'X') @ Matrix.Scale(r * 1.0, 4)
+        food.strawberry((r * 0.92, -0.18, rim - 0.20), 0.56, 0.35)
+    elif top == 'blue':
+        for i in range(13):
+            a, rr = i * 2.4, r * 0.78 * math.sqrt((i + 0.5) / 13)
+            ball((math.cos(a) * rr, math.sin(a) * rr, z + 0.10 + (0.12 if i < 5 else 0)), 0.14, mat('#39479c', 0.35, coat=0.6))
+        tube([(-r * 0.55, -0.1, z - 0.3), (-r * 1.05, -0.15, rim + 0.62)], 0.03, mat('#c99a5b', 0.6))
+        for t in (0.55, 0.75, 0.95):
+            p = Vector((-r * 0.55, -0.1, z - 0.3)).lerp(Vector((-r * 1.05, -0.15, rim + 0.62)), t)
+            ball(tuple(p), 0.16, mat('#4453b4', 0.3, coat=0.7))
+    elif top == 'choc':
+        lathe([(0, z + 0.02), (r * 0.96, z + 0.02), (r * 0.9, z + 0.14), (0, z + 0.2)], mat('#fff6e8', 0.55, sss=0.06))
+        for i in range(34):
+            a, rr = i * 2.4, r * 0.82 * math.sqrt((i + 0.5) / 34)
+            lathe([(0, 0), (0.10, 0), (0.05, 0.09), (0, 0.13)], mat('#4a2412', 0.35, coat=0.5),
+                  loc=(math.cos(a) * rr, math.sin(a) * rr, z + 0.19 - 0.08 * (rr / r)),
+                  rot=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), rnd.uniform(0, 6)))
+    elif top == 'banana':
+        for x, y, zz, rx in ((-0.18, 0.12, z + 0.07, 0.15), (0.20, -0.06, z + 0.10, -0.2), (-0.04, -0.22, z + 0.13, 0.25)):
+            o = extra2.banana_slice(1.15)
+            o.location, o.rotation_euler = (x, y, zz), (rx, 0.2, x * 5)
+        o = extra2.banana_slice(1.75)                    # one perched on the edge
+        o.location, o.rotation_euler = (r * 1.02, -0.20, rim + 0.10), (math.radians(78), 0.2, 0.3)
+
+
+def mixed_glass(top, dressed=False):
+    def build():
+        r = lambda z: 0.50 + 0.20 * z / 1.75
+        lathe([(0, 0.02), (0.50, 0.02), (0.70, 1.75)], mat('#dff1ff', 0.03, coat=1, alpha=0.16))
+        lathe([(0, 0.02), (0.49, 0.02), (0.505, 0.14), (0, 0.14)], mat('#cfe8fb', 0.05, coat=1, alpha=0.6))
+        food.ring(0, 0, 1.75, 0.70, 0.032, mat(food.GLASS_RIM[0], food.GLASS_RIM[1], coat=1))
+        lathe([(0, 0.14), (0.47, 0.14), (r(0.82) - 0.02, 0.82), (0, 0.82)], mat(TINT[top], 0.1, coat=0.8, emit=0.18, alpha=0.96))
+        lathe([(0, 0.82), (r(0.82) - 0.02, 0.82), (r(1.60) - 0.02, 1.60), (0, 1.60)], mat('#ff8a00', 0.08, coat=0.8, emit=0.22, alpha=0.95))
+        straw(0.0, 0.5, -0.50 if top == 'banana' or top == 'berry' else 0.50, 2.55)
+        dressing(top, 1.60, r(1.60) - 0.04, 1.75)
+    return build
+
+
+def mixed_mug(top):
+    def build():
+        mug(LINE, ring=False)()
+        straw(0.0, 0.5, -0.45, 2.05)
+        dressing(top, 1.14, 0.62, 1.20)
+    return build
+
+
+for t in TINT:
+    for kind, make in (('lemon', mixed_glass), ('cocoa', mixed_mug)):
+        PARTS['mix_%s_%s' % (kind, t)] = (make(t), 0.72)
+        PARTS['order_%s_%s' % (kind, t)] = (make(t), 1.0)
 
 
 def points():
