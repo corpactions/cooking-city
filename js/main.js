@@ -196,7 +196,7 @@
   }
 
   /* ---------- her room, as it looks right now ---------- */
-  var HUB_DROP = 125;                                 // room for the day's news above the shelf
+  var HUB_DROP = 142;                                 // room for the day's news above the shelf
   function room(look) {
     var up = save.up, html = '', wear = save.pet.wear;
     function put(name, x, top, w, h, cls) {
@@ -373,12 +373,14 @@
     var s = show('present', backdrop());
     var won = list.reduce(function (a, q) { return a + q.got.coins; }, p.got.coins);
     var stars = list.reduce(function (a, q) { return a + q.got.stars; }, p.got.stars);
-    root.UI.chestBox(s, p.got, { coins: save.coins - won, stars: save.stars - stars, why: p.why, opened: function (box) {
+    var gone = false;
+    function next() { if (!gone) { gone = true; prizes(list, then); } }
+    root.UI.chestBox(s, p.got, { coins: save.coins - won, stars: save.stars - stars, why: p.why, button: true, close: next, opened: function (box) {
       var end = document.createElement('div');
       end.className = 'after';
       end.innerHTML = '<button class="big" data-thanks>' + CHECK + TEXT.gotIt + '</button>';
       box.appendChild(end);
-      end.querySelector('[data-thanks]').addEventListener('click', function (e) { e.stopPropagation(); Sound.play('pop'); prizes(list, then); });
+      end.querySelector('[data-thanks]').addEventListener('click', function (e) { e.stopPropagation(); Sound.play('pop'); next(); });
     } });
   }
 

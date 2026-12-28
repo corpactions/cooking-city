@@ -691,6 +691,7 @@
 
   /* A chest: each tap shakes it, the last one opens it. Its coins and stars fly up into her wallet. */
   function chestBox(parent, got, opts) {
+    var ready = false, shut = false;
     var taps = root.CONFIG.chest.taps[got.tier], left = taps, opened = false, born = Date.now(), last = 0, idle = null;
     function sprite(name) {                            // the two pictures share one middle, so the box stays put
       var b = root.STAGE['s_' + name], k = 2.15;
@@ -735,12 +736,19 @@
       if (got.item) {
         var a2 = got.item.split('.'), worn = {};
         worn[a2[0]] = a2[1];
+        box.classList.add('hasitem');                    // "Secret item!" takes the title's place
         el(box, 'secretgot', 0, 130, 768, 330, '<b>' + TEXT.secretFound + '</b>' + petHtml(worn, 'happy', 'secretpet') + '<span>' + TEXT.pet[a2[1] === 'galaxy' ? a2[0] + 'galaxy' : a2[1]] + '</span>');
         Sound.play('secretReveal');
       }
       if (got.buff) el(box, 'buff', 0, 850, 768, 60, '<span>' + TEXT.visitors[VISITORS.list.filter(function (v) { return v.power === got.buff; })[0].id].power + '</span>');
       pour('coins', pic('coin'), opts.coins, got.coins, { light: 10, medium: 16, big: 24, secret: 30 }[got.tier]);
       if (got.stars) setTimeout(function () { pour('stars', '<b class="bigstar">&#9733;</b>', opts.stars, got.stars, got.stars); }, 500);
+      var coinTime = Math.min(got.coins, { light: 10, medium: 16, big: 24, secret: 30 }[got.tier]) * 80 + 640;
+      var starTime = got.stars ? 500 + got.stars * 80 + 640 : 0;
+      setTimeout(function () {                           // the last coin and star are home
+        ready = true;
+        if (opts.close && !opts.button) el(box, 'tapclose', 0, 940, 768, 50, TEXT.tapClose);
+      }, Math.max(coinTime, starTime) + 150);
       if (opts.opened) opts.opened(box);
     }
     function tap() {
@@ -758,7 +766,10 @@
       setTimeout(function () { burst.remove(); }, 700);
     }
     box.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); tap(); });
-    box.addEventListener('click', function (e) { e.stopPropagation(); });
+    box.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (ready && !shut && opts.close) { shut = true; Sound.play('pop'); opts.close(); }
+    });
     idle = setTimeout(function () { if (!opened && box.isConnected) open(); }, 20000);   // never left waiting for good
     Sound.play('chest_here');
     return box;
@@ -783,8 +794,10 @@
     var stars = (this.opts.baseStars || 0) + this.shop.stats.stars - got.stars;
     this.held = got.coins;                             // counted on screen only once the chest is open
     this.coins.querySelector('b').textContent = coins;
-    chestBox(this.board, got, { coins: coins, stars: stars, why: TEXT.chestWhy[got.src], opened: function (box) {
-      setTimeout(function () {
+    var box, gone = false;
+    function finish() {
+      if (gone) return;
+      gone = true;
         box.remove();
         self.held = 0;
         self.coins.querySelector('b').textContent = coins + got.coins;
@@ -794,7 +807,9 @@
         if (self.chestsWaiting && self.chestsWaiting.length) return self.chest(self.chestsWaiting.shift());
         (self.buffsWaiting || []).splice(0).forEach(function (kind) { self.shop.buff(kind); });   // the clock is running again
         self.handle(self.shop.drain());
-      }, got.tier === 'big' ? 4200 : 3400);
+    }
+    box = chestBox(this.board, got, { coins: coins, stars: stars, why: TEXT.chestWhy[got.src], close: finish, opened: function () {
+      setTimeout(finish, got.tier === 'big' || got.tier === 'secret' ? 5200 : 4200);      // or sooner, with a tap
     } });
   };
 

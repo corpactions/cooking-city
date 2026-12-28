@@ -156,6 +156,13 @@
     sure: 'Tap again to restart',
     newTitle: 'What\u2019s new',
     notes: [                                             // newest first, one short line each; add a block with each release
+      [7, [
+        'Tap to close a chest once its prizes have landed.',
+        'A secret item no longer covers the chest\u2019s name.',
+        'The morning card sits below the top buttons.',
+        'The Level up! title is easier to read.',
+        'The goal box stays on screen when it pops.',
+      ]],
       [6, [
         'A big celebration each time you level up.',
         'Today\u2019s goal is called out and counts up as you go.',
@@ -457,6 +464,7 @@
       stars: 'Stars', coins: 'Coins', waffles: 'Waffles', everyone: 'Nobody leaves' },
     levelUpTitle: 'Level up!',
     yay: 'Yay!',
+    tapClose: 'Tap to close',
     ruleServe: 'Serve {n}',
     ruleLeave: 'Only {n} may leave',
     ruleBurn: 'Only {n} may burn',
