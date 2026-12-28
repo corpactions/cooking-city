@@ -206,6 +206,18 @@ def partycake():
         ball((x, 0, 2.09), (0.06, 0.06, 0.11), mat('#ffb703', 0.4, emit=2.0))
 
 
-WEARS = {'hat.cupcake': cupcakehat, 'glasses.firework': fireglasses, 'back.partycape': partycape, 'apron.cook': apron}
+def tacohat():
+    """Only the taco truck gives this one: a little taco worn as a cap."""
+    import truck
+    before = set(bpy.data.objects)
+    truck.sign_taco((0, 0, 0), 1.0)
+    bpy.context.view_layer.update()
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None:
+            o.location = (o.location.x * 0.62, o.location.y * 0.62 - 0.12, o.location.z * 0.62 + 2.90)
+            o.scale = [v * 0.62 for v in o.scale]
+
+
+WEARS = {'hat.taco': tacohat, 'hat.cupcake': cupcakehat, 'glasses.firework': fireglasses, 'back.partycape': partycape, 'apron.cook': apron}
 SPRITES = {n: (f, 24, 400) for n, f in (('bed_pancake', bed_pancake), ('bed_teacup', bed_teacup), ('toy_waffle', toy_waffle),
     ('toy_penguin', toy_penguin), ('shelf_lanterns', lanterns), ('shelf_whisk', goldwhisk), ('shelf_frame', dishframe), ('shelf_cake', partycake))}

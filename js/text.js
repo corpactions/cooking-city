@@ -156,6 +156,12 @@
     sure: 'Tap again to restart',
     newTitle: 'What\u2019s new',
     notes: [                                             // newest first, one short line each; add a block with each release
+      [9, [
+        'The taco truck: from level 19 it takes you on trips.',
+        'Cook tortillas, add fillings, and pour soda or lemonade.',
+        'Visit the beach, the night fair and the park.',
+        'Fill a stamp card to win the Taco hat for Rosy.'
+      ]],
       [8, [
         'Pick your day: choose between two kinds of day.',
         'Party orders: one long list, with a chest to win.',
@@ -297,6 +303,15 @@
     cardBin: 'Wrong plate or drink? Tap it, then tap the bin.',
     cardBanana: 'Bananas! Tap them to top a plate.',
     cardSprinkle: 'Sprinkles! Tap them to top a plate.',
+    cardTruck: 'The taco truck! Cook a tortilla, tap it onto a plate, then add the fillings. Tap the blue button to swap between soda and lemonade. Miss 3 people or fewer to earn a stamp.',
+    bookTruck: 'Taco truck',
+    truck: {
+      title: 'Taco truck day!', sign: 'Taco Truck', card: 'Stamp card',
+      places: { beach: 'Today the truck is at the beach.', fair: 'Today the truck is at the night fair.', park: 'Today the truck is in the park.' },
+      good: 'Great trip! You earned a stamp.', missed: 'No stamp this time. Miss {n} people or fewer to get one.',
+      won: 'Your card is full! You won the Taco hat for Rosy.', full: 'Your stamp card is full!',
+      tag: 'Truck prize', earn: 'Fill a stamp card on the taco truck to win this.'
+    },
     cardPick: 'Now you pick what kind of day it is! Every choice gives you something and asks something back.',
     bookPick: 'Pick your day',
     cardParty: 'A party host has a long list! Serve the things one at a time before their hearts run out.',
@@ -377,7 +392,7 @@
       pixel: 'Pixel glasses', goggles: 'Swim goggles', bee: 'Bee', clover: 'Clover', moon: 'Moon', cocoa: 'Chocolate', snow: 'Snow', berry: 'Pink', lilac: 'Purple', mint: 'Mint', sky: 'Sky blue',
       propeller: 'Propeller cap', cowboy: 'Cowboy hat', pirate: 'Pirate hat', horn: 'Unicorn horn', tiara: 'Tiara', shades: 'Sunglasses',
       rainbow: 'Rainbow bow', tie: 'Bow tie', bed4: 'Cloud bed', bed5: 'Donut bed', bed6: 'Race car bed', bed7: 'Princess bed', bed8: 'Space pod',
-      carrot: 'Carrot', rope: 'Tug rope', teddy: 'Teddy bear', spin: 'Twirl', wave: 'High five', party: 'Party hat', chef: 'Chef hat', wizard: 'Wizard hat',
+      carrot: 'Carrot', rope: 'Tug rope', teddy: 'Teddy bear', spin: 'Twirl', wave: 'High five', taco: 'Taco hat', party: 'Party hat', chef: 'Chef hat', wizard: 'Wizard hat',
       crown: 'Crown', flowers: 'Flower crown', sunhat: 'Sun hat', round: 'Round glasses', hearts: 'Heart glasses', stars: 'Star glasses',
       pink: 'Pink bow', daisy: 'Daisy', cape: 'Cape', wings: 'Wings', socks: 'Socks', boots: 'Rain boots',
       bed1: 'Cushion', bed2: 'Royal bed', bed3: 'Little house', ball: 'Ball', bone: 'Bone', duck: 'Duck', roll: 'Roll over',
@@ -397,7 +412,7 @@
       popper: 'Easier to be quick', trophy: 'More coins from everyone',
       blue: 'A new topping', choc: 'A new topping', cocoa: 'Pour a warm drink'
     },
-    foods: { batter: 'Batter', cream: 'Cream', berry: 'Strawberries', blue: 'Blueberries', choc: 'Chocolate', banana: 'Bananas', sprinkle: 'Sprinkles', lemon: 'Oranges', cocoa: 'Cocoa' },
+    foods: { beans: 'Beans', lettuce: 'Lettuce', tomato: 'Tomato', cheese: 'Cheese', batter: 'Batter', cream: 'Cream', berry: 'Strawberries', blue: 'Blueberries', choc: 'Chocolate', banana: 'Bananas', sprinkle: 'Sprinkles', lemon: 'Oranges', cocoa: 'Cocoa' },
     spots: { wall: 'Walls', counter: 'Counter', art: 'Picture', plant: 'Plant', lights: 'Lights', rosy: 'Rosy' },
     themes: { cozy: 'Cozy', rainbow: 'Rainbow', beach: 'Beach', candy: 'Candy', space: 'Space', jungle: 'Jungle', winter: 'Winter', ocean: 'Ocean', farm: 'Farm', castle: 'Castle', sakura: 'Blossom', stand: 'Beach stand', fair: 'Night fair' },
     rarity: { common: 'Common', rare: 'Rare', ultra: 'Ultra rare', secret: 'SECRET' },
@@ -409,6 +424,7 @@
     dayWord: 'Day',
     supplies: 'Your food is all ready.',
     open: 'Open shop',
+    openTruck: 'Open truck',
     full: 'Plates are full!',
     // what customers say while she plays
     chat: {

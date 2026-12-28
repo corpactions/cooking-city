@@ -1182,6 +1182,8 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 /* ---------- pouring ---------- */
 .pourfx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .16s; --ink: #f89a14; --dark: #c96300; --light: #ffe08a; }
 .pourfx[data-kind="cocoa"] { --ink: #6c3819; --dark: #3c1c0a; --light: #c48a60; }
+.pourfx[data-kind="soda"] { --ink: #7a3418; --dark: #3c1608; --light: #e0a070; }
+.pourfx[data-kind="lemonade"] { --ink: #ffd21f; --dark: #e0a800; --light: #fff6b0; }
 .pourfx[data-kind="milk"] { --ink: #f7ecd4; --dark: #cdb489; --light: #ffffff; }
 .pourfx .soft { fill: var(--ink); opacity: .28; }
 .pourfx .body { fill: var(--ink); opacity: .9; }
@@ -1212,3 +1214,19 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 @keyframes pourring { from { transform: scale(.4); opacity: .85; } to { transform: scale(1.35); opacity: 0; } }
 @keyframes bubble { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: .95; } 80% { transform: scale(1.05); opacity: .85; } 100% { transform: scale(1.35); opacity: 0; } }
 @keyframes lastdrop { from { transform: translate(5px, -34px); opacity: 1; } to { transform: translate(0, 0); opacity: 1; } }
+/* ---------- the taco truck ---------- */
+.board.truckday .shelfboard { display: none; }
+.truckframe { position: absolute; pointer-events: none; }
+.truckframe .awning { position: absolute; left: 0; right: 0; top: 72px; height: 34px; background: repeating-linear-gradient(90deg, #ee5a4f 0 48px, #fff3df 48px 96px); border-top: 6px solid #27a7a0; }
+.truckframe .awning::after { content: ''; position: absolute; left: 0; right: 0; top: 34px; height: 24px; background: radial-gradient(circle at 24px 0, #ee5a4f 23px, transparent 24px) 0 0 / 96px 24px repeat-x, radial-gradient(circle at 72px 0, #fff3df 23px, transparent 24px) 0 0 / 96px 24px repeat-x; }
+.truckframe i { position: absolute; top: 72px; bottom: 0; width: 16px; background: #27a7a0; }
+.truckframe i:nth-of-type(1) { left: 0; }
+.truckframe i:nth-of-type(2) { right: 0; }
+.news .newspic.truckpic { width: 130px; height: auto; }
+.stampcard { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 6px; font-size: 26px; }
+.stampcard i { flex: none; font-style: normal; width: 46px; height: 46px; line-height: 46px; text-align: center; border-radius: 50%; border: 3px dashed #c9a27c; color: #e6d3c0; font-size: 30px; }
+.stampcard i.on { border: 3px solid #c8362f; color: #c8362f; background: #ffe9b0; }
+.stampcard em { flex: none; display: block; width: 72px; height: 56px; position: relative; overflow: hidden; }
+.stampcard em > img { width: 72px; height: 56px; object-fit: contain; }
+.stampcard em > img.hatpic { position: absolute; width: 160px; height: auto; left: -44px; top: -4px; object-fit: fill; }
+.tripline img { height: 56px; width: auto; }

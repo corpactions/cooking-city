@@ -2,11 +2,11 @@
 (function (root) {
   'use strict';
   var CONFIG = {
-    version: 8,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
+    version: 9,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
 
-    price: { lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, muffin: 9, milk: 8, tower: 14, melt: 0 },   // toppings are added on top
-    cost: { lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, muffin: 2, milk: 2, tower: 4, melt: 2 },
-    toppings: ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle', 'vanilla', 'pinkice'],   // the order of menu.js TOPS
+    price: { lemonade: 4, soda: 4, lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, taco: 9, beans: 4, lettuce: 3, tomato: 3, cheese: 4, muffin: 9, milk: 8, tower: 14, melt: 0 },   // toppings are added on top
+    cost: { lemonade: 1, soda: 1, lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, taco: 3, beans: 1, lettuce: 1, tomato: 1, cheese: 1, muffin: 2, milk: 2, tower: 4, melt: 2 },
+    toppings: ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle', 'vanilla', 'pinkice', 'beans', 'lettuce', 'tomato', 'cheese'],   // the order of menu.js TOPS
     // the big recipes, one new one at a time: the level each is first ordered at, what it adds to the price, and how often
     bigAt: { berrycloud: 14, choconana: 15, dream: 16, rainbow: 19, split: 24, tower: 26 },
     bigBonus: 4, bigShare: 0.14,
@@ -51,7 +51,7 @@
     stuckSeconds: 8,
 
     // the level at which each new thing appears
-    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16 },
+    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16, truck: 19 },
 
     // one row for each level: customers in a day, seconds they wait, share who order two things
     plan: {
@@ -136,7 +136,7 @@
     // Rosy's things. They all stack: one of each kind can be worn together. 0 = only as a set prize.
     pet: {
       fur:     { gold: 0, cocoa: 80, snow: 80, berry: 100, lilac: 100, mint: 160, sky: 160, peach: 250, teal: 320, cherry: 420, midnight: 500, galaxy: 0 },
-      hat:     { party: 30, chef: 45, wizard: 60, crown: 90, propeller: 100, cowboy: 120, pirate: 140, horn: 170, tiara: 200, headphones: 240, frog: 320, halo: 600, cupcake: 0, flowers: 0, sunhat: 0, winter: 0, strawberry: 0, viking: 0, bunny: 0, galaxy: 0, phoenix: 0 },
+      hat:     { party: 30, chef: 45, wizard: 60, crown: 90, propeller: 100, cowboy: 120, pirate: 140, horn: 170, tiara: 200, headphones: 240, frog: 320, halo: 600, cupcake: 0, taco: 0, flowers: 0, sunhat: 0, winter: 0, strawberry: 0, viking: 0, bunny: 0, galaxy: 0, phoenix: 0 },
       glasses: { round: 35, hearts: 50, stars: 60, shades: 90, flower: 180, pixel: 300, goggles: 0, diamond: 0, firework: 0 },
       bow:     { pink: 25, daisy: 25, rainbow: 70, tie: 70, bee: 150, clover: 200, moon: 260, comet: 0 },
       back:    { cape: 80, wings: 120, dragon: 0, partycape: 0 },
@@ -196,6 +196,10 @@
     },
     // a party order: one host with a long list, every few days. Paid item by item; all of it wins a chest.
     party: { every: 5, on: 3, items: 6, moreEvery: 4, most: 9, fewer: 3, base: 45, per: 16 },
+    // the taco truck: its own short menu, every few days, never on a party day. A trip with few people lost earns a stamp.
+    truck: { every: 6, on: 1, places: ['beach', 'fair', 'park'], toppings: ['beans', 'lettuce', 'tomato', 'cheese'],
+      share: { none: 0.15, one: 0.3, two: 0.35, all: 0.2 }, fewer: 2, lost: 3, stamps: 3, gift: 'hat.taco' },
+
     // her own dish: a couple of people a day ask for it by name; every recipe earns stars the more she makes it
     dish: { asks: 2, extra: 3, stars: [6, 14, 28], coins: [10, 20, 30] },
 

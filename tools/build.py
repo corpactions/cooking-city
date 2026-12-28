@@ -83,9 +83,9 @@ names += ['bed4', 'bed5', 'bed6', 'bed7', 'bed8', 'toy_carrot', 'toy_teddy', 'to
           'register', 'clover']
 names += [a + t for a in ('art_', 'plant_', 'counter_') for t in ('candy', 'space', 'jungle', 'winter', 'ocean', 'farm', 'castle', 'sakura')]
 names += ['bed_pancake', 'bed_teacup', 'toy_waffle', 'toy_penguin', 'shelf_lanterns', 'shelf_whisk', 'shelf_frame', 'shelf_cake']
-names += ['pour_juice', 'pour_cocoa', 'pour_milk']
+names += ['pour_juice', 'pour_cocoa', 'pour_milk', 'pour_soda', 'pour_lemonade', 'truck']
 names += ['piggy', 'goldbell', 'cookbook', 'eggtimer', 'mixer', 'juicer', 'popper', 'trophy']
-worn = {'hat': 'cupcake party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller bunny viking headphones halo strawberry frog winter galaxy phoenix',
+worn = {'hat': 'taco cupcake party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller bunny viking headphones halo strawberry frog winter galaxy phoenix',
         'glasses': 'firework round hearts stars shades flower goggles pixel diamond', 'bow': 'pink daisy rainbow tie bee moon clover comet',
         'back': 'cape wings dragon partycape', 'paws': 'socks boots', 'apron': 'cook'}
 names += ['pet_' + f + m for f in ('gold', 'cocoa', 'snow', 'berry', 'lilac', 'mint', 'sky', 'peach', 'midnight', 'cherry', 'teal', 'galaxy') for m in moods]

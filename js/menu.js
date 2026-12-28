@@ -3,14 +3,16 @@
    list too (art/blender/menu_art.py), one picture per id: assets/p_<id with _ for +>.webp */
 (function (root) {
   'use strict';
-  var TOPS = ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle', 'vanilla', 'pinkice'];
+  var SWEETS = ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle', 'vanilla', 'pinkice'];
+  var TACO = ['beans', 'lettuce', 'tomato', 'cheese'];                 // only on the taco truck
+  var TOPS = SWEETS.concat(TACO);
   var list = [];
   function add(base, tops) { list.push([base].concat(TOPS.filter(function (t) { return tops.indexOf(t) >= 0; })).join('+')); }
   function each(base, sets) { sets.forEach(function (s) { add(base, s ? s.split(' ') : []); }); }
 
   ['pancake', 'waffle'].forEach(function (base) {                      // plain, any one, any two: 37 each
     add(base, []);
-    TOPS.forEach(function (a, i) { add(base, [a]); TOPS.slice(i + 1).forEach(function (b) { add(base, [a, b]); }); });
+    SWEETS.forEach(function (a, i) { add(base, [a]); SWEETS.slice(i + 1).forEach(function (b) { add(base, [a, b]); }); });
   });
   each('muffin', ['', 'cream', 'choc', 'sprinkle', 'berry', 'vanilla', 'pinkice', 'cream sprinkle', 'cream berry', 'cream choc']);
   // ice cream: the scoops are the base, so an id starts with vanilla or pinkice
@@ -19,6 +21,11 @@
   each('lemon', ['', 'berry', 'blue', 'banana', 'vanilla', 'pinkice']);          // 'lemon' is the orange juice
   each('cocoa', ['', 'cream', 'choc', 'banana', 'sprinkle', 'vanilla', 'pinkice']);
   each('milk', ['berry', 'blue', 'banana', 'choc', 'berry banana', 'berry blue', 'blue banana', 'choc banana']);   // smoothies
+
+  // tacos: every mix of the four fillings, since each one she adds on the way needs a picture
+  for (var m = 0; m < 16; m++) add('taco', TACO.filter(function (t, i) { return m & (1 << i); }));
+
+  add('soda', []); add('lemonade', []);                             // the truck’s two drinks
 
   // the big recipes, met one at a time
   var BIG = {

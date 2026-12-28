@@ -23,7 +23,8 @@
     return list;
   }
   function tally(items, want) { counts(want).forEach(function (k) { items[k]++; }); }
-  function isDrink(want) { var b = want.split('+')[0]; return b === 'lemon' || b === 'cocoa' || b === 'milk'; }
+  function isDrink(want) { var b = want.split('+')[0]; return b === 'lemon' || b === 'cocoa' || b === 'milk' || b === 'soda' || b === 'lemonade'; }
+  function isCooked(base) { return base === 'pancake' || base === 'waffle' || base === 'taco'; }
   function isIce(base) { return base === 'vanilla' || base === 'pinkice'; }
   function isMenu(id) { return MENU.list.indexOf(id) >= 0; }
   /* Is there anything on the menu, open to her, that is this with at least these on it? */
@@ -36,6 +37,7 @@
   /* Can it be ordered today: the food and everything on it has arrived. */
   function available(k, id) {
     var w = parse(id), big = MENU.big[id];
+    if ((w.base === 'taco' || w.base === 'soda' || w.base === 'lemonade') !== !!k.truck) return false;   // the truck sells tacos, soda and lemonade, and only the truck
     if (w.base === 'waffle' && !k.waffle) return false;
     if (w.base === 'muffin' && !k.sweets.muffin) return false;
     if (isIce(w.base) && !k.sweets.ice) return false;
@@ -83,6 +85,11 @@
     o.sweet = o.sweets.ice || o.sweets.muffin || o.sweets.smoothie;
     o.waffle = o.irons > 0;
     o.cocoa = o.cocoas > 0;
+    if (o.truck) {                                   // the truck keeps a short menu: tacos and juice
+      o.toppings = config.truck.toppings.slice();
+      o.sweets = { ice: false, muffin: false, smoothie: false };
+      o.sweet = o.waffle = o.cocoa = false;
+    }
     return o;
   }
 
@@ -105,6 +112,7 @@
     var perk = (extra && extra.perk) || {}, party = (extra && extra.party) || 0;
     var count = row.count + h.extra + (special === 'parade' ? 2 : 0) + (perk.extra || 0) - (party ? config.party.fewer : 0);
     if (perk.count) count = Math.round(count * perk.count);
+    if (k.truck) count -= config.truck.fewer;
     var length = count * (row.gap || config.secondsPerCustomer), list = [];
     function pick(a) { return a[Math.floor(rnd() * a.length)]; }
     function share(table) { var best = 0; Object.keys(table).forEach(function (l) { if (k.level >= +l) best = table[l]; }); return best; }
@@ -118,12 +126,18 @@
     }
     var bigs = menu.filter(function (id) { return MENU.big[id]; }), newest = bigs.slice().sort(function (a, b) { return k.bigAt[MENU.big[b]] - k.bigAt[MENU.big[a]]; })[0];
     function food() {
+      if (k.truck) {                                 // plain, one filling, a few, or the lot
+        var S = config.truck.share, roll = rnd();
+        var fill = roll < S.none ? 0 : roll < S.none + S.one ? 1 : roll < S.none + S.one + S.two ? 2 : 4;
+        return pick(of('taco', fill));
+      }
       if (bigs.length && rnd() < config.bigShare) return rnd() < 0.5 ? newest : pick(bigs);
       var base = k.waffle && rnd() < (perk.waffleShare || (extra && extra.waffleShare) || 0.4) ? 'waffle' : 'pancake';
       var some = k.toppings.length ? (perk.some || (special === 'sweet' ? 0.95 : 0.66)) : 0;
       return choose(base, some, k.toppings.length > 1 ? (perk.two || share(config.twoToppingShare)) : 0);
     }
     function drink() {
+      if (k.truck) return rnd() < 0.5 ? 'soda' : 'lemonade';
       var base = k.cocoa && (h.favor === 'cocoa' ? rnd() < 0.8 : rnd() < 0.3) ? 'cocoa' : 'lemon';
       return choose(base, k.level >= config.fancyDrinks.from ? config.fancyDrinks.share : 0, 0);
     }
@@ -217,6 +231,7 @@
     this.cups = empty(this.kit.cups, null);          // each { kind, fill, tops, blend }
     this.pouring = {};                               // cup number: true while she holds the jug
     this.met = [];                                   // rare visitors seen today
+    this.side = 'soda';                              // which of the truck fountain’s two taps is chosen
     this.hand = null;                                // { kind:'plate', i }, { kind:'cup', i } or { kind:'mix', food }
     this.closed = false;
     this.events = [];
@@ -250,7 +265,7 @@
     var list = (this.cfg.chest.buffs[tier] || []).slice(), self = this;
     if (this.closed || (this.next >= this.plan.length && !this.slots.some(Boolean))) return null;   // nobody left to help
     list = list.filter(function (k) {                        // drop what would do nothing just now
-      if (k === 'toppings') return self.kit.toppings.length && self.plates.some(function (p) { return p && !p.tops.length && (p.base === 'pancake' || p.base === 'waffle'); });
+      if (k === 'toppings') return self.kit.toppings.length && self.plates.some(function (p) { return p && !p.tops.length && isCooked(p.base); });
       if (k === 'cook') return self.cookers.some(Boolean);
       if (k === 'boo') return self.slots.some(function (c) { return c && !c.soldOut && c.who !== 'unicorn'; });
       if (k === 'rescue') return self.plates.some(function (p) { return !p; });
@@ -330,7 +345,7 @@
   /* How far along the thing in a cooker is, and when it turns. */
   P.times = function (food) {
     var c = this.cfg, k = this.kit;
-    var ready = food === 'pancake' ? c.cook.golden / k.speed : food === 'waffle' ? c.waffle.ready / k.speed / k.iron : c.sweets.bake / k.speed;
+    var ready = food === 'pancake' || food === 'taco' ? c.cook.golden / k.speed : food === 'waffle' ? c.waffle.ready / k.speed / k.iron : c.sweets.bake / k.speed;
     var keeps = food === 'muffin' ? c.sweets.hold : (food === 'waffle' ? c.waffle.window : c.cook.window - (k.level - 1) * c.cook.windowPerLevel);
     var dark = ready + keeps + k.warm;
     return { ready: ready, dark: dark, burnt: food === 'muffin' ? dark : dark + (food === 'waffle' ? c.waffle : c.cook).darkFor };
@@ -345,7 +360,7 @@
     if (s.time >= at.burnt) return 'burnt';
     if (s.time >= at.dark) return 'dark';
     if (s.time >= at.ready) return 'ready';
-    if (s.food !== 'pancake') return 'cooking';
+    if (s.food !== 'pancake' && s.food !== 'taco') return 'cooking';
     return s.time >= this.cfg.cook.bubbles / this.kit.speed ? 'bubbles' : 'raw';
   };
   P.foodCost = function (food) { return this.cfg.cost[food]; };
@@ -598,6 +613,7 @@
   /* The mixes on her counter today. With only pancake mix, one tap on it pours. Once there is another food,
      she picks up a mix and then taps the cooker it goes in: the cooker turns into what that food needs. */
   P.mixes = function () {
+    if (this.kit.truck) return ['taco'];
     var list = ['pancake'];
     if (this.kit.waffle) list.push('waffle');
     if (this.kit.sweets.muffin) list.push('muffin');
@@ -682,7 +698,7 @@
   };
   P.fill = function (i, dt) {
     var c = this.cups[i], pour = this.cfg.pour;
-    var was = c.fill, v = was + dt / (c.kind === 'lemon' ? this.kit.lemonFill : this.kit.cocoaFill);
+    var was = c.fill, v = was + dt / (c.kind === 'cocoa' || c.kind === 'milk' ? this.kit.cocoaFill : this.kit.lemonFill);
     if (this.practice) v = Math.min(v, 1);           // nothing can spill while she is learning
     c.fill = v;
     if (was < pour.good && v >= pour.good) this.emit('cupReady', { kind: c.kind, i: i });
@@ -973,7 +989,7 @@
     if (v.power === 'fill') {                        // every empty or part-filled cup is juice to the line
       this.cups.forEach(function (c, i) {
         delete self.pouring[i];
-        if (!c) self.cups[i] = { kind: 'lemon', fill: 0.95, tops: [], blend: 0 };
+        if (!c) self.cups[i] = { kind: self.kit.truck ? self.side : 'lemon', fill: 0.95, tops: [], blend: 0 };
         else if (c.fill < 0.95) c.fill = 0.95;
       });
     }
@@ -981,7 +997,7 @@
       this.match().orders.forEach(function (o) {
         if (o.plate !== undefined) self.plates[o.plate].tops = parse(o.want).tops.slice();
       });
-      this.plates.forEach(function (p) { if (p && !p.tops.length && (p.base === 'pancake' || p.base === 'waffle') && self.kit.toppings.length) p.tops.push(self.kit.toppings[0]); });
+      this.plates.forEach(function (p) { if (p && !p.tops.length && isCooked(p.base) && self.kit.toppings.length) p.tops.push(self.kit.toppings[0]); });
     }
     if (v.power === 'boo') {                         // the one who has waited longest gets their whole order
       var other = null;
@@ -1000,11 +1016,11 @@
     }
     if (v.power === 'rescue') {                      // burnt food gone, and a pancake on every empty plate
       for (i = 0; i < this.cookers.length; i++) if (this.stageOf(i) === 'burnt') this.cookers[i] = null;
-      for (i = 0; i < this.plates.length; i++) if (!this.plates[i]) this.plates[i] = { base: 'pancake', tops: [] };
+      for (i = 0; i < this.plates.length; i++) if (!this.plates[i]) this.plates[i] = { base: this.mixes()[0], tops: [] };
     }
     if (v.power === 'rush') {                        // a few more people come in: more to earn
       var last = this.plan.length ? this.plan[this.plan.length - 1].at : this.t;
-      for (i = 0; i < v.extra; i++) this.plan.push({ at: Math.max(this.t, last) + 4 * (i + 1), who: PEOPLE[Math.floor(this.luck() * PEOPLE.length)], want: ['pancake'] });
+      for (i = 0; i < v.extra; i++) this.plan.push({ at: Math.max(this.t, last) + 4 * (i + 1), who: PEOPLE[Math.floor(this.luck() * PEOPLE.length)], want: [this.mixes()[0]] });
     }
     this.emit('power', e);
   };
@@ -1048,7 +1064,7 @@
       return list;
     }
 
-    var short = { pancake: 0, waffle: 0, muffin: 0 };
+    var short = { pancake: 0, waffle: 0, muffin: 0, taco: 0 };
     orders.forEach(function (o) {
       var base = parse(o.want).base;
       if (isDrink(o.want) || isIce(base) || o.plate !== undefined) return;
@@ -1090,9 +1106,9 @@
       if (!isDrink(orders[i].want) || this.cupFor(orders[i].want) >= 0) continue;
       var b = parse(orders[i].want).base, c = mine[i];
       if (c !== undefined) { if (!this.cups[c].blend) return 'cup' + c; continue; }
-      if (this.has(b) && this.cups.indexOf(null) >= 0) return 'jug_' + b;
+      if (this.has(b) && this.cups.indexOf(null) >= 0) return this.kit.truck && b !== this.side ? 'flip' : 'jug_' + b;
     }
-    if (free < 0 && short.pancake + short.waffle + short.muffin > 0) {
+    if (free < 0 && short.pancake + short.waffle + short.muffin + short.taco > 0) {
       for (i = 0; i < this.plates.length; i++) if (!m.taken[i]) return 'plate' + i;
     }
     return null;
@@ -1100,10 +1116,11 @@
 
   P.act = function (id) {
     if (!id) return;
-    var mix = /^(pancake|waffle|muffin)mix$/.exec(id);
+    var mix = /^(pancake|waffle|muffin|taco)mix$/.exec(id);
     if (mix) return this.tapMix(mix[1]);
-    var jug = /^jug_(lemon|cocoa|milk)$/.exec(id);
+    var jug = /^jug_(lemon|cocoa|milk|soda|lemonade)$/.exec(id);
     if (jug) return this.pressJug(jug[1]);
+    if (id === 'flip') { this.side = this.side === 'soda' ? 'lemonade' : 'soda'; return this.emit('swap', { side: this.side }); }
     if (id === 'bin') return this.tapBin();
     if (id === 'chef') return this.shoo();
     if (this.cfg.toppings.indexOf(id) >= 0) return this.tapTop(id);

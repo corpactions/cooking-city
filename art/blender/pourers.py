@@ -7,7 +7,7 @@ from bpy_extras.object_utils import world_to_camera_view
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 from lib import *
 from lib import _mats
-import food
+import food, soda
 
 TILT = -50                                             # degrees: the spout dips to the left
 DRINKS = {'juice': ('#ff8c00', '#ffbe2e'), 'cocoa': ('#57280f', '#7d4524'), 'milk': ('#f6e2b8', '#fff4dc')}
@@ -50,12 +50,17 @@ def marshmallow(at):
           mat('#fff6ef', 0.8, sheen=0.5), loc=at, rot=(24, 44, 0))
 
 
+def fountain_tap(kind):
+    soda.tap(kind)
+    return Vector((0, -0.06, 0.13))                  # the mouth of the nozzle
+
+
 out = sys.argv[sys.argv.index('--') + 1]
-for kind in DRINKS:
+for kind in sys.argv[sys.argv.index('--') + 2:] or list(DRINKS) + ['soda', 'lemonade']:
     reset(); _mats.clear(); studio(); render_setup(samples=64)
     before = set(bpy.data.objects)
-    tip = pitcher(kind)
-    turn = Matrix.Rotation(math.radians(TILT), 4, 'Y')
+    tip = fountain_tap(kind) if kind in ('soda', 'lemonade') else pitcher(kind)
+    turn = Matrix.Rotation(math.radians(0 if kind in ('soda', 'lemonade') else TILT), 4, 'Y')
     bpy.context.view_layer.update()
     for o in set(bpy.data.objects) - before:
         o.matrix_world = turn @ o.matrix_world

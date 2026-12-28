@@ -25,6 +25,8 @@ SPRITES.update(rivals.RIVALS)
 SPRITES.update(goods.SPRITES)
 import rewards
 SPRITES.update(rewards.SPRITES)
+import truck
+SPRITES['truck'] = (truck.truck, 10, 640)
 # Rosy is drawn in layers: 'pet-<fur>' is the puppy, 'wear-<slot>.<thing>' is one thing she can wear.
 # Every layer uses the same camera, so they line up when stacked.
 WEAR = ['hat.' + k for k in ('party', 'chef', 'crown', 'wizard', 'flowers', 'sunhat', 'pirate', 'horn', 'tiara', 'cowboy', 'propeller')] + \

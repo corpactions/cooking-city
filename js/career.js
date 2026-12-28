@@ -15,7 +15,7 @@
   function fresh() {
     return { v: 1, season: SEASON, coins: 0, stars: 0, day: 1, daysPlayed: 0, name: '', color: COLOR, muted: false,
       named: false, seen: {}, history: [], bestKept: 0,
-      lv: 2, curve: 2, picked: 0, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false,
+      lv: 2, curve: 2, picked: 0, stamps: 0, trips: 0, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false,
       trophies: {}, regulars: {}, doom: 0, tried: 0, fails: {}, pick: {}, dish: {}, made: {}, gifts: {}, shelf: {}, owed: 0, offer: [], dishServed: 0, threes: 0 };
   }
 
@@ -65,7 +65,14 @@
   function waffleOn(cfg, save) { return (save.up.irons || 0) > 0; }
   function on(cfg, save, what) { return levelOf(cfg, save) >= cfg.unlock[what]; }
 
-  function kit(cfg, save) { return Logic.kit(cfg, save.up, { level: levelOf(cfg, save) }); }
+  function kit(cfg, save) { return Logic.kit(cfg, save.up, { level: levelOf(cfg, save), truck: !!truckDay(cfg, save) }); }
+
+  /* Where the taco truck goes today, or '' on a day at home. */
+  function truckDay(cfg, save) {
+    var T = cfg.truck, day = save.day;
+    if (levelOf(cfg, save) < cfg.unlock.truck || day % T.every !== T.on || cfg.days[day] || due(cfg, save) || day % cfg.party.every === cfg.party.on) return '';
+    return T.places[Math.floor(day / T.every) % T.places.length];
+  }
 
   /* The morning's news. A day that brings a new food stays ordinary.
      Settled the first time it is asked, so it cannot change after she has shopped for it. */
@@ -112,14 +119,18 @@
       visitors = [save.summon].concat(visitors.filter(function (id) { return id !== save.summon; }));
     }
 
-    var challenge = due(cfg, save);
+    var challenge = due(cfg, save), truck = truckDay(cfg, save);
     if (challenge) { special = ''; visitors = []; }
+    if (truck) {                                        // out on the road: only friends who eat whatever is cooking
+      special = '';
+      visitors = visitors.filter(function (id) { var v = VISITORS.byId[id]; return !v.want && !v.drink; });
+    }
     var P = cfg.party, party = 0;
     if (!challenge && !cfg.days[day] && lv >= cfg.unlock.party && day % P.every === P.on) {
       party = Math.min(P.most, P.items + Math.floor((lv - cfg.unlock.party) / P.moreEvery));
       special = '';
     }
-    var offer = !challenge && !party && !special && !cfg.days[day] && lv >= cfg.unlock.pick ? offered(cfg, save) : [];
+    var offer = !challenge && !party && !truck && !special && !cfg.days[day] && lv >= cfg.unlock.pick ? offered(cfg, save) : [];
     var picked = save.pick.day === day && offer.indexOf(save.pick.id) >= 0 ? save.pick.id : '';
     if (picked && cfg.pick[picked].visitor) {
       var friend = VISITORS.list.filter(function (v) { return v.at <= lv && !v.drink && visitors.indexOf(v.id) < 0; });
@@ -128,7 +139,7 @@
       if (from.length) visitors.push(from[day % from.length].id);
     }
     var goal = null, G = cfg.goals;
-    if (!challenge && on(cfg, save, 'goals') && !cfg.days[day]) {
+    if (!challenge && !truck && on(cfg, save, 'goals') && !cfg.days[day]) {
       var kinds = ['quick', 'lemons', 'pancakes', 'happy', 'noburn', 'stars', 'coins', 'everyone'];
       if (kit(cfg, save).waffle) kinds.push('waffles');
       if (kit(cfg, save).toppings.length) kinds.push('topped', 'topped');
@@ -138,7 +149,7 @@
         : kind === 'stars' ? row.count : kind === 'coins' ? row.count * G.coins : G[kind];
       goal = { kind: kind, need: need };                      // the prize is a treasure chest
     }
-    return { special: special, visitors: visitors, goal: goal, challenge: challenge, party: party, offer: offer, picked: picked };
+    return { special: special, visitors: visitors, goal: goal, challenge: challenge, party: party, offer: offer, picked: picked, truck: truck };
   }
   /* The two cards on offer this morning: always the same two for the same day. */
   function offered(cfg, save) {
@@ -226,9 +237,9 @@
 
   function shop(cfg, save, extra) {
     var t = today(cfg, save);
-    var opts = { kit: kit(cfg, save), hint: hint(cfg, save), patienceScale: patienceScale(cfg, save), special: t.special, visitors: t.visitors };
+    var opts = { kit: kit(cfg, save), hint: t.truck ? 'sunny' : hint(cfg, save), patienceScale: patienceScale(cfg, save), special: t.special, visitors: t.visitors };
     if (t.special === 'rain' && opts.kit.cocoa) opts.hint = 'chilly';
-    if (on(cfg, save, 'supplies')) {
+    if (on(cfg, save, 'supplies') && !t.truck) {      // the truck comes stocked
       opts.stock = {};
       cfg.stockKeys.forEach(function (k) { opts.stock[k] = save.stock[k] || 0; });
     }
@@ -251,6 +262,7 @@
     Object.keys(extra || {}).forEach(function (k) { opts[k] = extra[k]; });
     var sh = new Logic.Shop(cfg, save.day, opts);
     sh.goal = t.goal;
+    sh.truck = t.truck;
     sh.challenge = rule ? target(cfg, save, t.challenge) : null;
     if (sh.challenge && sh.challenge.item) {             // never more than the day actually asks for
       var asked = function (item) {
@@ -260,7 +272,7 @@
       var all = asked(sh.challenge.item);
       sh.challenge.need = Math.max(Math.min(3, all), Math.floor(all * cfg.rivalShare) - sh.challenge.help);
     }
-    if (!rule) { addRegular(cfg, save, sh); addDish(cfg, save, sh); }
+    if (!rule && !t.truck) { addRegular(cfg, save, sh); addDish(cfg, save, sh); }
     return sh;
   }
 
@@ -566,6 +578,21 @@
     }
 
     var total = sh.plan.length;
+    var trip = null, T = cfg.truck;                      // a good trip earns a stamp, and a full card a present
+    if (sh.truck) {
+      save.trips++;
+      trip = { place: sh.truck, good: st.served > 0 && st.missed <= T.lost, won: '', chest: null };
+      if (trip.good && ++save.stamps >= T.stamps) {
+        save.stamps = 0;
+        if (!save.pet.own[T.gift]) { save.pet.own[T.gift] = true; trip.won = T.gift; }
+        else {
+          trip.chest = Logic.chestPrize(cfg, levelOf(cfg, save), 0, 'big');
+          save.coins += trip.chest.coins;
+          save.stars += trip.chest.stars;
+        }
+      }
+      trip.stamps = save.stamps;
+    }
     var challenge = null;
     if (sh.challenge) {
       var spoiled2 = st.burnt + st.melted;
@@ -617,12 +644,12 @@
     save.day++;
     save.spent = 0;
     return { day: day, moneyIn: st.moneyIn, food: food, kept: kept, gift: gift, stars: st.stars, spoiled: spoiled,
-      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, recipes: recipes, gifts: won, stickers: fresh, challenge: challenge, regular: regular };
+      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, recipes: recipes, gifts: won, stickers: fresh, challenge: challenge, regular: regular, trip: trip };
   }
 
   var api = { fresh: fresh, migrate: migrate, levelOf: levelOf, waffleOn: waffleOn, on: on, kit: kit, hint: hint, shop: shop,
     patienceScale: patienceScale, sells: sells, packCost: packCost, buy: buy, putBack: putBack, neighbor: neighbor, welcome: welcome,
-    today: today, offer: offer, takeGift: takeGift, giftsLeft: giftsLeft, choose: choose, setDish: setDish, recipeStars: recipeStars, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
+    today: today, truckDay: truckDay, offer: offer, takeGift: takeGift, giftsLeft: giftsLeft, choose: choose, setDish: setDish, recipeStars: recipeStars, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
     THEMES: THEMES, SPOTS: SPOTS, LAYERS: LAYERS, SET_PRIZE: SET_PRIZE };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Career = api;

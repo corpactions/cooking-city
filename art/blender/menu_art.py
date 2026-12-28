@@ -13,7 +13,7 @@ sys.argv = keep
 import bpy
 from mathutils import Vector, Matrix
 from lib import *
-import food, more, extra2, sweets, parts
+import food, more, extra2, sweets, parts, truck, soda
 
 MENU = json.load(open(os.path.join(HERE, '..', 'menu.json')))
 BIG = {'pancake+cream+berry+blue', 'waffle+cream+choc+banana', 'waffle+cream+berry+pinkice', 'pancake+sprinkle+vanilla+pinkice',
@@ -147,6 +147,14 @@ def ice_dish(tops):
 
 def drink(kind, tops):
     """A glass as the kitchen pours it, with what was added where you can see it."""
+    if kind == 'soda':                                  # the fountain glass, foaming and heaped with ice
+        soda.glass(0.90, full=True); soda.lettering()
+        return
+    if kind == 'lemonade':                              # the same glass, yellow, a lemon wheel on the rim
+        soda.glass(0.90, full=True, flavour='lemonade')
+        lathe([(0, 0), (0.30, 0), (0.30, 0.09), (0, 0.09)], mat('#ffd21f', 0.4), loc=(0.62, -0.20, soda.TALL + 0.02), rot=(78, 0, 28))
+        lathe([(0, -0.01), (0.23, -0.01), (0.23, 0.10), (0, 0.10)], mat('#fff6a6', 0.3, coat=0.6, emit=0.15), loc=(0.62, -0.20, soda.TALL + 0.02), rot=(78, 0, 28))
+        return
     scoops = [t for t in tops if t in FLAVOR]
     colour = {'lemon': 'juice', 'cocoa': 'cocoa'}.get(kind)
     if kind == 'milk':
@@ -205,6 +213,7 @@ def dish(item):
     def build():
         base, tops = item.split('+')[0], item.split('+')[1:]
         if base in ('pancake', 'waffle'): cake(base, tops)
+        elif base == 'taco': truck.taco(*tops, plate=food.plate)
         elif base == 'muffin': muffin_dish(tops)
         elif base in FLAVOR: ice_dish([base] + tops)
         elif base == 'tower': tower(tops)
@@ -295,6 +304,32 @@ for s in ('dark', 'burnt', 'waffle_raw', 'waffle_dark', 'waffle_burnt', 'muffin_
 TOOLS['cupbase'] = cupbase
 
 
+# ---------- the taco truck ----------
+def griddled(state):
+    """A tortilla on the cooker: pale dough, golden, toasted too far, burnt."""
+    def build():
+        ns['cooker']('empty')()
+        if state == 'raw':
+            sweets._at(lambda: truck.tortilla(False), 0, 0, 0.28, 0.88)
+            rnd = random.Random(9)
+            for i in range(12):
+                a, k, r = i * 2.4, 0.66 * math.sqrt((i + 0.5) / 12), rnd.uniform(0.045, 0.08)
+                ball((math.cos(a) * k, math.sin(a) * k, 0.45), (r, r, 0.025), mat('#fff3cf', 0.3, coat=0.5), seg=16)
+        elif state == 'ready':
+            sweets._at(lambda: truck.tortilla(True), 0, 0, 0.28, 0.90)
+        else:
+            look = mat('#a4601f', 0.55, mottle='#6b370f', mottle_scale=3) if state == 'dark' else mat('#241a16', 0.75, bump=0.5, bump_scale=14)
+            lathe([(0, 0.35), (0.92, 0.35), (0.99, 0.40), (0.92, 0.46), (0, 0.47)], look, wobble=0.045, seed=2)
+    return build
+
+
+for s, n in (('raw', 'taco_raw'), ('ready', 'taco'), ('dark', 'taco_dark'), ('burnt', 'taco_burnt')):
+    TOOLS['cook_' + n] = griddled(s)
+TOOLS['mix_taco'] = truck.mix_tortilla
+for n, c in (('beans', '#e8707c'), ('lettuce', '#f2a63b'), ('tomato', '#3fae9a'), ('cheese', '#3f8fd2')):
+    TOOLS['top_' + n] = truck.bowl_of(n, c)
+
+
 def melt():
     """Ice cream that waited too long: a cone adrift in its own puddle."""
     food.plate()
@@ -309,6 +344,23 @@ for k in ('juice', 'cocoa', 'milk'):
     for i, lv in enumerate((0.3, 0.6, 0.9)):
         TOOLS['fill_%s_%d' % (k, i + 1)] = cup(k, lv)
 TOOLS['fill_empty'] = cup(None, 0)
+
+
+def soda_cup(level, flavour='soda'):
+    def build():
+        soda.glass(level, flavour=flavour)
+        if flavour == 'soda' and level is not None:
+            soda.lettering()
+    return build
+
+
+for i, lv in enumerate((0.3, 0.6, 0.9)):
+    TOOLS['fill_soda_%d' % (i + 1)] = soda_cup(lv)
+    TOOLS['fill_lemonade_%d' % (i + 1)] = soda_cup(lv, 'lemonade')
+TOOLS['fill_soda_0'] = soda_cup(None)
+TOOLS['jug_soda'] = lambda: soda.fountain('soda')
+TOOLS['jug_lemonade'] = lambda: soda.fountain('lemonade')
+TOOLS['jug_flip'] = lambda: soda.switch()
 for k in ('berry', 'purple', 'banana', 'choco'):
     for f in (0, 1):
         TOOLS['blend_%s_%d' % (k, f)] = blendlid(k, f)
@@ -316,11 +368,20 @@ for k in ('berry', 'purple', 'banana', 'choco'):
 EVERY = [(name_of(i), dish(i)) for i in MENU] + list(TOOLS.items())
 
 
+SIDE_ON = 22                                           # the truck's soda things are seen from lower down than the kitchen
+
+
 def draw(name, build):
     if os.path.exists(os.path.join(ARGS[0], 'k_' + name + '.json')) and ARGS[1] != 'one':
         return
     ns['PARTS'][name] = (build, 1)
+    was = ns['E'], ns['UP'], ns['FWD']
+    if 'soda' in name or 'lemonade' in name:
+        e = math.radians(SIDE_ON)
+        fwd = Vector((0, math.cos(e), -math.sin(e)))
+        ns['E'], ns['UP'], ns['FWD'] = e, Vector((1, 0, 0)).cross(fwd), fwd
     ns['render'](name, ARGS[0])
+    ns['E'], ns['UP'], ns['FWD'] = was
 
 
 if ARGS[1] == 'one':
