@@ -82,10 +82,12 @@ names += [p + m for p in VISITORS for m in ('', '_happy', '_impatient', '_angry'
 names += ['bed4', 'bed5', 'bed6', 'bed7', 'bed8', 'toy_carrot', 'toy_teddy', 'toy_rope', 'jukebox', 'tipjar', 'aquarium', 'balloons',
           'register', 'clover']
 names += [a + t for a in ('art_', 'plant_', 'counter_') for t in ('candy', 'space', 'jungle', 'winter', 'ocean', 'farm', 'castle', 'sakura')]
+names += ['bed_pancake', 'bed_teacup', 'toy_waffle', 'toy_penguin', 'shelf_lanterns', 'shelf_whisk', 'shelf_frame', 'shelf_cake']
+names += ['pour_juice', 'pour_cocoa', 'pour_milk']
 names += ['piggy', 'goldbell', 'cookbook', 'eggtimer', 'mixer', 'juicer', 'popper', 'trophy']
-worn = {'hat': 'party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller bunny viking headphones halo strawberry frog winter galaxy phoenix',
-        'glasses': 'round hearts stars shades flower goggles pixel diamond', 'bow': 'pink daisy rainbow tie bee moon clover comet',
-        'back': 'cape wings dragon', 'paws': 'socks boots'}
+worn = {'hat': 'cupcake party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller bunny viking headphones halo strawberry frog winter galaxy phoenix',
+        'glasses': 'firework round hearts stars shades flower goggles pixel diamond', 'bow': 'pink daisy rainbow tie bee moon clover comet',
+        'back': 'cape wings dragon partycape', 'paws': 'socks boots', 'apron': 'cook'}
 names += ['pet_' + f + m for f in ('gold', 'cocoa', 'snow', 'berry', 'lilac', 'mint', 'sky', 'peach', 'midnight', 'cherry', 'teal', 'galaxy') for m in moods]
 names += [f'wear_{s}_{k}{m}' for s, ks in worn.items() for k in ks.split() for m in moods]
 for old in [*assets.glob('rosy*.webp'), *assets.glob('wear_back_pack*.webp')]:

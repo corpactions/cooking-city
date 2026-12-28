@@ -126,7 +126,13 @@
     }
     return out;
   }
+  /* Someone on the move passes behind those already standing at the counter. */
+  function behind(node) {
+    var first = node.parentNode.querySelector('.customer');
+    if (first && first !== node) node.parentNode.insertBefore(node, first);
+  }
   function walkIn(node, slot, who) {
+    behind(node);
     var person = node.querySelector('.person'), gait = GAITS[who] || GAITS.plain;
     if (node._walk) node._walk.cancel();
     node.classList.add('walking');
@@ -143,6 +149,7 @@
     var away = slot < 2 ? DOOR - SLOT_X[slot] : 900 - SLOT_X[slot];
     if (node._walk) node._walk.cancel();
     node.classList.remove('walking', 'waiting');
+    behind(node);
     if (!person.animate) return wait;
     var frames = path(gait, away, mood === 'mad' ? 9 : 4).reverse();
     node._walk = person.animate(frames, { duration: time, delay: wait, easing: 'linear', fill: 'forwards' });
@@ -194,7 +201,7 @@
     if (up.balloons) stand('balloons', 'balloons', 632, 58, 92, 292, 'soft floaty');
     if (up.seat) stand('seat', 'seat', 712, 108, 92, 446);
     var mine = SHELF.filter(function (t) { return up[t[0]]; });
-    el(parent, 'layer', 0, 0, 768, 520, pic('shelf', 'fill'));
+    el(parent, 'layer shelfboard', 0, 0, 768, 520, pic('shelf', 'fill'));
     var gap = Math.min(96, 712 / Math.max(1, mine.length));
     mine.forEach(function (t, i) {
       var k = SHELF_SIZE[t[1]] || 1, w = Math.min(70, gap * 0.84) * k;
@@ -328,8 +335,10 @@
       var s = box('cup' + i, 'station cup', ox, oy, w * 2, h);
       piece(s, 'k_cupbase', p[0], p[1], ox, oy, 'base', k);
       var glass = piece(s, 'k_fill_empty', p[0], p[1] - LIFT * k, ox, oy, 'glass', k);
-      var stream = el(s, 'stream', w - 5, 0, 10, 40, '<i></i>');
-      return { box: s, glass: glass, stream: stream, k: k, y: p[1] - LIFT * k - oy };
+      var y = p[1] - LIFT * k - oy;
+      var rig = pourRig(s, w, y, k);
+      piece(s, 'k_fill_empty', p[0], p[1] - LIFT * k, ox, oy, 'glassfront', k);     // the near wall, so the drink falls inside
+      return { box: s, glass: glass, pour: rig, k: k, y: y, w: w };
     });
 
     Object.keys(at.ing).forEach(function (id) {
@@ -361,7 +370,7 @@
     ['', 'happy', 'perk', 'cover', 'nap'].forEach(function (m) {     // so a new face never flickers in
       petLayers(wear, m).forEach(function (n) { new Image().src = 'assets/' + n + '.webp'; });
     });
-    ['raw', 'pancake', 'waffle', 'waffle_shut', 'muffin', 'muffin_bake', 'burnt'].forEach(function (n) { new Image().src = 'assets/k_cook_' + n + '.webp'; });
+    ['raw', 'pancake', 'dark', 'burnt', 'waffle', 'waffle_shut', 'waffle_raw', 'waffle_dark', 'waffle_burnt', 'muffin', 'muffin_bake', 'muffin_raw', 'muffin_burnt'].forEach(function (n) { new Image().src = 'assets/k_cook_' + n + '.webp'; });
 
     this.coins = el(b, 'pill coins', 10, 8, 144, 56, pic('coin') + '<b>0</b>');
     this.level = el(b, 'pill level', 164, 8, 300, 56,
@@ -532,6 +541,72 @@
     d.classList.add(cls);
     setTimeout(function () { d.remove(); if (done) done(); }, 430);
   };
+
+  /* The pour: a pitcher tips over the cup and a ribbon of drink falls to the surface, splashing where it lands. */
+  var POUR_JUG = { lemon: 'juice', cocoa: 'cocoa', milk: 'milk' };
+  function pourRig(box, w, y, k) {
+    var sx = w + 9 * k, sy = y - 118 * k, jw = 72 * k;           // where the tip of the spout is
+    var jug = document.createElement('img');
+    jug.className = 'pourjug';
+    jug.alt = '';
+    jug.src = 'assets/pour_juice.webp';
+    // the pitchers are drawn already tipped; the spout tip sits at 4.6% across and 66.3% down (art/blender/pourers.py)
+    jug.style.cssText = 'left:' + (sx - 0.046 * jw) + 'px;top:' + (sy - 0.663 * jw * 0.914) + 'px;width:' + jw + 'px;height:' + (jw * 0.914) + 'px';
+    var drops = '';
+    // bubbles lie on the drink's surface, seen at the same slant: the far ones smaller and fainter than the near ones
+    [[-12, -7, 1.2, 0.6], [11, -8, 1, 0.55], [-10, 4, 1.8, 0.9], [11, 3, 2, 1], [2, 8, 1.5, 0.85]].forEach(function (p, n) {
+      drops += '<g opacity="' + p[3] + '"><ellipse class="drop d' + n + '" cx="' + p[0] * k + '" cy="' + p[1] * k + '" rx="' + p[2] * 1.25 * k + '" ry="' + p[2] * 0.95 * k + '"/></g>';
+    });
+    function rings(name) { return '<ellipse class="ring ' + name + '" rx="' + 13 * k + '" ry="' + 9 * k + '"/>'; }
+    // the near wall of the glass, a faint sheen over everything that is down inside it
+    var rimY = y - 51.2 * k, wall = 'M' + (w - 34 * k) + ' ' + rimY + 'A' + 34 * k + ' ' + 26.6 * k + ' 0 0 0 ' + (w + 34 * k) + ' ' + rimY +
+      'L' + (w + 26 * k) + ' ' + (y + 5 * k) + 'Q' + w + ' ' + (y + 19 * k) + ' ' + (w - 26 * k) + ' ' + (y + 5 * k) + 'Z';
+    box.insertAdjacentHTML('beforeend', '<svg class="pourfx" width="' + (w * 2) + '" height="10">' +
+      '<path class="soft"/><path class="body"/><path class="shade"/><path class="glint"/><path class="spec"/>' +
+      '<g class="splash"><ellipse class="pool" rx="' + 7 * k + '" ry="' + 4.5 * k + '"/>' + rings('r1') + rings('r2') + drops + '</g>' +
+      '<path class="wall" d="' + wall + '"/></svg>');
+    box.appendChild(jug);
+    var svg = box.querySelector('.pourfx');
+    return { svg: svg, jug: jug, lines: svg.querySelectorAll('path'), splash: svg.querySelector('.splash'), sx: sx, sy: sy, was: false };
+  }
+  /* The falling drink: a thread as it leaves the lip of the spout, filling out as it drops, with a slow ripple running
+     down it. The same curve is drawn again, narrower and shifted, for the soft shading and the shine. */
+  function ribbon(x0, y0, cx, cy, x1, y1, k, clock, wide, shift) {
+    var left = [], right = [];
+    for (var i = 0; i <= 20; i++) {
+      var t = i / 20, u = 1 - t;
+      var x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+      var dx = 2 * u * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * u * (cy - y0) + 2 * t * (y1 - cy), n = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ripple = 1 + 0.13 * t * Math.sin(i * 1.15 - clock * 17);
+      var half = (t < 0.3 ? 1.1 + (t / 0.3) * 2.7 : 3.8 - (t - 0.3) * 1.5) * k * ripple;
+      var nx = -dy / n, ny = dx / n;
+      x += nx * half * shift; y += ny * half * shift;
+      left.push((x + nx * half * wide).toFixed(1) + ' ' + (y + ny * half * wide).toFixed(1));
+      right.unshift((x - nx * half * wide).toFixed(1) + ' ' + (y - ny * half * wide).toFixed(1));
+    }
+    return 'M' + left.concat(right).join('L') + 'Z';
+  }
+  var SURFACE = [17.2, 29.6, 42.9];                  // how far above the glass's foot, measured on the fill pictures
+  var LAYERS_OF_DRINK = [[1.3, 0], [1, 0], [0.34, -0.55], [0.3, 0.42], [0.11, 0.3]];    // soft edge, body, shade, glint, spark
+  function pourStep(d, pouring, c, clock) {
+    var q = d.pour;
+    if (!pouring) {
+      if (q.was) anim(d.box, 'dripping', 450);                    // one last drop
+      q.was = false;
+      return;
+    }
+    if (!q.was) {
+      q.svg.dataset.kind = c.kind;
+      q.jug.src = 'assets/pour_' + (POUR_JUG[c.kind] || 'juice') + '.webp';
+      q.was = true;
+    }
+    // the middle of the drink's surface in the picture on show (part, half, full)
+    var end = Math.round(d.y - SURFACE[c.fill >= root.CONFIG.pour.good ? 2 : c.fill >= 0.4 ? 1 : 0] * d.k);
+    LAYERS_OF_DRINK.forEach(function (l, i) {                              // redrawn each time, so the ripple moves
+      q.lines[i].setAttribute('d', ribbon(q.sx, q.sy, d.w + d.k, q.sy + 3 * d.k, d.w, end, d.k, clock, l[0], l[1]));
+    });
+    q.splash.setAttribute('transform', 'translate(' + d.w + ' ' + end + ')');
+  }
 
   /* A little stream of coins or stars up to where they are counted. */
   V.stream = function (html, from, to, n, node, landed) {
@@ -827,7 +902,7 @@
     chip.classList.remove('yay', 'boo');
     void chip.offsetWidth;                            // so the pop plays again
     chip.classList.add(happy ? 'yay' : 'boo');
-    this.float((happy ? '&#10003; ' : '') + '&minus;' + (before - left), 110, 420, 'tally-' + (happy ? 'yay' : 'boo'));
+    this.float((happy ? '&#10003; ' : '') + '&minus;' + (before - left), 110, 505, 'tally-' + (happy ? 'yay' : 'boo'));
     Sound.play(happy ? 'oneDone' : 'oneLost');
     if (left === 1) party(this.fx, 'confetti', 16, TEXT.lastOne);
   };
@@ -896,6 +971,15 @@
           c.querySelector('.say').textContent = e.soldOut ? TEXT.soldOut : '';
           c.classList.remove('leave', 'gone');
           c.classList.toggle('unicorn', e.who === 'unicorn');
+          if (e.party) {
+            Sound.play('fanfare');
+            party(self.fx, 'confetti', 40, TEXT.partyHello);
+          }
+          var mine = self.shop.slots[e.slot];
+          if (mine && !e.soldOut && mine.items.some(function (it) { return it.dish; }) && self.shop.dishName) {
+            c.querySelector('.say').textContent = TEXT.dishAsk.replace('{name}', self.shop.dishName);
+            c.sayUntil = self.clock + 4;
+          }
           c.classList.toggle('rare', !!e.rare);
           if (e.who === 'unicorn') {
             Sound.play('magic');
@@ -1225,13 +1309,16 @@
       node.classList.toggle('waiting', !!mood);
       var key = c.items.map(function (it) { return it.want + (it.done ? '!' : it.out ? '?' : ''); }).join();
       var wants = node.querySelector('.wants');
-      wants.classList.toggle('three', c.items.length > 2);
+      // a party's long list shows the next three, and how many are left
+      var todo = c.party ? c.items.filter(function (it) { return !it.done; }) : c.items, shown = c.party ? todo.slice(0, 3) : todo;
+      node.classList.toggle('host', !!c.party);
+      wants.classList.toggle('three', shown.length > 2);
       if (wants.dataset.k !== key) {
         wants.dataset.k = key;
-        wants.innerHTML = c.items.map(function (it) {
-          return '<span class="want' + (it.done ? ' done' : it.out ? ' out' : '') + '">' + orderHtml(it.want) +
-            (it.out && !it.done ? '<b class="sign">' + TEXT.soldSign + '</b>' : '') + '</span>';
-        }).join('');
+        wants.innerHTML = shown.map(function (it) {
+          return '<span class="want' + (it.done ? ' done' : it.out ? ' out' : '') + (it.dish ? ' dish' : '') + '">' + orderHtml(it.want) +
+            (it.out && !it.done ? '<b class="sign">' + TEXT.soldSign + '</b>' : '') + (it.dish ? '<b class="dishtag">\u2605</b>' : '') + '</span>';
+        }).join('') + (c.party ? '<b class="more">' + TEXT.partyLeft.replace('{n}', todo.length) + '</b>' : '');
       }
       var h = shop.practice ? 3 : shop.hearts(c), hearts = node.querySelector('.hearts');
       if (hearts.dataset.h !== String(h)) {
@@ -1303,11 +1390,7 @@
       d.box.classList.toggle('ready', full && !(c.kind === 'milk' && !c.tops.length));
       d.box.classList.toggle('fruit', !!(full && c.kind === 'milk' && !c.tops.length));
       d.box.classList.toggle('held', !!(shop.holding('cup') && shop.hand.i === i));
-      if (pouring) {                                // the stream ends at the surface
-        d.stream.dataset.kind = c.kind;
-        d.stream.style.top = (d.y - 118 * d.k) + 'px';
-        d.stream.style.height = Math.max(8, (60 - 44 * Math.min(1, c.fill)) * d.k) + 'px';
-      }
+      pourStep(d, pouring, c, self.clock);
     });
     ['lemon', 'cocoa', 'milk'].forEach(function (k) { var t = self.targets['jug_' + k]; if (t) t.classList.toggle('pouring', !!pouringKinds[k]); });
     Object.keys(this.stockBadges).forEach(function (k) {

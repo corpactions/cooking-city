@@ -10,13 +10,13 @@
   var SPOTS = ['wall', 'counter', 'art', 'plant', 'lights'];
   var SET_PRIZE = { rainbow: 'hat.flowers', beach: 'hat.sunhat', candy: 'bow.rainbow', space: 'hat.propeller', jungle: 'hat.cowboy',
     winter: 'hat.winter', ocean: 'glasses.goggles', farm: 'hat.strawberry', castle: 'hat.viking', sakura: 'hat.bunny' };
-  var LAYERS = ['back', 'paws', 'bow', 'glasses', 'hat'];   // drawn over the puppy in this order
+  var LAYERS = ['back', 'paws', 'apron', 'bow', 'glasses', 'hat'];   // drawn over the puppy in this order
 
   function fresh() {
     return { v: 1, season: SEASON, coins: 0, stars: 0, day: 1, daysPlayed: 0, name: '', color: COLOR, muted: false,
       named: false, seen: {}, history: [], bestKept: 0,
       lv: 2, curve: 2, picked: 0, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false,
-      trophies: {}, regulars: {}, doom: 0, tried: 0, fails: {} };
+      trophies: {}, regulars: {}, doom: 0, tried: 0, fails: {}, pick: {}, dish: {}, made: {}, gifts: {}, shelf: {}, owed: 0, offer: [], dishServed: 0, threes: 0 };
   }
 
   /* Versions 4 and 5 each changed the game so much that everyone starts again from day 1: a save from an earlier
@@ -114,6 +114,19 @@
 
     var challenge = due(cfg, save);
     if (challenge) { special = ''; visitors = []; }
+    var P = cfg.party, party = 0;
+    if (!challenge && !cfg.days[day] && lv >= cfg.unlock.party && day % P.every === P.on) {
+      party = Math.min(P.most, P.items + Math.floor((lv - cfg.unlock.party) / P.moreEvery));
+      special = '';
+    }
+    var offer = !challenge && !party && !special && !cfg.days[day] && lv >= cfg.unlock.pick ? offered(cfg, save) : [];
+    var picked = save.pick.day === day && offer.indexOf(save.pick.id) >= 0 ? save.pick.id : '';
+    if (picked && cfg.pick[picked].visitor) {
+      var friend = VISITORS.list.filter(function (v) { return v.at <= lv && !v.drink && visitors.indexOf(v.id) < 0; });
+      var unmet = friend.filter(function (v) { return !save.met[v.id]; });
+      var from = unmet.length ? unmet : friend;
+      if (from.length) visitors.push(from[day % from.length].id);
+    }
     var goal = null, G = cfg.goals;
     if (!challenge && on(cfg, save, 'goals') && !cfg.days[day]) {
       var kinds = ['quick', 'lemons', 'pancakes', 'happy', 'noburn', 'stars', 'coins', 'everyone'];
@@ -125,8 +138,58 @@
         : kind === 'stars' ? row.count : kind === 'coins' ? row.count * G.coins : G[kind];
       goal = { kind: kind, need: need };                      // the prize is a treasure chest
     }
-    return { special: special, visitors: visitors, goal: goal, challenge: challenge };
+    return { special: special, visitors: visitors, goal: goal, challenge: challenge, party: party, offer: offer, picked: picked };
   }
+  /* The two cards on offer this morning: always the same two for the same day. */
+  function offered(cfg, save) {
+    var k = kit(cfg, save), seed = save.day * 613 + 11;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    rnd(); rnd();
+    var pool = Object.keys(cfg.pick).filter(function (id) {
+      var need = cfg.pick[id].needs;
+      return !need || (need === 'waffle' ? k.waffle : !!(k.sweets.ice || k.sweets.muffin || k.sweets.smoothie));
+    });
+    var a = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+    return [a, pool[Math.floor(rnd() * pool.length)]];
+  }
+  function choose(cfg, save, id) {                        // once a day, and it cannot be changed
+    var t = today(cfg, save);
+    if (t.picked || t.offer.indexOf(id) < 0) return false;
+    save.pick = { day: save.day, id: id };
+    return true;
+  }
+
+  /* ---------- her own dish ---------- */
+  function dishId(base, tops) { return [base].concat(root_menu().TOPS.filter(function (t) { return tops.indexOf(t) >= 0; })).join('+'); }
+  function root_menu() { return typeof module !== 'undefined' ? require('./menu.js') : root.MENU; }
+  function setDish(cfg, save, base, tops, name) {
+    var k = kit(cfg, save);
+    if (!on(cfg, save, 'dish') || (base !== 'pancake' && base !== 'waffle') || (base === 'waffle' && !k.waffle)) return false;
+    if (!tops.length || tops.length > 2 || !tops.every(function (t) { return k.toppings.indexOf(t) >= 0; })) return false;
+    var id = dishId(base, tops);
+    if (root_menu().list.indexOf(id) < 0) return false;
+    save.dish = { id: id, name: String(name || '').trim().slice(0, 18) };
+    return true;
+  }
+  function addDish(cfg, save, sh) {
+    var d = save.dish;
+    if (!d || !d.id || !on(cfg, save, 'dish') || !Logic.available(sh.kit, d.id)) return;
+    var open = [];
+    sh.plan.forEach(function (c, i) {
+      if (i > 1 && !c.party && c.who !== 'banker' && !VISITORS.byId[c.who] && !sh.regulars[c.who]) open.push(i);
+    });
+    for (var n = 0; n < cfg.dish.asks && open.length; n++) {
+      var at = open.splice(Math.floor(open.length * (n + 1) / (cfg.dish.asks + 1)), 1)[0], c = sh.plan[at];
+      var food = -1;
+      c.want.forEach(function (w, j) { if (food < 0 && !Logic.isDrink(w) && !Logic.isSweet(Logic.parse(w).base)) food = j; });
+      var want = c.want.slice();
+      if (food < 0) food = 0;
+      want[food] = d.id;
+      sh.plan[at] = { at: c.at, who: c.who, want: want, dishAt: food };
+    }
+    sh.dishName = d.name;
+  }
+  function recipeStars(cfg, n) { return cfg.dish.stars.filter(function (need) { return n >= need; }).length; }
   /* The lowest challenge she has reached and not yet won, or 0. */
   function due(cfg, save) {
     if (cfg.days[save.day]) return 0;
@@ -170,6 +233,12 @@
       cfg.stockKeys.forEach(function (k) { opts.stock[k] = save.stock[k] || 0; });
     }
     var rule = t.challenge ? cfg.challenges[t.challenge] : null;
+    var perk = t.picked ? cfg.pick[t.picked] : null;
+    if (perk) {
+      opts.perk = perk;
+      if (perk.patience) opts.patienceScale *= perk.patience;
+    }
+    if (t.party) opts.party = t.party;
     if (rule) {
       if (rule.pace) opts.pace = rule.pace;
       if (rule.patience) opts.patienceScale *= rule.patience;
@@ -191,7 +260,7 @@
       var all = asked(sh.challenge.item);
       sh.challenge.need = Math.max(Math.min(3, all), Math.floor(all * cfg.rivalShare) - sh.challenge.help);
     }
-    if (!rule) addRegular(cfg, save, sh);
+    if (!rule) { addRegular(cfg, save, sh); addDish(cfg, save, sh); }
     return sh;
   }
 
@@ -206,7 +275,7 @@
     var who = ok[day % ok.length];
     for (var i = 2; who && i < sh.plan.length; i++) {
       var c = sh.plan[i];
-      if (c.who === 'banker' || VISITORS.byId[c.who]) continue;
+      if (c.who === 'banker' || c.party || VISITORS.byId[c.who]) continue;
       sh.plan[i] = { at: c.at, who: who.id, want: [who.want] };
       sh.regulars[who.id] = { name: who.name, hearts: save.regulars[who.id] || 0 };
       return;
@@ -379,6 +448,33 @@
     return Object.keys(save.pet.own).filter(function (id) { return id.indexOf(slot + '.') === 0; }).map(function (id) { return id.split('.')[1]; });
   }
 
+  /* ---------- presents ---------- */
+  function has(save, id) { return id.indexOf('shop.') === 0 ? !!save.shelf[id.slice(5)] : !!save.pet.own[id]; }
+  function unwon(cfg, save, kind) { return cfg.gifts[kind].filter(function (id) { return !has(save, id); }); }
+  function giftsLeft(cfg, save) { return ['wear', 'corner', 'shop'].reduce(function (n, k) { return n + unwon(cfg, save, k).length; }, 0); }
+  /* The three on offer: one of each kind while there is one, and the same three until she picks. */
+  function offer(cfg, save) {
+    if (save.owed < 1 || !giftsLeft(cfg, save)) return [];
+    var want = Math.min(3, giftsLeft(cfg, save));
+    if (save.offer.length === want && save.offer.every(function (id) { return !has(save, id); })) return save.offer;
+    var seed = save.day * 379 + giftsLeft(cfg, save) * 53 + 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    rnd(); rnd();
+    var piles = ['wear', 'corner', 'shop'].map(function (k) { return unwon(cfg, save, k); }), out = [];
+    while (out.length < want) {
+      piles.forEach(function (p) { if (out.length < want && p.length) out.push(p.splice(Math.floor(rnd() * p.length), 1)[0]); });
+    }
+    save.offer = out;
+    return out;
+  }
+  function takeGift(cfg, save, id) {
+    if (save.owed < 1 || offer(cfg, save).indexOf(id) < 0) return false;
+    if (id.indexOf('shop.') === 0) save.shelf[id.slice(5)] = true; else save.pet.own[id] = true;
+    save.owed--;
+    save.offer = [];
+    return true;
+  }
+
   /* What she is saving up for, in the shop or for Rosy. */
   function goal(cfg, save) {
     if (!save.pin) return null;
@@ -492,6 +588,24 @@
         save.stars += regular.prize.stars;
       }
     });
+    var recipes = [];                                    // recipe stars start with her own dish, so one card explains both
+    Object.keys(on(cfg, save, 'dish') && sh.made || {}).forEach(function (id) {
+      var before = save.made[id] || 0, now = before + sh.made[id];
+      save.made[id] = now;
+      for (var s = recipeStars(cfg, before); s < recipeStars(cfg, now); s++) {
+        save.coins += cfg.dish.coins[s];
+        recipes.push({ id: id, stars: s + 1, coins: cfg.dish.coins[s] });
+      }
+    });
+    var G = cfg.gifts, won = st.parties || 0;           // presents: a finished party, her dish, and 3-star recipes
+    recipes.forEach(function (q) { if (q.stars === 3 && ++save.threes % G.starsPer === 0) won++; });
+    if (save.dish.id && sh.made && sh.made[save.dish.id]) {
+      var had = save.dishServed;
+      save.dishServed += sh.made[save.dish.id];
+      won += G.dishAt.filter(function (n) { return had < n && save.dishServed >= n; }).length;
+    }
+    won = Math.min(won, giftsLeft(cfg, save) - save.owed);
+    save.owed += won;
     var perfect = st.served === total && st.wasted === 0 && st.burnt === 0 && st.leftover === 0 && !spoiled;
     save.history = save.history.concat(st.missed >= 3 ? 'hard' : st.missed === 0 && st.burnt <= 1 ? 'great' : 'ok').slice(-5);
     var best = perfect && kept > save.bestKept;
@@ -503,12 +617,12 @@
     save.day++;
     save.spent = 0;
     return { day: day, moneyIn: st.moneyIn, food: food, kept: kept, gift: gift, stars: st.stars, spoiled: spoiled,
-      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, stickers: fresh, challenge: challenge, regular: regular };
+      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, recipes: recipes, gifts: won, stickers: fresh, challenge: challenge, regular: regular };
   }
 
   var api = { fresh: fresh, migrate: migrate, levelOf: levelOf, waffleOn: waffleOn, on: on, kit: kit, hint: hint, shop: shop,
     patienceScale: patienceScale, sells: sells, packCost: packCost, buy: buy, putBack: putBack, neighbor: neighbor, welcome: welcome,
-    today: today, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
+    today: today, offer: offer, takeGift: takeGift, giftsLeft: giftsLeft, choose: choose, setDish: setDish, recipeStars: recipeStars, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
     THEMES: THEMES, SPOTS: SPOTS, LAYERS: LAYERS, SET_PRIZE: SET_PRIZE };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Career = api;

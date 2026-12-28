@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var CONFIG = {
-    version: 7,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
+    version: 8,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
 
     price: { lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, muffin: 9, milk: 8, tower: 14, melt: 0 },   // toppings are added on top
     cost: { lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, muffin: 2, milk: 2, tower: 4, melt: 2 },
@@ -47,11 +47,11 @@
 
     // total stars for each level; each level takes more than the last
     levels: [0, 14, 35, 60, 90, 130, 170, 210, 255, 300, 355, 410,
-      470, 535, 595, 655, 715, 790, 875, 965, 1050, 1140, 1220, 1315, 1415, 1520, 1630, 1725, 1830, 1935],
+      470, 515, 560, 600, 640, 685, 735, 785, 835, 885, 935, 980, 1030, 1085, 1140, 1185, 1235, 1280],
     stuckSeconds: 8,
 
     // the level at which each new thing appears
-    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1 },
+    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16 },
 
     // one row for each level: customers in a day, seconds they wait, share who order two things
     plan: {
@@ -109,7 +109,7 @@
       irons:  { prices: [100, 200, 280, 340], at: [4, 7, 8, 8] },   // a waffle maker
       taps:   { prices: [160], at: [5] },                       // a second lemonade
       cocoa:  { prices: [150, 220], at: [6, 8] },               // cocoa pots
-      plates: { prices: [90, 170, 300, 450, 600, 800, 1000], at: [3, 6, 13, 16, 19, 22, 25] },   // another plate, up to ten
+      plates: { prices: [90, 170, 300, 360, 460, 600, 750], at: [3, 6, 13, 16, 19, 22, 25] },   // another plate, up to ten
       fast:   { prices: [120, 220, 330], speed: 0.14 },         // each step cooks this much faster
       iron:   { prices: [100, 180, 260], speed: 0.15 },         // each step: waffles cook this much faster
       jug:    { prices: [80, 150, 230], fill: 0.2 },            // each step takes this many seconds off a pour
@@ -124,25 +124,26 @@
       clover: { prices: [130, 260], at: [7, 10] },                           // visitors come more often
       jukebox: { prices: [240, 380], at: [9, 11], patience: 0.06 },
       aquarium: { prices: [260, 400], at: [10, 12], patience: 0.06 },
-      piggy: { prices: [400, 650], at: [13, 19], coins: 1 },
-      cookbook: { prices: [380, 600], at: [14, 20], patience: 0.06 },
-      goldbell: { prices: [450, 700], at: [15, 21], tip: 1 },
-      eggtimer: { prices: [420, 640], at: [16, 22], seconds: 1.5 },          // food stays golden longer
-      mixer: { prices: [520, 800], at: [18, 24], speed: 0.09 },              // pancakes and waffles cook faster
-      juicer: { prices: [500, 760], at: [19, 25], fill: 0.12 },              // quicker pours
-      popper: { prices: [480, 720], at: [23, 27], seconds: 1 },              // longer to make a quick one
-      trophy: { prices: [1200, 2000], at: [26, 30], coins: 2 }
+      piggy: { prices: [300, 480], at: [13, 19], coins: 1 },
+      cookbook: { prices: [280, 440], at: [14, 20], patience: 0.06 },
+      goldbell: { prices: [340, 520], at: [15, 21], tip: 1 },
+      eggtimer: { prices: [320, 480], at: [16, 22], seconds: 1.5 },          // food stays golden longer
+      mixer: { prices: [390, 600], at: [18, 24], speed: 0.09 },              // pancakes and waffles cook faster
+      juicer: { prices: [380, 570], at: [19, 25], fill: 0.12 },              // quicker pours
+      popper: { prices: [360, 540], at: [23, 27], seconds: 1 },              // longer to make a quick one
+      trophy: { prices: [800, 1400], at: [26, 30], coins: 2 }
     },
     // Rosy's things. They all stack: one of each kind can be worn together. 0 = only as a set prize.
     pet: {
       fur:     { gold: 0, cocoa: 80, snow: 80, berry: 100, lilac: 100, mint: 160, sky: 160, peach: 250, teal: 320, cherry: 420, midnight: 500, galaxy: 0 },
-      hat:     { party: 30, chef: 45, wizard: 60, crown: 90, propeller: 100, cowboy: 120, pirate: 140, horn: 170, tiara: 200, headphones: 240, frog: 320, halo: 600, flowers: 0, sunhat: 0, winter: 0, strawberry: 0, viking: 0, bunny: 0, galaxy: 0, phoenix: 0 },
-      glasses: { round: 35, hearts: 50, stars: 60, shades: 90, flower: 180, pixel: 300, goggles: 0, diamond: 0 },
+      hat:     { party: 30, chef: 45, wizard: 60, crown: 90, propeller: 100, cowboy: 120, pirate: 140, horn: 170, tiara: 200, headphones: 240, frog: 320, halo: 600, cupcake: 0, flowers: 0, sunhat: 0, winter: 0, strawberry: 0, viking: 0, bunny: 0, galaxy: 0, phoenix: 0 },
+      glasses: { round: 35, hearts: 50, stars: 60, shades: 90, flower: 180, pixel: 300, goggles: 0, diamond: 0, firework: 0 },
       bow:     { pink: 25, daisy: 25, rainbow: 70, tie: 70, bee: 150, clover: 200, moon: 260, comet: 0 },
-      back:    { cape: 80, wings: 120, dragon: 0 },
+      back:    { cape: 80, wings: 120, dragon: 0, partycape: 0 },
+      apron:   { cook: 0 },
       paws:    { socks: 35, boots: 55 },
-      bed:     { bed1: 30, bed2: 55, bed3: 90, bed5: 110, bed4: 140, bed6: 170, bed7: 210, bed8: 260 },
-      toy:     { ball: 20, bone: 40, duck: 60, carrot: 60, rope: 80, teddy: 120 },        // every toy she owns is out to play with
+      bed:     { bed1: 30, bed2: 55, bed3: 90, bed5: 110, bed4: 140, bed6: 170, bed7: 210, bed8: 260, bed_pancake: 0, bed_teacup: 0 },
+      toy:     { ball: 20, bone: 40, duck: 60, carrot: 60, rope: 80, teddy: 120, waffle: 0, penguin: 0 },        // every toy she owns is out to play with
       trick:   { roll: 40, jump: 60, boogie: 80, spin: 100, wave: 130 }       // every trick learned takes its turn
     },
     // never for sale: only a Secret chest from beating a rival holds one
@@ -182,6 +183,30 @@
 
     // the Sweets counter: a new food at levels 15, 20 and 25
     sweets: { from: { ice: 13, muffin: 18, smoothie: 23 }, share: 0.22, melt: 18, bake: 6, hold: 16, blendSecs: 1.6 },
+    // "Pick your day": two of these are offered in the morning, and she chooses before buying food. Each gives and takes.
+    pick: {
+      busy: { extra: 4, pay: 1 },                     // more people, each pays one more
+      calm: { count: 0.75, patience: 1.35 },          // fewer people, who wait longer
+      juice: { drinks: 0.75, drinkPay: 2 },
+      toppings: { some: 0.97, two: 0.8, topPay: 1 },
+      friend: { visitor: true },
+      chest: { streak: 3 },                           // the streak chest needs this many fewer
+      waffles: { waffleShare: 0.85, wafflePay: 2, needs: 'waffle' },
+      treats: { sweetShare: 0.55, sweetPay: 2, needs: 'sweets' }
+    },
+    // a party order: one host with a long list, every few days. Paid item by item; all of it wins a chest.
+    party: { every: 5, on: 3, items: 6, moreEvery: 4, most: 9, fewer: 3, base: 45, per: 16 },
+    // her own dish: a couple of people a day ask for it by name; every recipe earns stars the more she makes it
+    dish: { asks: 2, extra: 3, stars: [6, 14, 28], coins: [10, 20, 30] },
+
+    // presents, never for sale: three are offered, one of each kind, and she picks one
+    gifts: {
+      wear: ['hat.cupcake', 'glasses.firework', 'back.partycape', 'apron.cook'],
+      corner: ['bed.bed_pancake', 'bed.bed_teacup', 'toy.waffle', 'toy.penguin'],
+      shop: ['shop.lanterns', 'shop.whisk', 'shop.frame', 'shop.cake'],
+      dishAt: [20, 60], starsPer: 2                  // her dish served this often; every second recipe to reach 3 stars
+    },
+
     // a challenge day after each of these levels: how many people may leave, and the twist
     // Each one tests what she has had a few levels to practise. The level does not move on until it is won.
     // allow: people who may leave; spoil: food that may burn or melt. After `ease` losses it gets one kinder each time.

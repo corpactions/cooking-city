@@ -110,6 +110,7 @@ def person(skin='#f1bd98', blush='#e88a7a', hair='#c9c7cc', style='bun', shirt='
         ball((0, -0.725, mz - 0.02), (0.19, 0.07, 0.105), mat('#6d2430', 0.5))
         box((0, -0.80, mz + 0.012), (0.25, 0.025, 0.07), mat(WHITE, 0.25), 0.012)
         tube([(-0.21, -0.72, mz - 0.08), (-0.11, -0.79, mz + 0.075), (0.11, -0.79, mz + 0.075), (0.21, -0.72, mz - 0.08)], 0.026, mat(lip, 0.4))
+        tube([(-0.21, -0.72, mz - 0.08), (-0.11, -0.79, mz - 0.125), (0.11, -0.79, mz - 0.125), (0.21, -0.72, mz - 0.08)], 0.024, mat(lip, 0.4))
         for s in (-1, 1):    # a little huff of steam
             for k, rr in enumerate((0.10, 0.08, 0.055)):
                 ball((s * (1.00 + k * 0.11), -0.20, 2.98 + k * 0.14), rr, mat('#ffffff', 0.5, emit=0.5))
@@ -120,10 +121,14 @@ def person(skin='#f1bd98', blush='#e88a7a', hair='#c9c7cc', style='bun', shirt='
     elif MOOD == 'impatient':
         tube([(-0.13, -0.745, mz - 0.03), (0, -0.775, mz + 0.035), (0.13, -0.745, mz - 0.03)], [0.012, 0.028, 0.012], mat(lip, 0.4))
     elif mouth == 'open' or MOOD == 'happy':
-        ball((0, -0.705, mz), (0.19, 0.075, 0.115), mat('#6d2430', 0.5))
-        ball((0, -0.765, mz + 0.062), (0.145, 0.028, 0.036), mat(WHITE, 0.25))
-        ball((0, -0.762, mz - 0.055), (0.11, 0.03, 0.045), mat('#d9646c', 0.45))
-        tube([(-0.195, -0.72, mz + 0.085), (0, -0.79, mz + 0.098), (0.195, -0.72, mz + 0.085)], 0.022, mat(lip, 0.4))
+        # a smiling open mouth: one lip line all the way round, meeting at the corners, with teeth and tongue inside it
+        top = [(-0.19, -0.725, mz + 0.062), (-0.09, -0.775, mz + 0.040), (0, -0.785, mz + 0.038), (0.09, -0.775, mz + 0.040), (0.19, -0.725, mz + 0.062)]
+        low = [(0.19, -0.725, mz + 0.062), (0.11, -0.772, mz - 0.050), (0, -0.790, mz - 0.078), (-0.11, -0.772, mz - 0.050), (-0.19, -0.725, mz + 0.062)]
+        ball((0, -0.722, mz - 0.008), (0.135, 0.062, 0.068), mat('#6d2430', 0.5))
+        ball((0, -0.766, mz + 0.020), (0.115, 0.022, 0.024), mat(WHITE, 0.25))
+        ball((0, -0.762, mz - 0.042), (0.080, 0.026, 0.028), mat('#d9646c', 0.45))
+        tube(top, [0.012, 0.022, 0.024, 0.022, 0.012], mat(lip, 0.4))
+        tube(low, [0.012, 0.024, 0.026, 0.024, 0.012], mat(lip, 0.4))
     else:
         tube([(-0.20, -0.71, mz + 0.06), (-0.09, -0.77, mz - 0.005), (0.09, -0.77, mz - 0.005), (0.20, -0.71, mz + 0.06)],
              [0.012, 0.030, 0.030, 0.012], mat(lip, 0.4))
@@ -518,7 +523,7 @@ FURS = {
     'teal': (('#3fa9ac', '#a8e4e2', '#2c888c'), ('#4ab6b8', '#36979a', '#62c4c4'), ('#bcecea', '#a2deda'), ('#308e92', '#24767a', '#3fa9ac')),
 }
 FURS['galaxy'] = (('#4b2a8a', '#9a7cf0', '#2c1660'), ('#57329c', '#40217a', '#6c44b8'), ('#c9b4ff', '#a98ee8'), ('#3a1d70', '#2a1254', '#4b2a8a'))
-BODY_ITEMS = ('back', 'paws')   # these stay put when her head tips over for a nap
+BODY_ITEMS = ('back', 'paws', 'apron')   # these stay put when her head tips over for a nap
 
 
 def face_front(x, z):
@@ -948,6 +953,14 @@ def dress(item):
     """Adds one wearable and returns its objects. None of them hides her collar or name tag."""
     before = set(bpy.data.objects)
     slot, kind = item.split('.')
+    import rewards                                        # earned things live in their own file
+    if item in rewards.WEARS:
+        rewards.WEARS[item]()
+        made = set(bpy.data.objects) - before
+        for o in made:
+            o['worn'] = True
+            o['body'] = slot in BODY_ITEMS
+        return made
     {'hat': hat, 'glasses': glasses, 'bow': bow, 'back': back, 'paws': paws}[slot](kind)
     made = set(bpy.data.objects) - before
     for o in made:

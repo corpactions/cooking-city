@@ -102,7 +102,10 @@
     var special = (extra && extra.special) || '';
     var top = Object.keys(config.plan).length, row = config.plan[Math.min(k.level, top)], rnd = random(day * 977 + (seed || 0) * 131);
     var h = config.hints[hint] || config.hints.sunny;
-    var count = row.count + h.extra + (special === 'parade' ? 2 : 0), length = count * (row.gap || config.secondsPerCustomer), list = [];
+    var perk = (extra && extra.perk) || {}, party = (extra && extra.party) || 0;
+    var count = row.count + h.extra + (special === 'parade' ? 2 : 0) + (perk.extra || 0) - (party ? config.party.fewer : 0);
+    if (perk.count) count = Math.round(count * perk.count);
+    var length = count * (row.gap || config.secondsPerCustomer), list = [];
     function pick(a) { return a[Math.floor(rnd() * a.length)]; }
     function share(table) { var best = 0; Object.keys(table).forEach(function (l) { if (k.level >= +l) best = table[l]; }); return best; }
     var menu = MENU.list.filter(function (id) { return available(k, id) && id !== 'tower+blue'; });
@@ -116,9 +119,9 @@
     var bigs = menu.filter(function (id) { return MENU.big[id]; }), newest = bigs.slice().sort(function (a, b) { return k.bigAt[MENU.big[b]] - k.bigAt[MENU.big[a]]; })[0];
     function food() {
       if (bigs.length && rnd() < config.bigShare) return rnd() < 0.5 ? newest : pick(bigs);
-      var base = k.waffle && rnd() < ((extra && extra.waffleShare) || 0.4) ? 'waffle' : 'pancake';
-      var some = k.toppings.length ? (special === 'sweet' ? 0.95 : 0.66) : 0;
-      return choose(base, some, k.toppings.length > 1 ? share(config.twoToppingShare) : 0);
+      var base = k.waffle && rnd() < (perk.waffleShare || (extra && extra.waffleShare) || 0.4) ? 'waffle' : 'pancake';
+      var some = k.toppings.length ? (perk.some || (special === 'sweet' ? 0.95 : 0.66)) : 0;
+      return choose(base, some, k.toppings.length > 1 ? (perk.two || share(config.twoToppingShare)) : 0);
     }
     function drink() {
       var base = k.cocoa && (h.favor === 'cocoa' ? rnd() < 0.8 : rnd() < 0.3) ? 'cocoa' : 'lemon';
@@ -132,10 +135,10 @@
     }
     var sweets = ['ice', 'muffin', 'smoothie'].filter(function (s) { return k.sweets && k.sweets[s]; });
     if (extra && extra.sweetOnly) sweets = sweets.filter(function (s) { return s === extra.sweetOnly; });
-    var sweetShare = (extra && extra.sweetShare) || (config.sweets && config.sweets.share) || 0;
+    var sweetShare = perk.sweetShare || (extra && extra.sweetShare) || (config.sweets && config.sweets.share) || 0;
     function one() {
       if (sweets.length && rnd() < sweetShare) return sweet(pick(sweets));
-      var drinkChance = h.favor === 'lemon' || h.favor === 'cocoa' ? 0.55 : h.favor === 'pancake' ? 0.15 : 0.28;
+      var drinkChance = perk.drinks || (h.favor === 'lemon' || h.favor === 'cocoa' ? 0.55 : h.favor === 'pancake' ? 0.15 : 0.28);
       return rnd() < drinkChance ? drink() : food();
     }
     var seen = [];                                   // nobody comes twice in one day
@@ -164,6 +167,15 @@
       }
       list[at] = { at: list[at].at, who: id, want: want };
     });
+    if (party) {                                     // the party host comes a little way in
+      var spot = Math.max(2, Math.floor(count * 0.3));
+      while (list[spot] && (list[spot].who === 'banker' || VISITORS.byId[list[spot].who])) spot++;
+      if (list[spot]) {
+        var order = [];
+        for (var p = 0; p < party; p++) order.push(p % 3 === 2 ? drink() : food());
+        list[spot] = { at: list[spot].at, who: list[spot].who, want: order, party: true };
+      }
+    }
     return list;
   }
 
@@ -177,7 +189,9 @@
     this.patience = Math.max(config.patienceFloor, row.patience * (opts.patienceScale || 1) * this.kit.patience);
     this.special = opts.special || '';
     this.plan = opts.customers || plan(config, day, this.kit, opts.hint, opts.seed, { special: this.special, visitors: opts.visitors, two: opts.two, sweetShare: opts.sweetShare,
-      sweetOnly: opts.sweetOnly, waffleShare: opts.waffleShare });
+      sweetOnly: opts.sweetOnly, waffleShare: opts.waffleShare, perk: opts.perk, party: opts.party });
+    this.perk = opts.perk || {};
+    this.made = {};                                  // how many of each thing she served today, for recipe stars
     if (opts.pace) this.plan.forEach(function (c) { c.at = Math.round(c.at * opts.pace * 10) / 10; });
     this.regulars = opts.regulars || {};
     this.regularsServed = [];
@@ -208,7 +222,7 @@
     this.events = [];
     this.stats = { moneyIn: 0, food: 0, stars: 0, served: 0, missed: 0, wrong: 0, burnt: 0, burntCost: 0, soldOut: 0,
       binned: 0, spilled: 0, wasted: 0, leftover: 0, lemons: 0, pancakes: 0, waffles: 0, tips: 0,
-      quick: 0, topped: 0, bonus: 0, sweetFood: 0, melted: 0, items: { waffle: 0, pancake: 0, topped: 0, ice: 0, muffin: 0, smoothie: 0 } };
+      quick: 0, topped: 0, parties: 0, bonus: 0, sweetFood: 0, melted: 0, items: { waffle: 0, pancake: 0, topped: 0, ice: 0, muffin: 0, smoothie: 0 } };
   }
 
   var P = Shop.prototype;
@@ -252,10 +266,10 @@
 
   /* How her streak stands: people so far, and how much of the time is left (1 to 0). */
   P.streak = function () {
-    var S = this.cfg.chest.streak, t = this.t;
-    if (this.practice || this.kit.level < S.fromLevel || this.chests >= S.perDay) return { count: 0, need: S.need, left: 0 };
+    var S = this.cfg.chest.streak, t = this.t, need = S.need - ((this.perk && this.perk.streak) || 0);
+    if (this.practice || this.kit.level < S.fromLevel || this.chests >= S.perDay) return { count: 0, need: need, left: 0 };
     var run = this.run.filter(function (at) { return t - at < S.secs; });
-    return { count: run.length, need: S.need, left: run.length ? 1 - (t - run[0]) / S.secs : 0 };
+    return { count: run.length, need: need, left: run.length ? 1 - (t - run[0]) / S.secs : 0 };
   };
 
   P.keepStreak = function () {
@@ -263,7 +277,7 @@
     if (this.practice || this.kit.level < S.fromLevel || this.chests >= S.perDay) return;
     this.run = this.run.filter(function (at) { return t - at < S.secs; });
     this.run.push(t);
-    if (this.run.length < S.need) return;
+    if (this.run.length < S.need - ((this.perk && this.perk.streak) || 0)) return;
     this.run = [];
     this.chests++;
     this.openChest('streak');
@@ -360,9 +374,11 @@
     for (var k = 0; k < order.length; k++) if (!this.slots[order[k]]) { free = order[k]; break; }
     var mood = this.practice ? '' : temper(p.who);
     var patience = (this.patience + (p.want.length - 1) * this.cfg.patiencePerItem) * (this.cfg.temper[mood] || 1);
-    var c = { who: p.who, items: p.want.map(function (w) { return { want: w, done: false }; }), left: patience, patience: patience };
+    if (p.party) patience = this.cfg.party.base + p.want.length * this.cfg.party.per * (this.patience / 31);
+    var c = { who: p.who, items: p.want.map(function (w, n) { var it = { want: w, done: false }; if (p.dishAt === n) it.dish = true; return it; }), left: patience, patience: patience };
+    if (p.party) { c.party = true; mood = ''; }
     var self = this;
-    if (!this.practice && !VISITORS.byId[c.who] && this.day >= this.cfg.unicorn.fromDay) this.luckyTurn(c);
+    if (!this.practice && !c.party && !VISITORS.byId[c.who] && this.day >= this.cfg.unicorn.fromDay) this.luckyTurn(c);
     if (this.regulars[c.who] && !this.practice) c.regular = this.regulars[c.who];
     var rare = VISITORS.byId[c.who];
     if (rare) {                                      // visitors are in no rush
@@ -375,7 +391,7 @@
     this.slots[free] = c;
     this.arrivedAt = this.t;
     this.emptyAt = null;
-    this.emit('arrive', { slot: free, who: c.who, soldOut: !!c.soldOut, temper: mood, rare: !!rare, regular: c.regular });
+    this.emit('arrive', { slot: free, who: c.who, party: !!c.party, soldOut: !!c.soldOut, temper: mood, rare: !!rare, regular: c.regular });
     return true;
   };
 
@@ -894,6 +910,13 @@
       delete this.pouring[give.i];
     }
     if (this.special === 'birthday') coins += 1;
+    var made = parse(item.want), perk = this.perk;       // what today's picked card pays on top
+    if (isDrink(item.want)) coins += perk.drinkPay || 0;
+    if (made.base === 'waffle') coins += perk.wafflePay || 0;
+    if (isSweet(made.base)) coins += perk.sweetPay || 0;
+    coins += (perk.topPay || 0) * made.tops.length;
+    if (item.dish) coins += cfg.dish.extra;
+    if (!this.practice) this.made[item.want] = (this.made[item.want] || 0) + 1;
     this.hand = null;
     item.done = true;
     item.out = false;
@@ -912,7 +935,7 @@
       this.lastServe = this.t;
       this.stats.stars++;
       this.stats.served++;
-      coins += this.kit.register + (this.on('honey') ? 3 : 0) + (this.on('colors') ? 2 : 0);
+      coins += this.kit.register + (perk.pay || 0) + (this.on('honey') ? 3 : 0) + (this.on('colors') ? 2 : 0);
       this.stats.tips += tip + combo;
     }
     if (this.on('double')) coins *= 2;
@@ -924,6 +947,7 @@
       this.emit('leave', { slot: slot, who: c.who, happy: true });
       if (c.rare && !this.practice) this.power(c.who, slot);
       this.keepStreak();
+      if (c.party && !partial && !this.practice) { this.stats.parties++; this.openChest('party', 'medium'); }
     }
   };
 

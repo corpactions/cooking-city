@@ -22,11 +22,17 @@ def hair_of(style, col, rnd):
     def shape(parts, smooth=4):
         blob(parts, hm, voxel=0.028, smooth=smooth)
 
-    def curls(centre, radius, n, size):
+    def curls(centre, radius, n, size, face=False):
         for _ in range(n):
             d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
-            ball(centre + d * radius, rnd.uniform(size * 0.8, size * 1.15), hm, seg=10)
-        ball(centre, radius, hm)
+            p, big = centre + d * radius, rnd.uniform(size * 0.8, size * 1.15)
+            if face and p.y < -0.30 and p.z < 3.08 and abs(p.x) < 0.66:       # keep the eyes and brows clear
+                continue
+            ball(p, big, hm, seg=10)
+        if face:      # the filling behind sits further back, so it cannot show through over the face
+            ball(centre + Vector((0, 0.18, 0.10)), radius * 0.86, hm)
+        else:
+            ball(centre, radius, hm)
 
     fringe = [((x, -0.50 + abs(x) * 0.14, 3.20 - abs(x) * 0.10), (0.24, 0.20, 0.17)) for x in (-0.46, -0.23, 0, 0.23, 0.46)]
     if style == 'bob':
@@ -56,7 +62,7 @@ def hair_of(style, col, rnd):
         for s in (-1, 1):
             curls(Vector((s * 0.72, 0.02, 3.40)), 0.36, 150, 0.085)
     elif style == 'afro':
-        curls(Vector((0, 0.32, 3.00)), 0.98, 620, 0.12)
+        curls(Vector((0, 0.32, 3.00)), 0.98, 620, 0.12, face=True)
         for i in range(17):
             a = math.pi * i / 16
             ball((-math.cos(a) * 0.74, -0.44 - math.sin(a) * 0.10, 2.82 + math.sin(a) * 0.46), 0.13, hm, seg=12)
@@ -133,8 +139,13 @@ def outfit(kind, sm, rnd):
         for s in (-1, 1):
             ball((s * 0.20, -0.34, 1.67), (0.25, 0.10, 0.10), white, rot=(0, s * 30, 0))
     elif kind == 'stripes':
-        for z in (1.28, 0.96):
-            tube([(x, -0.66 * math.sqrt(max(1 - (x / 0.80) ** 2, 0.02)) - 0.005, z) for x in [-0.62 + i * 0.1033 for i in range(13)]], 0.055, am)
+        # bands that hug the sweater: the body narrows toward the shoulders, so the band follows its width at that height
+        for z, rad in ((1.22, 0.778), (0.92, 0.797)):
+            pts = []
+            for i in range(25):
+                a = math.radians(-78 + 156 * i / 24)
+                pts.append((rad * math.sin(a), -0.66 * rad * math.cos(a), z))
+            tube(pts, [0.012] + [0.05] * 23 + [0.012], am)
     elif kind == 'overalls':
         for s in (-1, 1):
             tube([(s * 0.34, -0.45, 1.62), (s * 0.32, -0.58, 1.05)], 0.07, am)
