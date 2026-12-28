@@ -13,7 +13,7 @@ sys.argv = keep
 import bpy
 from mathutils import Vector, Matrix
 from lib import *
-import food, more, extra2, sweets, parts, truck, soda
+import food, more, extra2, sweets, parts, truck, soda, cupcake
 
 MENU = json.load(open(os.path.join(HERE, '..', 'menu.json')))
 BIG = {'pancake+cream+berry+blue', 'waffle+cream+choc+banana', 'waffle+cream+berry+pinkice', 'pancake+sprinkle+vanilla+pinkice',
@@ -215,6 +215,8 @@ def dish(item):
         if base in ('pancake', 'waffle'): cake(base, tops)
         elif base == 'taco': truck.taco(*tops, plate=food.plate)
         elif base == 'muffin': muffin_dish(tops)
+        elif base == 'cupcake':
+            food.plate(); sweets._at(cupcake.cupcake(*(tops + [None])[:2]), 0, 0, 0.10, 1.34)
         elif base in FLAVOR: ice_dish([base] + tops)
         elif base == 'tower': tower(tops)
         else: drink(base, tops)
@@ -302,6 +304,10 @@ TOOLS = {}
 for s in ('dark', 'burnt', 'waffle_raw', 'waffle_dark', 'waffle_burnt', 'muffin_raw', 'muffin_burnt'):
     TOOLS['cook_' + s] = cooker(s)
 TOOLS['cupbase'] = cupbase
+for c in cupcake.FROST:
+    TOOLS['frost_' + c] = cupcake.bag(c)
+for c in cupcake.TOPPERS:
+    TOOLS['deco_' + c] = (lambda k: lambda: cupcake.topper(k))(c)
 
 
 # ---------- the taco truck ----------

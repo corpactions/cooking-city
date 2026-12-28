@@ -498,7 +498,7 @@ h1 { color: #4a240f; }
 .news .goaltext img { display: inline-block; }
 .news + .hubpills { top: 8px; }
 /* everything on Rosy's shelf shows at once: four across, up to three rows */
-.wearables { height: 344px; gap: 7px; padding: 4px 0; overflow: hidden; }
+.wearables { height: 344px; gap: 7px; padding: 4px 0; overflow-x: hidden; overflow-y: auto; }
 .wearable { width: 164px; height: 106px; font-size: 18px; border-radius: 20px; }
 .wearable > img { width: 90px; height: 50px; }
 .wearable .pet { width: 46px; height: 52px; }
@@ -576,7 +576,9 @@ h1 { color: #4a240f; }
 /* Rosy's card sits wholly on the screen */
 .dress .sheet { top: 6px; padding-top: 10px; padding-bottom: 10px; gap: 6px; }
 .dress .wearables { height: 326px; gap: 4px; padding: 3px 0; }
-.dress .wearable { height: 104px; }
+.dress .wearable { height: 104px; padding-top: 14px; }      /* the rarity tag never sits on the picture */
+.dress .wearables.many .wearable { height: 130px; padding-top: 14px; }      /* bigger pictures; the third row peeks out, so she knows to swipe */
+.dress .wearables.many .pet.hat:not(.mystery) { width: 62px; height: 66px; }
 /* the pointing hand never takes the tap meant for what it points at */
 .hand, .hand * { pointer-events: none !important; }
 /* savings card beside Rosy */
@@ -726,7 +728,7 @@ h1 { color: #4a240f; }
 .pause .sheet { padding-top: 34px; gap: 18px; }
 .medal { position: relative; width: 260px; height: 250px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle, #fff7c9 0 38%, #ffd972 70%, #ffb84a 100%); border: 6px solid #fff; box-shadow: 0 0 0 5px #c98f52, 0 10px 20px #0004; }
 .chips { display: flex; gap: 14px; }
-.sidechip { width: 168px; padding: 8px 0; border-radius: 26px; background: #fff; border: 3px solid #d9a562; box-shadow: 0 4px 0 #c98f52; display: flex; flex-direction: column; align-items: center; }
+.chip { width: 168px; padding: 8px 0; border-radius: 26px; background: #fff; border: 3px solid #d9a562; box-shadow: 0 4px 0 #c98f52; display: flex; flex-direction: column; align-items: center; }
 .chip img, .chip .bigstar { width: 52px; height: 52px; object-fit: contain; font-style: normal; font-size: 50px; line-height: 52px; color: #ffb41f; }
 .chip b { font-size: 36px; }
 .chip span { font-size: 20px; color: #7a4a2a; }
@@ -1144,8 +1146,8 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 .want .dishtag { position: absolute; left: -2px; top: -4px; width: 26px; height: 26px; border-radius: 50%; background: #ffd23a; border: 2px solid #fff; color: #7a3a00; font-size: 17px; line-height: 24px; text-align: center; }
 .sheet.top .dishbig { width: 280px; height: 230px; object-fit: contain; animation: popin .35s cubic-bezier(.3,1.6,.5,1); }
 .picks2 { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.sidechip { width: 100px; height: 92px; border-radius: 26px; border: 5px solid #d9b98a; background: #fff; padding: 2px; }
-.sidechip img { width: 100%; height: 100%; object-fit: contain; }
+.dishes .chip { width: 100px; height: 92px; border-radius: 26px; border: 5px solid #d9b98a; background: #fff; padding: 2px; }
+.dishes .chip img { width: 100%; height: 100%; object-fit: contain; }
 .chip.on { border-color: #3fae52; background: #e6f9d8; box-shadow: 0 0 16px #6fd66f; }
 .namerow { display: flex; gap: 12px; align-items: center; }
 .namerow input { width: 380px; height: 64px; border-radius: 22px; border: 5px solid #e0a53a; font-family: inherit; font-weight: bold; font-size: 30px; text-align: center; color: #3a1d0c; -webkit-user-select: text; user-select: text; outline: none; -webkit-appearance: none; appearance: none; background: #fff; }
@@ -1158,7 +1160,8 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 .dishes .sheet.top { gap: 8px; padding-top: 14px; padding-bottom: 14px; }
 .dishes .sheet h1 { margin: 0; font-size: 36px; } .dishes .sheet p { margin: 0; font-size: 22px; }
 .sheet.top .dishbig { width: 200px; height: 164px; }
-.dishes .chip { width: 76px; height: 72px; border-width: 4px; border-radius: 20px; }
+.dishes .chip { width: 76px; height: 72px; border-width: 4px; border-radius: 20px; padding: 0; justify-content: center; }
+.dishes .picks2 .chip img { width: 62px; height: 58px; flex: none; }
 .dishes .picks2 { gap: 6px; }
 .dishes .big { min-height: 80px; }
 .dishes .speak { width: 60px; height: 60px; padding: 0; }
@@ -1272,3 +1275,21 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 .says { display: flex; align-items: center; gap: 12px; }
 .says img { height: 110px; width: auto; flex: none; }
 .says p { background: #fff; border: 3px solid #8a4b22; border-radius: 26px; padding: 12px 16px; font-size: 22px; }
+.jarpage .pill.coins { height: 62px; padding: 0 22px; gap: 10px; flex: none; }
+.wearable .pet.mystery.hat { clip-path: none; transform: none; flex: none; width: 126px; height: 140px; margin: 14px 0 -102px; }     /* the whole secret shape, drawn big and clear of its tag */
+.wearable .pet.mystery.glasses { clip-path: none; transform: none; flex: none; width: 100px; height: 112px; margin: -22px 0 -46px; }
+.wearable .pet.mystery.bow { clip-path: none; transform: none; flex: none; width: 110px; height: 123px; margin: -14px 0 -61px 46px; }
+.wearable .pet.mystery.back { flex: none; width: 68px; height: 76px; margin: -8px 0 -18px; }
+.dress .wearables.many .pet.mystery.hat { margin-bottom: -92px; }
+/* decorating a cupcake: the bar stands where the tray was */
+.decobar { position: absolute; border-radius: 30px; background: linear-gradient(#fffdf6, #ffeccb); border: 4px solid var(--edge); box-shadow: 0 6px 0 #c98f52; z-index: 4; }
+.decokey { z-index: 5; border-radius: 22px; background: #fff; border: 4px solid #d9a562; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.decokey img { position: relative; height: 90px; width: 92px; object-fit: contain; }
+.decokey.star img { height: 66px; margin-bottom: 12px; }
+.decokey.cherry img { height: 68px; margin-bottom: 11px; }
+.decokey span { position: relative; font-size: 24px; font-weight: bold; color: var(--ink); line-height: 34px; }
+.decokey i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #bdeac4; }
+.decokey.held { border-color: #1d8044; }
+.decokey.held img { animation: squeeze .5s ease-in-out infinite; }
+@keyframes squeeze { 50% { transform: scale(.9, 1.06) translateY(3px); } }
+.decokey.dim { opacity: .35; }

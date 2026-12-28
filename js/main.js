@@ -437,7 +437,7 @@
     stopDay();
     show('jarpage', backdrop() + '<div class="sheet"><h1>' + B.jarTitle + '</h1>' + pic(jarPic(), 'bigjar') + '<b class="jarcount">' + pic('coin') + ' ' + (save.jarCoins || 0) + '</b>' +
       '<p>' + B.jarWhy.replace('{n}', CONFIG.bills.repair) + '</p><div class="jarrow"><button class="big" data-in' + (save.coins > 0 ? '' : ' disabled') + '>+ ' + step + '</button>' +
-      '<button class="big gold" data-out' + (save.jarCoins > 0 ? '' : ' disabled') + '>&minus; ' + step + '</button></div><p>' + coinsPill() + '</p>' +
+      '<button class="big gold" data-out' + (save.jarCoins > 0 ? '' : ' disabled') + '>&minus; ' + step + '</button></div>' + coinsPill('coins') +
       SPEAKER + '<button class="big" data-back>' + CHECK + TEXT.close + '</button></div>');
     on('[data-say]', function () { Sound.say(B.jarTitle + '. ' + B.jarWhy.replace('{n}', CONFIG.bills.repair)); });
     on('[data-in]', function () { if (Career.jarMove(CONFIG, save, 1)) { store(); Sound.play('coin'); } jarScreen(); });
@@ -803,7 +803,7 @@
     show('dress', backdrop() + '<div class="sheet top">' + shopHead('rosy') +
       '<div class="stagebox">' + goalBar() + pic(wear.bed || 'cushion', 'bedpic') + '<div class="petter">' + petHtml(wear, it && cat === 'trick' ? 'happy' : '') + '</div>' +
       '<div class="toys">' + toys.map(function (k) { return pic('toy_' + k); }).join('') + '</div></div>' +
-      '<div class="cats">' + cats + '</div><div class="wearables" data-cat="' + cat + '">' + things + '</div>' +
+      '<div class="cats">' + cats + '</div><div class="wearables' + (Object.keys(CONFIG.pet[cat]).length > 12 ? ' many' : '') + '" data-cat="' + cat + '">' + things + '</div>' +
       '<div class="row act">' + act + '<button class="plain" data-done>' + CHECK + TEXT.close + '</button></div></div>');
     screen.querySelector('.wearables').scrollTop = from;
     on('.rar', function (b) { popup(b.classList.contains('secret') ? 'secret' : 'rarity'); });
@@ -840,7 +840,7 @@
 
   /* ---------- decorating ---------- */
   // the middle of each thing in room(): the star sits right on it (the lights hang lower once a set is bought)
-  var SPARK = { wall: [642, 318], lights: [150, 186], art: [384, 350], plant: [66, 512], counter: [150, 660], rosy: [374, 590] };
+  var SPARK = { wall: [642, 318], lights: [150, 186], art: [384, 350], plant: [66, 512], counter: [150, 628], rosy: [500, 590] };
   function decorate(teaching, spot, choice) {
     var look = { use: {} };
     Career.SPOTS.forEach(function (k) { look.use[k] = save.use[k] || 'cozy'; });
@@ -918,6 +918,7 @@
     sprinkle: { text: 'cardSprinkle', book: 'bookSprinkle', art: ['k_top_sprinkle', 'p_pancake_sprinkle'], who: 'boy', want: ['pancake+sprinkle'] },
     ice: { text: 'cardIce', book: 'bookIce', art: ['k_top_pink', 'p_pinkice'], who: 'girl', want: ['pinkice'] },
     muffin: { text: 'cardMuffin', book: 'bookMuffin', art: ['k_mix_muffin', 'k_cook_muffin', 'p_muffin'], who: 'boy', want: ['muffin'] },
+    cupcake: { text: 'cardCupcake', book: 'bookCupcake', art: ['p_muffin', 'k_frost_fpink', 'k_deco_cherry', 'p_cupcake_fpink_cherry'], who: 'girl', want: ['cupcake+fpink+cherry'] },
     smoothie: { text: 'cardSmoothie', book: 'bookSmoothie', art: ['k_jug_milk', 'k_top_berry', 'p_milk_berry'], who: 'woman', want: ['milk+berry'] },
     // the big recipes, each with its own card and a practice go the first morning it can be ordered
     berrycloud: { text: 'cardBerrycloud', book: 'bookBerrycloud', art: ['k_top_cream', 'k_top_berry', 'k_top_blue', 'p_pancake_cream_berry_blue'], who: 'grandma', want: ['pancake+cream+berry+blue'] },
@@ -969,6 +970,7 @@
     var sweets = homeKit().sweets;
     ['ice', 'muffin', 'smoothie'].forEach(function (k) { if (sweets[k]) list.push(k); });
     var kit = homeKit();
+    if (kit.cupcake) list.push('cupcake');
     Object.keys(CONFIG.bigAt).forEach(function (k) { if (Logic.available(kit, LESSONS[k].want[0])) list.push(k); });
     return list.filter(function (k) { return !save.seen[k]; });
   }
@@ -1166,7 +1168,7 @@
 
   /* The picture book of everything unlocked so far. */
   function book(back) {
-    var keys = ['pancake', 'cream', 'lemon', 'bin', 'berry', 'waffle', 'spot', 'blue', 'choc', 'cocoa', 'banana', 'sprinkle', 'ice', 'muffin', 'smoothie', 'truck', 'berrycloud', 'choconana', 'dream', 'rainbow', 'split', 'tower', 'stars', 'sheet', 'shop', 'pet', 'decor', 'supplies', 'hints', 'goals', 'stickers', 'pick', 'party', 'dish', 'price', 'rent', 'taxes', 'jar', 'gift'];
+    var keys = ['pancake', 'cream', 'lemon', 'bin', 'berry', 'waffle', 'spot', 'blue', 'choc', 'cocoa', 'banana', 'sprinkle', 'ice', 'muffin', 'cupcake', 'smoothie', 'truck', 'berrycloud', 'choconana', 'dream', 'rainbow', 'split', 'tower', 'stars', 'sheet', 'shop', 'pet', 'decor', 'supplies', 'hints', 'goals', 'stickers', 'pick', 'party', 'dish', 'price', 'rent', 'taxes', 'jar', 'gift'];
     var pages = keys.filter(function (k) { return k === 'pancake' || k === 'cream' || k === 'lemon' || k === 'stars' || save.seen[k]; });
     var at = 0;
     function page() {
@@ -1279,7 +1281,7 @@
       (r.challenge ? '<div class="trophyline">' + pic(faceOf(r.challenge.rival) + (r.challenge.rival === 'boss' ? (r.challenge.won ? '_sad' : '_happy') : '_happy')) + '<span>' +
         (r.challenge.rival === 'boss' ? (r.challenge.won ? TEXT.bossWon : TEXT.bossLost) : TEXT.rivals[r.challenge.rival][r.challenge.won ? 'win' : 'lose']) + '</span></div>' : '') +
       (r.regular ? '<div class="trophyline">' + pic(r.regular.id + '_happy') + '<span>' + (r.regular.prize ? TEXT.regularGift.replace('{n}', r.regular.name)
-        : r.regular.next ? TEXT.regularHeart.replace('{n}', r.regular.name).replace('{h}', r.regular.hearts).replace('{m}', r.regular.next - r.regular.hearts) : '') + '</span></div>' : '') +
+        : r.regular.next ? TEXT[r.regular.hearts === 1 ? 'regularHeartOne' : 'regularHeart'].replace('{n}', r.regular.name).replace('{h}', r.regular.hearts).replace('{m}', r.regular.next - r.regular.hearts) : '') + '</span></div>' : '') +
       billNotes(r) +
       (r.priced ? '<div class="trophyline priceline">' + pic(dishPic(r.priced.id)) + '<span>' + TEXT.price.result.replace('{p}', TEXT.price[r.priced.pick]).replace('{n}', r.priced.sold).replace('{c}', r.priced.coins) + '</span></div>' : '') +
       (r.stickers.length ? '<div class="newstickers"><span>' + TEXT.sticker + '</span>' + r.stickers.map(function (id) { return pic(id + '_happy'); }).join('') + '</div>' : '') +
@@ -1590,8 +1592,8 @@
     sw.register('sw.js').then(function (reg) {
       ready(reg.waiting);
       reg.addEventListener('updatefound', function () {
-        var next = reg.installing;
-        next.addEventListener('statechange', function () { if (next.state === 'installed') ready(next); });
+        var next = reg.installing, again = !!reg.active;        // the very first install is not an update
+        next.addEventListener('statechange', function () { if (again && next.state === 'installed') ready(next); });
       });
       var look = function () { if (!document.hidden) reg.update().catch(function () {}); };
       look();

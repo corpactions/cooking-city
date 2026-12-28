@@ -51,9 +51,12 @@
     cardTower: 'Big recipe: Blueberry Tower! Make two plain pancakes. Tap one plate, then the other to stack them. Add cream and blueberries.',
     bookBerrycloud: 'Berry Cloud Pancake', bookChoconana: 'Choco-Nana Waffle', bookDream: 'Strawberry Dream', bookRainbow: 'Rainbow Pancake', bookSplit: 'Banana Split Waffle', bookTower: 'Blueberry Tower',
     cardMuffin: 'Muffins! Tap the muffin mix, then an empty cooker. A glass lid bakes it. Tap when it pops up.',
+    cardCupcake: 'Cupcakes! Tap a baked muffin. Hold a bag until the swirl is full. Then tap the topper they want.',
     cardSmoothie: 'Smoothies! Hold the milk jug. Let go at the green line. Then tap a fruit and it blends!',
     bookIce: 'Ice cream',
     bookMuffin: 'Muffins',
+    bookCupcake: 'Cupcakes',
+    deco: { fpink: 'Pink', fblue: 'Blue', fyellow: 'Yellow', cherry: 'Cherry', star: 'Star', candle: 'Candle' },
     bookSmoothie: 'Smoothies',
     challengeBadge: 'Challenge day!',
     challengeName: { rush: 'Rush Hour', critic: 'The Food Critic', icecream: 'Ice Cream Party', birthday: 'Birthday Party', superrush: 'Super Rush', boss: 'The Master Chef Showdown' },
@@ -123,6 +126,7 @@
     regularBadge: 'A regular!',
     regularHow: '{n} will keep coming back for the same thing. Each time you serve them, you get a heart. Hearts bring presents!',
     regularHeart: '{n} now has {h} hearts. {m} more for a present!',
+    regularHeartOne: '{n} now has 1 heart. {m} more for a present!',
     regularGift: '{n} brought you a present!',
     trophies: 'Trophies',
     movedBadge: 'We are moving!',
@@ -143,7 +147,7 @@
       ['k_top_sprinkle', 'Sprinkles, an aquarium and Jungle style'], ['bg_wall_stand', 'Your beach stand and a super register'], ['aquarium', 'A grand aquarium and paying rent'],
       ['p_pinkice', 'Ice cream and the Winter style'], ['cookbook', 'Recipe book'], ['goldbell', 'A golden bell, taxes and your city'], ['art_ocean', 'Egg timer and the Ocean style'],
       ['p_waffle', 'Bigger orders'], ['p_muffin', 'Muffins and a stand mixer'], ['art_farm', 'Juicer and the Farm style'], ['cookbook', 'A better recipe book and the rainy-day jar'],
-      ['bg_wall_fair', 'Your night fair stall'], ['art_castle', 'The Castle style'], ['p_milk_berry', 'Smoothies and a party popper'], ['mixer', 'A better mixer and your own prices'],
+      ['bg_wall_fair', 'Your night fair stall and cupcakes'], ['art_castle', 'The Castle style'], ['p_milk_berry', 'Smoothies and a party popper'], ['mixer', 'A better mixer and your own prices'],
       ['art_sakura', 'The Blossom style'], ['trophy', 'Golden chef trophy'], ['popper', 'A bigger party popper'], ['p_pancake_cream_berry', 'Rush hour!'],
       ['s_chest_big', 'Almost at the top'], ['boss_angry', 'The Master Chef!']
     ],
@@ -156,6 +160,13 @@
     sure: 'Tap again to restart',
     newTitle: 'What\u2019s new',
     notes: [                                             // newest first, one short line each; add a block with each release
+      [11, [
+        'All of Rosy\u2019s hats can be reached: swipe the list up.',
+        'Secret things show their shapes clearly.',
+        'Daily goals and your first regular now come on day 5.',
+        'Cupcakes from level 21: swirl on frosting and add a topper.',
+        'Pictures, boxes and labels sit neatly, and nothing gets covered.'
+      ]],
       [10, [
         'Mr. Banker teaches rent from level 12 and taxes from level 15.',
         'Your taxes build a city, and a rainy-day jar comes at level 20.',

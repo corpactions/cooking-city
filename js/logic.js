@@ -13,7 +13,8 @@
      Drinks are "lemon" (orange juice), "cocoa" and "milk" (a smoothie); ice cream starts with its first scoop. */
   var MENU = typeof require === 'function' && typeof module === 'object' ? require('./menu.js') : root.MENU;
   function parse(want) { var a = want.split('+'); return { base: a[0], tops: a.slice(1) }; }
-  var SWEET = { vanilla: 'ice', pinkice: 'ice', muffin: 'muffin', milk: 'smoothie' };
+  var SWEET = { vanilla: 'ice', pinkice: 'ice', muffin: 'muffin', cupcake: 'muffin', milk: 'smoothie' };
+  var FROSTS = ['fpink', 'fblue', 'fyellow'], DECOS = ['cherry', 'star', 'candle'];
   function isSweet(base) { return !!SWEET[base]; }
   /* Which of the things a rival cares about an order counts towards. */
   function counts(want) {
@@ -40,6 +41,7 @@
     if ((w.base === 'taco' || w.base === 'soda' || w.base === 'lemonade') !== !!k.truck) return false;   // the truck sells tacos, soda and lemonade, and only the truck
     if (w.base === 'waffle' && !k.waffle) return false;
     if (w.base === 'muffin' && !k.sweets.muffin) return false;
+    if (w.base === 'cupcake') return !!k.cupcake;        // its frosting and topper are not things from the tray
     if (isIce(w.base) && !k.sweets.ice) return false;
     if (w.base === 'milk' && !k.sweets.smoothie) return false;
     if (w.base === 'cocoa' && !k.cocoa) return false;
@@ -50,6 +52,7 @@
   var VISITORS = typeof require === 'function' && typeof module === 'object' ? require('./visitors.js') : root.VISITORS;
   var ANIMAL = /^(cat|bunny|bear|panda|fox|mouse|pig|koala|frog|tiger|polar|raccoon|lion|hamster|wolf|monkey|deer)$/;
   function plateKey(cfg, p) {
+    if (p.base === 'cupcake') return [p.base].concat(p.tops).join('+');
     return [p.base].concat(cfg.toppings.filter(function (t) { return p.tops.indexOf(t) >= 0; })).join('+');
   }
 
@@ -83,12 +86,13 @@
     var S = (config.sweets && config.sweets.from) || {};
     o.sweets = { ice: level >= S.ice, muffin: level >= S.muffin, smoothie: level >= S.smoothie };
     o.sweet = o.sweets.ice || o.sweets.muffin || o.sweets.smoothie;
+    o.cupcake = o.sweets.muffin && level >= U.cupcake;
     o.waffle = o.irons > 0;
     o.cocoa = o.cocoas > 0;
     if (o.truck) {                                   // the truck keeps a short menu: tacos and juice
       o.toppings = config.truck.toppings.slice();
       o.sweets = { ice: false, muffin: false, smoothie: false };
-      o.sweet = o.waffle = o.cocoa = false;
+      o.sweet = o.waffle = o.cocoa = o.cupcake = false;
     }
     return o;
   }
@@ -150,7 +154,9 @@
     var sweets = ['ice', 'muffin', 'smoothie'].filter(function (s) { return k.sweets && k.sweets[s]; });
     if (extra && extra.sweetOnly) sweets = sweets.filter(function (s) { return s === extra.sweetOnly; });
     var sweetShare = perk.sweetShare || (extra && extra.sweetShare) || (config.sweets && config.sweets.share) || 0;
+    var cupcakes = k.cupcake && !(extra && extra.plain) ? menu.filter(function (id) { return parse(id).base === 'cupcake'; }) : [];
     function one() {
+      if (cupcakes.length && rnd() < config.cupcake.share) return pick(cupcakes);
       if (sweets.length && rnd() < sweetShare) return sweet(pick(sweets));
       var drinkChance = perk.drinks || (h.favor === 'lemon' || h.favor === 'cocoa' ? 0.55 : h.favor === 'pancake' ? 0.15 : 0.28);
       return rnd() < drinkChance ? drink() : food();
@@ -230,6 +236,7 @@
     this.cookers = empty(this.kit.cookers, null);    // each { food, time, closed }
     this.cups = empty(this.kit.cups, null);          // each { kind, fill, tops, blend }
     this.pouring = {};                               // cup number: true while she holds the jug
+    this.piping = null;                              // the frosting swirl she is holding on a muffin
     this.met = [];                                   // rare visitors seen today
     this.side = 'soda';                              // which of the truck fountain’s two taps is chosen
     this.hand = null;                                // { kind:'plate', i }, { kind:'cup', i } or { kind:'mix', food }
@@ -332,6 +339,47 @@
     return best;
   };
 
+  /* Decorating. The bar is up while she holds a plain muffin or an unfinished cupcake that someone is waiting for. */
+  P.cupcakeWanted = function () {
+    return this.slots.some(function (c) { return c && !c.soldOut && c.items.some(function (it) { return !it.done && !it.out && parse(it.want).base === 'cupcake'; }); });
+  };
+  P.decorating = function () {
+    if (!this.holding('plate')) return -1;
+    var i = this.hand.i, p = this.plates[i];
+    if (!p || !this.cupcakeWanted()) return -1;
+    return (p.base === 'muffin' && !p.tops.length) || (p.base === 'cupcake' && p.tops.length === 1) ? i : -1;
+  };
+  P.startFrost = function (color) {
+    var i = this.decorating();
+    if (i < 0 || this.plates[i].base !== 'muffin') return this.emit('nothing');
+    if (!this.piping || this.piping.i !== i || this.piping.color !== color) this.piping = { i: i, color: color, fill: 0 };
+    this.piping.on = true;
+    this.emit('pipeStart', { plate: i, color: color });
+  };
+  P.stopFrost = function () {
+    if (!this.piping || !this.piping.on) return;
+    this.piping.on = false;
+    this.emit('pipeStop', { plate: this.piping.i });
+  };
+  P.pipe = function (dt) {
+    var f = this.piping;
+    if (!f) return;
+    if (this.decorating() !== f.i) { this.piping = null; return this.emit('pipeStop', { plate: f.i }); }
+    if (!f.on) return;
+    f.fill += dt / this.cfg.cupcake.swirl;
+    if (f.fill < 1) return;
+    this.plates[f.i] = { base: 'cupcake', tops: [f.color] };
+    this.piping = null;
+    this.pay(this.cfg.cost.cupcake - this.cfg.cost.muffin);
+    this.emit('frosted', { plate: f.i, color: f.color });
+  };
+  P.decorate = function (top) {
+    var i = this.decorating();
+    if (i < 0 || this.plates[i].base !== 'cupcake') return this.emit('nothing');
+    this.plates[i].tops.push(top);
+    this.emit('top', { plate: i, top: top });
+  };
+
   /* Takes one serving from the cupboard, or pays for it: scoops, milk and muffins never run out. */
   P.use = function (key, cost) {
     if (this.practice) return true;
@@ -374,6 +422,7 @@
     }
     var has = function (t) { return self.plates.some(function (p) { return p && self.fits(p, w) && p.tops.indexOf(t) >= 0; }); };
     if (isIce(w.base)) return topped(has);
+    if (w.base === 'cupcake') return true;               // a cake can always be baked, and frosting never runs out
     var food = w.base === 'tower' ? 'pancake' : w.base;
     var made = this.plates.some(function (p) { return p && self.fits(p, w); });
     var cooking = this.cookers.some(function (s, i) { return s && s.food === food && self.stageOf(i) !== 'burnt'; });
@@ -498,6 +547,7 @@
     this.tickBoss(dt);
     var self = this;
     Object.keys(this.pouring).forEach(function (id) { self.fill(+id, dt); });
+    this.pipe(dt);
     Object.keys(this.until).forEach(function (p) {
       if (self.until[p] <= self.t) { delete self.until[p]; self.emit('powerEnd', { power: p }); }
     });
@@ -715,7 +765,7 @@
     delete this.pouring[i];
     this.emit('pourStop', { i: i, full: this.isFull(i) });
   };
-  P.releaseAll = function () { var self = this; Object.keys(this.pouring).forEach(function (i) { self.release(+i); }); };
+  P.releaseAll = function () { this.stopFrost(); var self = this; Object.keys(this.pouring).forEach(function (i) { self.release(+i); }); };
   P.tapCup = function (i) {
     if (!this.isFull(i)) return this.emit('pouring', { i: i });
     var same = this.holding('cup') && this.hand.i === i;
@@ -751,6 +801,7 @@
 
   /* Can this plate still become that order? */
   P.fits = function (p, w) {
+    if (w.base === 'cupcake' && p.base === 'muffin' && !p.tops.length) return true;
     return p.base === w.base && p.tops.every(function (t) { return w.tops.indexOf(t) >= 0; });
   };
 
@@ -1000,7 +1051,7 @@
     }
     if (v.power === 'toppings') {                    // every plate gets the topping someone is waiting for
       this.match().orders.forEach(function (o) {
-        if (o.plate !== undefined) self.plates[o.plate].tops = parse(o.want).tops.slice();
+        if (o.plate !== undefined) self.plates[o.plate] = { base: parse(o.want).base, tops: parse(o.want).tops.slice() };
       });
       this.plates.forEach(function (p) { if (p && !p.tops.length && isCooked(p.base) && self.kit.toppings.length) p.tops.push(self.kit.toppings[0]); });
     }
@@ -1035,6 +1086,7 @@
   P.hint = function () {
     var self = this, i, stages = this.cookers.map(function (s, j) { return self.stageOf(j); });
     if (this.snatch) return 'chef';
+    if (this.piping && this.piping.on) return null;
     var held = Object.keys(this.pouring)[0];
     if (held !== undefined) return this.cups[+held].fill >= 0.9 ? 'stop:cup' + held : null;
     for (i = 0; i < this.plates.length; i++) if (this.plates[i] && this.plates[i].base === 'melt')
@@ -1061,6 +1113,11 @@
         return w.tops.filter(function (t) { return self.cups[g].tops.indexOf(t) < 0 && self.has(t); })[0] || null;
       }
       if (o.plate === undefined) return null;
+      if (w.base === 'cupcake') {
+        var p = self.plates[o.plate];
+        if (p.base === 'muffin') return 'frost_' + w.tops[0];
+        return p.tops.length < w.tops.length ? 'deco_' + w.tops[1] : null;
+      }
       return self.missing(self.plates[o.plate], o.want).filter(function (t) { return self.has(t); })[0] || null;
     }
     function plains() {                              // spare plain pancakes, for towers
@@ -1070,10 +1127,11 @@
     }
 
     var short = { pancake: 0, waffle: 0, muffin: 0, taco: 0 };
+    function baked(base) { return base === 'cupcake' ? 'muffin' : base; }
     orders.forEach(function (o) {
       var base = parse(o.want).base;
       if (isDrink(o.want) || isIce(base) || o.plate !== undefined) return;
-      short[base === 'tower' ? 'pancake' : base] += base === 'tower' ? 2 - plains().length : 1;
+      short[base === 'tower' ? 'pancake' : baked(base)] += base === 'tower' ? 2 - plains().length : 1;
     });
     this.cookers.forEach(function (s) { if (s) short[s.food]--; });
     var want = this.mixes().filter(function (f) { return short[f] > 0 && (f === 'muffin' || self.has('batter')); })[0];
@@ -1090,7 +1148,10 @@
         return odd ? topFor(odd) : 'cup' + at;
       }
       var theirs = orders.filter(function (o) { return o.plate === at; })[0];
-      if (theirs && topFor(theirs)) return topFor(theirs);
+      if (theirs && topFor(theirs)) {
+        var next = topFor(theirs);
+        return this.decorating() === at && !/^(frost|deco)_/.test(next) ? 'plate' + at : next;   // the tray is hidden: put it down first
+      }
       if (this.plain(at) && this.towerWanted()) { var other = plains().filter(function (k) { return k !== at; })[0]; if (other !== undefined) return 'plate' + other; }
       return free < 0 && !m.taken[at] ? 'bin' : 'plate' + at;
     }
@@ -1100,7 +1161,7 @@
       for (i = 0; i < stages.length; i++) if (stages[i] === 'ready') return 'cook' + i;
     }
     for (i = 0; i < stages.length; i++) if (stages[i] === 'open') return 'cook' + i;
-    for (i = 0; i < orders.length; i++) if (topFor(orders[i])) return topFor(orders[i]);
+    for (i = 0; i < orders.length; i++) if (topFor(orders[i])) return parse(orders[i].want).base === 'cupcake' ? 'plate' + orders[i].plate : topFor(orders[i]);   // pick it up first
     if (this.towerWanted() && plains().length >= 2) return 'plate' + plains()[0];
     for (i = 0; i < orders.length; i++) {
       var w = parse(orders[i].want);
@@ -1127,6 +1188,10 @@
     if (jug) return this.pressJug(jug[1]);
     if (id === 'flip') { this.side = this.side === 'soda' ? 'lemonade' : 'soda'; return this.emit('swap', { side: this.side }); }
     if (id === 'bin') return this.tapBin();
+    var frost = /^(stop:)?frost(?:_(f[a-z]+))?$/.exec(id);
+    if (frost) return frost[1] ? this.stopFrost() : this.startFrost(frost[2]);
+    var deco = /^deco_(cherry|star|candle)$/.exec(id);
+    if (deco) return this.decorate(deco[1]);
     if (id === 'chef') return this.shoo();
     if (this.cfg.toppings.indexOf(id) >= 0) return this.tapTop(id);
     var m = /^(stop:)?(cook|plate|customer|cup)(\d+)$/.exec(id);

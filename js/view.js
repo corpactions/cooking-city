@@ -367,6 +367,19 @@
       }
     });
 
+    // the decorating bar takes the tray's place while a cupcake is in her hand
+    this.deco = null;
+    if (kit.cupcake) {
+      var parts = [el(b, 'decobar', 0, 858, 768, 166)];
+      [['frost_fpink', 'fpink'], ['frost_fblue', 'fblue'], ['frost_fyellow', 'fyellow'], ['deco_cherry', 'cherry'], ['deco_star', 'star'], ['deco_candle', 'candle']].forEach(function (d, i) {
+        var t = self.target(d[0], 'decokey ' + d[1], (i < 3 ? 24 + i * 118 : 396 + (i - 3) * 118), 870, 108, 140);
+        t.innerHTML = '<i></i>' + pic('k_' + d[0]) + '<span>' + TEXT.deco[d[1]] + '</span>';
+        parts.push(t);
+      });
+      parts.forEach(function (n) { n.style.display = 'none'; });
+      this.deco = { parts: parts, on: false };
+    }
+
     shade(at.bin[0], at.bin[1], 40);
     var bin = box('bin', 'trash', at.bin[0] - 56, 504, 112, 120);
     piece(bin, 'k_bin', at.bin[0], at.bin[1], at.bin[0] - 56, 504, '', 0.84);
@@ -427,7 +440,13 @@
     this.hand = el(this.fx, 'hand', 0, 0, 90, 110, ShopView.HAND);
 
     this.fingers = {};                               // which cup each finger is pouring
+    this.pipers = {};                                // which fingers are squeezing a bag
     this.lift = function (e) {
+      if (self.pipers[e.pointerId]) {
+        delete self.pipers[e.pointerId];
+        self.shop.act('stop:frost');
+        self.handle(self.shop.drain());
+      }
       var cup = self.fingers[e.pointerId];
       if (cup === undefined) return;
       delete self.fingers[e.pointerId];
@@ -442,7 +461,7 @@
   /* Stops every pour, for when the game is paused under her finger. */
   V.letGo = function () {
     var self = this;
-    Object.keys(this.fingers).forEach(function (p) { self.lift({ pointerId: p }); });
+    Object.keys(this.fingers).concat(Object.keys(this.pipers)).forEach(function (p) { self.lift({ pointerId: p }); });
   };
 
   ShopView.HAND = '<svg viewBox="0 0 90 110"><path d="M32 8c7 0 11 5 11 11v30l6-3c5-2 10 0 12 4 4-2 10-1 12 4 6-1 11 3 11 10v15c0 18-12 30-31 30-15 0-22-6-29-17L11 70c-4-6-1-12 4-13s9 2 12 7l-6-45c-1-6 4-11 11-11z" fill="#fff" stroke="#6b3a1c" stroke-width="5" stroke-linejoin="round"/></svg>';
@@ -478,6 +497,7 @@
     this.tap(id);
     var began = Object.keys(this.shop.pouring).filter(function (c) { return before.indexOf(c) < 0; })[0];
     if (began !== undefined) this.fingers[e.pointerId] = +began;
+    if (id.indexOf('frost_') === 0 && this.shop.piping) this.pipers[e.pointerId] = true;
   };
 
   /* The shortcut once there is more than one mix: hold an empty cooker and pancake batter goes in. */
@@ -933,7 +953,7 @@
     chip.classList.remove('yay', 'boo');
     void chip.offsetWidth;                            // so the pop plays again
     chip.classList.add(happy ? 'yay' : 'boo');
-    this.float((happy ? '&#10003; ' : '') + '&minus;' + (before - left), 110, 505, 'tally-' + (happy ? 'yay' : 'boo'));
+    this.float((happy ? '&#10003; ' : '') + '&minus;' + (before - left), 110, 398, 'tally-' + (happy ? 'yay' : 'boo'));
     Sound.play(happy ? 'oneDone' : 'oneLost');
     if (left === 1) party(this.fx, 'confetti', 16, TEXT.lastOne);
   };
@@ -1132,6 +1152,8 @@
           break;
         case 'top': Sound.play('squirt'); anim(self.plates[e.plate], 'squash', 220); self.sparkle(self.at.plate[e.plate], e.top); break;
         case 'select': Sound.play('pop'); break;
+        case 'pipeStart': Sound.play('squirt'); break;
+        case 'frosted': Sound.play('ding'); anim(self.plates[e.plate], 'squash', 220); self.puffStars.apply(self, self.at.plate[e.plate]); break;
         case 'swap': Sound.play('pop'); anim(self.targets['jug_' + e.side], 'squash', 220); break;
         case 'cupReady': Sound.play('lemon'); self.sparkle(self.middle('cup' + e.i)); good = false; break;
         case 'ranOut':
@@ -1265,6 +1287,24 @@
   };
 
   var SPARK = { cream: '#fff7ea', berry: '#ff4d6d', blue: '#5b6fe0', choc: '#a5662f', banana: '#ffe063', sprinkle: '#ff8fd0', vanilla: '#ffe9a8', pinkice: '#ff9fbe', beans: '#a5533b', lettuce: '#7ecb4a', tomato: '#ff5a4a', cheese: '#ffc93c' };
+  V.paintDeco = function () {
+    var shop = this.shop, at = shop.decorating(), on = at >= 0, self = this;
+    if (on !== this.deco.on) {
+      this.deco.on = on;
+      this.deco.parts.forEach(function (n) { n.style.display = on ? '' : 'none'; });
+      Object.keys(this.at.ing).forEach(function (id) { if (self.targets[id]) self.targets[id].style.display = on ? 'none' : ''; });
+    }
+    if (!on) return;
+    var frosted = shop.plates[at].base === 'cupcake', f = shop.piping;
+    ['fpink', 'fblue', 'fyellow'].forEach(function (c) {
+      var t = self.targets['frost_' + c], mine = f && f.color === c;
+      t.classList.toggle('dim', frosted);
+      t.classList.toggle('held', !!(mine && f.on));
+      t.firstChild.style.height = (mine ? Math.round(f.fill * 100) : 0) + '%';
+    });
+    ['cherry', 'star', 'candle'].forEach(function (c) { self.targets['deco_' + c].classList.toggle('dim', !frosted); });
+  };
+
   V.sparkle = function (at, top) {
     var bits = '';
     for (var i = 0; i < 7; i++) bits += '<i style="--a:' + Math.round(i * 51 + Math.random() * 30) + 'deg;background:' + (SPARK[top] && top !== 'sprinkle' ? SPARK[top] : BRIGHT[i % BRIGHT.length]) + '"></i>';
@@ -1405,6 +1445,7 @@
       setPiece(node.food, on ? plateName(p) : 'k_plate');
       node.classList.toggle('held', !!(shop.holding('plate') && shop.hand.i === i));
     });
+    if (this.deco) this.paintDeco();
     var mix = shop.holding('mix') ? shop.hand.food : '';               // show where it can go
     ['pancake', 'waffle', 'muffin', 'taco'].forEach(function (f) { var t = self.targets[f + 'mix']; if (t) t.classList.toggle('held', mix === f); });
     this.cookers.forEach(function (node, i) { node.classList.toggle('open', !!mix && !shop.stageOf(i)); });

@@ -2,10 +2,10 @@
 (function (root) {
   'use strict';
   var CONFIG = {
-    version: 10,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
+    version: 11,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
 
-    price: { lemonade: 4, soda: 4, lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, taco: 9, beans: 4, lettuce: 3, tomato: 3, cheese: 4, muffin: 9, milk: 8, tower: 14, melt: 0 },   // toppings are added on top
-    cost: { lemonade: 1, soda: 1, lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, taco: 3, beans: 1, lettuce: 1, tomato: 1, cheese: 1, muffin: 2, milk: 2, tower: 4, melt: 2 },
+    price: { lemonade: 4, soda: 4, lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, taco: 9, beans: 4, lettuce: 3, tomato: 3, cheese: 4, muffin: 9, milk: 8, tower: 14, melt: 0, cupcake: 14, fpink: 0, fblue: 0, fyellow: 0, cherry: 0, star: 0, candle: 0 },   // toppings are added on top
+    cost: { lemonade: 1, soda: 1, lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, taco: 3, beans: 1, lettuce: 1, tomato: 1, cheese: 1, muffin: 2, milk: 2, tower: 4, melt: 2, cupcake: 3, fpink: 0, fblue: 0, fyellow: 0, cherry: 0, star: 0, candle: 0 },
     toppings: ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle', 'vanilla', 'pinkice', 'beans', 'lettuce', 'tomato', 'cheese'],   // the order of menu.js TOPS
     // the big recipes, one new one at a time: the level each is first ordered at, what it adds to the price, and how often
     bigAt: { berrycloud: 14, choconana: 15, dream: 16, rainbow: 19, split: 24, tower: 26 },
@@ -51,7 +51,8 @@
     stuckSeconds: 8,
 
     // the level at which each new thing appears
-    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16, truck: 19, price: 24, rent: 12, taxes: 15, jar: 20 },
+    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16, truck: 19, cupcake: 21, price: 24, rent: 12, taxes: 15, jar: 20 },
+    fromDay: { goals: 5 },          // day 4 already brings the shop and whipped cream
 
     // one row for each level: customers in a day, seconds they wait, share who order two things
     plan: {
@@ -182,6 +183,7 @@
     },
 
     // the Sweets counter: a new food at levels 15, 20 and 25
+    cupcake: { share: 0.12, swirl: 1.2 },   // how many orders are cupcakes once she has them; seconds to pipe the swirl
     sweets: { from: { ice: 13, muffin: 18, smoothie: 23 }, share: 0.22, melt: 18, bake: 6, hold: 16, blendSecs: 1.6 },
     // "Pick your day": two of these are offered in the morning, and she chooses before buying food. Each gives and takes.
     pick: {
@@ -233,7 +235,7 @@
     boss: { every: 15, snatch: 4, warnFrom: 21 },
     // a few neighbors who keep coming back; hearts grow each time they are served, and at these they bring a present
     regulars: {
-      fromDay: 4, gifts: [3, 6, 10],
+      fromDay: 5, gifts: [3, 6, 10],
       list: [{ id: 'n03', name: 'Pip', want: 'pancake' }, { id: 'n08', name: 'Juno', want: 'lemon' }, { id: 'n15', name: 'Milo', want: 'pancake+cream' },
         { id: 'n22', name: 'Tess', want: 'pancake+berry' }, { id: 'n31', name: 'Ollie', want: 'waffle' }]
     },

@@ -1,4 +1,4 @@
-/* Everything that can be served: 125 things. An id is a base followed by what is on it, joined with '+', the
+/* Everything that can be served. An id is a base followed by what is on it, joined with '+', the
    toppings always in the order of TOPS, so the order she taps them in never matters. The art is drawn from this
    list too (art/blender/menu_art.py), one picture per id: assets/p_<id with _ for +>.webp */
 (function (root) {
@@ -15,6 +15,10 @@
     SWEETS.forEach(function (a, i) { add(base, [a]); SWEETS.slice(i + 1).forEach(function (b) { add(base, [a, b]); }); });
   });
   each('muffin', ['', 'cream', 'choc', 'sprinkle', 'berry', 'vanilla', 'pinkice', 'cream sprinkle', 'cream berry', 'cream choc']);
+  // cupcakes: a muffin piped with one of three frostings, then perhaps one thing on top
+  ['fpink', 'fblue', 'fyellow'].forEach(function (f) {
+    ['', '+cherry', '+star', '+candle'].forEach(function (t) { list.push('cupcake+' + f + t); });
+  });
   // ice cream: the scoops are the base, so an id starts with vanilla or pinkice
   each('vanilla', ['', 'pinkice', 'choc', 'sprinkle', 'berry', 'banana']);
   each('pinkice', ['', 'choc', 'sprinkle', 'berry', 'banana']);

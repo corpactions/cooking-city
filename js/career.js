@@ -63,7 +63,7 @@
 
   function levelOf(cfg, save) { return Logic.level(cfg, save.stars); }
   function waffleOn(cfg, save) { return (save.up.irons || 0) > 0; }
-  function on(cfg, save, what) { return levelOf(cfg, save) >= cfg.unlock[what]; }
+  function on(cfg, save, what) { return levelOf(cfg, save) >= cfg.unlock[what] && (save.day || 1) >= (cfg.fromDay[what] || 0); }
 
   function kit(cfg, save) { return Logic.kit(cfg, save.up, { level: levelOf(cfg, save), truck: !!truckDay(cfg, save) }); }
 
@@ -325,6 +325,7 @@
     }
     if (t.party) opts.party = t.party;
     if (rule) {
+      opts.plain = true;                              // a rival day: no decorating against the clock
       if (rule.pace) opts.pace = rule.pace;
       if (rule.patience) opts.patienceScale *= rule.patience;
       if (rule.sweetShare) opts.sweetShare = rule.sweetShare;
