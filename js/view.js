@@ -547,6 +547,8 @@
   };
 
   /* A short explanation, with a picture. The shop stops until she taps Got it. */
+  var GOAL_ART = root.GOAL_ART = { quick: 'grandma_happy', lemons: 'p_lemon', pancakes: 'p_pancake', topped: 'p_pancake_cream_berry', happy: 'grandma_happy',
+    noburn: 'k_cook_burnt', stars: 'trophy', coins: 'coin', waffles: 'p_waffle', everyone: 'grandma_happy' };
   var TIP_ART = { battle: 'trophy', goal: 's_chest_light', streak: 's_chest_medium', left: 'grandma_happy', melt: 'p_melt', burnt: 'k_cook_burnt', unicorn: 'unicorn_happy',
     sold: 'k_bin', trick_ice: 'boss_happy', trick_flour: 'boss_happy', trick_snatch: 'boss_happy', trick_dark: 'boss_happy', trick_rush: 'boss_happy', regular: 'grandma_happy',
     secret: 's_chest_secret', rarity: 's_chest_big', trophy: 'trophy' };
@@ -1310,12 +1312,23 @@
       this.level.querySelector('.lv').textContent = TEXT.levelWord + ' ' + n;
     }
 
+    if (this.goalChip && !this.toldGoal && this.clock >= 1.2) {          // said out loud as the day starts
+      this.toldGoal = true;
+      this.announce('goal', GOAL_ART[shop.goal.kind], TEXT.goalTitle + ': ' + TEXT.goalWin, TEXT.goals[shop.goal.kind].replace('{n}', shop.goal.need), 4200);
+    }
     if (this.goalChip) {
       var g = shop.goal, got = shop.goalChest ? g.need : Math.min(g.need, root.Career.progress(g, shop)), done = got >= g.need;
       if (done && !shop.goalChest) { shop.goalChest = true; shop.openChest('goal'); }      // the prize, straight away
       if (this.goalChip.dataset.v !== got + '') {
         this.goalChip.dataset.v = got;
-        this.goalChip.innerHTML = '<span>' + TEXT.goals[g.kind].replace('{n}', g.need) + '</span><b>' + got + '/' + g.need + '</b>';
+        this.goalChip.innerHTML = pic('s_chest_light', 'box') + pic(GOAL_ART[g.kind], 'what') + '<span><em>' + TEXT.goalShort[g.kind] + '</em><u><i style="width:' + got / g.need * 100 +
+          '%"></i></u></span><b>' + got + '/' + g.need + '</b>';
+        if (got > (this.goalHad || 0) && !done) {                      // every step counts, and says so
+          anim(this.goalChip, 'bump', 500);
+          Sound.play('sticker');
+          this.float(got + ' / ' + g.need, 660, 420, 'note');
+        }
+        this.goalHad = got;
         this.goalChip.classList.toggle('done', done);
         if (done && g.kind !== 'noburn' && !this.cheered) {
           this.cheered = true;

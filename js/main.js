@@ -261,18 +261,21 @@
     var story = t.special ? TEXT.specials[t.special][1] : TEXT.hints[news];
     if (t.challenge) {
       headline = TEXT.rivals[C.challenges[t.challenge].rival || 'boss'].name;
-      story = battleRules(t.challenge);
+      story = TEXT.winUp;
     }
     var close = C.regulars.list.filter(function (r) { var h = save.regulars[r.id] || 0; return C.regulars.gifts.indexOf(h + 1) >= 0; })[0];
-    var hearts = close ? '<p class="small">' + TEXT.regularHeart.replace('{n}', close.name).replace('{h}', save.regulars[close.id] || 0).replace('{m}', 1) + '</p>' : '';
+    var had = close ? save.regulars[close.id] || 0 : 0;
+    var hearts = close ? '<div class="heartbox">' + pic(close.id + '_happy') + '<b>' + new Array(had + 1).join('<i>&#9829;</i>') + '<i class="no">&#9829;</i></b></div>' : '';
     Sound.pickSong(save.day);
     var buttons = (Career.on(C, save, 'shop') ? '<button class="tile shopt" data-shop>' + BAG + '<span>' + TEXT.shop + '</span></button>' : '') +
       (Career.on(C, save, 'decorate') ? '<button class="tile decot" data-deco>' + BRUSH + '<span>' + TEXT.decorate + '</span></button>' : '') +
       (stocked ? '<button class="tile foodt" data-food>' + BASKET + '<span>' + TEXT.buyFood + '</span></button>' : '');
     var s = show('hub', room(save) +
-      '<div class="news' + (t.special ? ' special' : '') + '">' + SUNS[t.special === 'rain' ? 'rain' : t.special ? 'fun' : news] + '<div><h1>' + headline + '</h1><p>' + story + '</p>' +
-      (t.goal ? '<p class="goaltext">&#9733; ' + TEXT.goals[t.goal.kind].replace('{n}', t.goal.need) + ' <span>' + pic('s_chest_light', 'prize') + '</span></p>' : '') +
-      hearts + (gave ? '<p class="small">' + TEXT.neighbor + '</p>' : '') + '</div></div>' +
+      '<div class="news' + (t.special ? ' special' : '') + (t.goal || t.challenge ? ' compact' : '') + '">' + SUNS[t.special === 'rain' ? 'rain' : t.special ? 'fun' : news] + '<div><h1>' + headline + '</h1><p>' + story + '</p>' +
+      (gave ? '<p class="small">' + TEXT.neighbor + '</p>' : '') + '</div>' + hearts +
+      (t.goal ? '<div class="goalbox">' + pic(root.GOAL_ART[t.goal.kind]) + '<span><b>' + TEXT.goalTitle + '</b>' + TEXT.goals[t.goal.kind].replace('{n}', t.goal.need) + '</span><em>' +
+        pic('s_chest_light') + TEXT.goalWin + '</em></div>' : '') +
+      (t.challenge ? ruleTiles(t.challenge) : '') + '</div>' +
       '<div class="hubpills">' + coinsPill() + '<button class="levelbtn" data-road>' + levelPill() + '</button>' + (save.seen.stickers ? '<button class="helpdot sticker" data-stickers>&#9733;</button>' : '') + '<button class="helpdot gear" data-settings>' + GEAR + '</button><button class="helpdot" data-book>?</button></div>' +
       '<div class="dock"><div class="tiles">' + buttons + '</div><button class="big" data-open>' + GO + TEXT.open + '</button></div>');
     root.UI.room(screen.querySelector('.hubroom'), look(), HUB_DROP);
@@ -286,7 +289,7 @@
     on('[data-road]', function () { comingNext(hub); });
     on('[data-stickers]', function () { seen('book'); stickers(); });
     if (save.seen.stickers && !save.seen.book && Object.keys(save.met).length) coach('[data-stickers]');     // her first sticker is in there
-    if (t.special) root.UI.party(screen, 'confetti', 36, headline);
+    if (t.special) root.UI.party(screen, 'confetti', 36);
     on('[data-open]', function () {
       if (stocked && !(save.stock.batter > 0) && save.coins >= Career.packCost(C, 'batter')) {
         s.querySelector('.news p').textContent = TEXT.needBatter;
@@ -344,12 +347,20 @@
     var need = Career.shop(CONFIG, save).challenge;
     return TEXT.battleGoal.replace('{n}', need.need).replace('{what}', TEXT.items[need.item].toLowerCase()).replace('{a}', need.allow).replace('{s}', need.spoil);
   }
+  var RIVAL_FOOD = { waffle: 'p_waffle', pancake: 'p_pancake', topped: 'p_pancake_cream_berry', ice: 'p_pinkice', muffin: 'p_muffin', smoothie: 'p_milk_berry' };
+  function ruleTiles(level) {
+    var goal = Career.target(CONFIG, save, level), need = goal.item ? Career.shop(CONFIG, save).challenge : goal;
+    function tile(art, words, n) { return '<div>' + pic(art) + '<b>' + words.replace('{n}', n) + '</b></div>'; }
+    return '<div class="rules">' + (goal.item ? tile(RIVAL_FOOD[need.item], TEXT.ruleServe, need.need) : tile('boss_happy', TEXT.ruleTricks, '')) +
+      tile('grandma_angry', TEXT.ruleLeave, need.allow) + tile('k_cook_burnt', TEXT.ruleBurn, need.spoil) + '</div>';
+  }
   function challengeCard(level) {
     var goal = Career.target(CONFIG, save, level), R = TEXT.rivals[goal.rival], boss = goal.rival === 'boss';
     var words = R.intro + ' ' + battleRules(level);
     show('card battle ' + goal.rival + (boss ? ' doom' : ''), backdrop() + '<div class="sheet"><div class="badge">' + (boss ? TEXT.challengeBadge : TEXT.battleBadge) + '</div>' +
       '<div class="versus">' + petHtml(save.pet.wear, 'happy', 'vsrosy') + '<b>' + TEXT.versus + '</b>' + pic(faceOf(goal.rival), 'vsface') + '</div>' +
-      '<h1>' + R.name + '</h1><h2>' + R.title + '</h2><p class="lesson">' + words + '</p><p class="gate">' + TEXT.challengeGate + ' ' + TEXT.challengePrize + '</p>' +
+      '<h1>' + R.name + '</h1><h2>' + R.title + '</h2>' + ruleTiles(level) +
+      '<div class="winrow">' + pic('trophy') + pic('s_chest_secret') + '<b>' + TEXT.winUp + '</b></div>' +
       SPEAKER + '<button class="big" data-ok>' + CHECK + (boss ? TEXT.iAmReady : TEXT.bringItOn) + '</button></div>');
     on('[data-say]', function () { Sound.say(words); });
     on('[data-ok]', function () { save.tried = save.day; store(); hub(); });
@@ -937,6 +948,19 @@
     return B.plain;
   }
 
+  function levelUp(from, to, then) {
+    var box = document.createElement('div'), rows = '';
+    for (var n = from + 1; n <= to; n++) rows += '<div class="unlock">' + pic(TEXT.levelGifts[n - 1][0]) + '<span><small>' + TEXT.newBadge + '</small>' + TEXT.levelGifts[n - 1][1] + '</span></div>';
+    box.className = 'meet popup lvup';
+    box.innerHTML = '<div class="sheet tipbox"><h1>' + TEXT.levelUpTitle + '</h1><div class="medal"><i></i><b>' + to + '</b></div>' + rows +
+      '<button class="big" data-yay>' + CHECK + TEXT.yay + '</button></div>';
+    screen.appendChild(box);
+    box.addEventListener('click', function (e) { e.stopPropagation(); });
+    box.querySelector('[data-yay]').addEventListener('click', function () { Sound.play('pop'); box.remove(); then(); });
+    Sound.play('fanfare');
+    setTimeout(function () { Sound.play('levelup'); }, 500);
+    root.UI.party(box, 'confetti', 90);
+  }
   function closing() {
     var st = day.stats;
     taught = '';
@@ -1008,10 +1032,12 @@
       Sound.play('count');
       setTimeout(count, 55);
     }
-    setTimeout(count, 400);
-    if (r.levelNow > r.levelBefore) { Sound.play('fanfare'); root.UI.party(screen, 'confetti', 90); }
-    else if (r.perfect) { Sound.play('shower'); root.UI.party(screen, 'coin', 40); }
-    else Sound.play('bell');
+    if (r.levelNow > r.levelBefore) levelUp(r.levelBefore, r.levelNow, function () { setTimeout(count, 300); });
+    else setTimeout(count, 400);
+    if (r.levelNow === r.levelBefore) {
+      if (r.perfect) { Sound.play('shower'); root.UI.party(screen, 'coin', 40); }
+      else Sound.play('bell');
+    }
     s.querySelector('.banker').addEventListener('click', function () {   // a tap skips him
       this.classList.add('hush');
       nums.forEach(function (n) { n.textContent = n.dataset.count; });

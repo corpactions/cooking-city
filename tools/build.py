@@ -2,7 +2,7 @@
 
     python tools/build.py [icon_sky|icon_sun|icon_berry]  (default: icon_berry)
 """
-import hashlib
+import re, hashlib
 import json
 import pathlib
 import sys
@@ -130,6 +130,14 @@ manifest = {
 files = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css']
 files += [f'js/{n}.js' for n in ('config', 'text', 'crowd', 'visitors', 'menu', 'stage', 'logic', 'career', 'audio', 'view', 'main')]
 files += sorted('assets/' + p.name for p in assets.glob('*.webp'))
+named = {n for f in (root / 'js').glob('*.js') if f.name != 'stage.js' for n in re.findall(r"'((?:s|p|k|bg|art|toy|plant)_[a-z0-9_]*[a-z0-9])'", f.read_text(encoding='utf-8'))}
+gone = sorted(n for n in named if not (assets / f'{n}.webp').exists())
+if gone:
+    print('pictures named in the code but not in assets:', gone)
+frames = re.findall(r'@keyframes ([\w-]+)', (root / 'css' / 'style.css').read_text(encoding='utf-8'))
+twice = sorted({n for n in frames if frames.count(n) > 1})
+if twice:
+    print('animation names used twice (the later one wins):', twice)
 files += ['icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']
 digest = hashlib.sha256()
 for f in files[1:]:

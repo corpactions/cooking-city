@@ -475,6 +475,8 @@
       var c = this.slots[i];
       if (!c || this.practice) continue;
       if (c.staying !== undefined) {                 // the unicorn, having a look round
+        if (this.next >= this.plan.length && this.slots.every(function (s) { return !s || s.staying !== undefined; }))
+          c.staying = Math.min(c.staying, this.t + 3);   // nobody else is coming: say goodbye and close
         if (this.t >= c.staying) { this.slots[i] = null; this.emit('leave', { slot: i, who: c.who, happy: true }); }
         continue;
       }
