@@ -140,10 +140,10 @@
       ['p_pancake', 'Pancakes and orange juice'], ['k_top_cream', 'Whipped cream and the upgrade shop'], ['k_top_berry', 'Strawberries and buying your food'],
       ['p_waffle', 'Waffles and decorating'], ['k_top_blue', 'Blueberries and weather news'], ['k_jug_cocoa', 'Hot cocoa and the Candy style'],
       ['k_top_choc', 'Chocolate chips'], ['plant_space', 'The Space style'], ['k_top_banana', 'Bananas and the jukebox'],
-      ['k_top_sprinkle', 'Sprinkles, an aquarium and Jungle style'], ['bg_wall_stand', 'Your beach stand and a super register'], ['aquarium', 'A grand aquarium'],
-      ['p_pinkice', 'Ice cream and the Winter style'], ['cookbook', 'Recipe book'], ['goldbell', 'A golden bell'], ['art_ocean', 'Egg timer and the Ocean style'],
-      ['p_waffle', 'Bigger orders'], ['p_muffin', 'Muffins and a stand mixer'], ['art_farm', 'Juicer and the Farm style'], ['cookbook', 'A better recipe book'],
-      ['bg_wall_fair', 'Your night fair stall'], ['art_castle', 'The Castle style'], ['p_milk_berry', 'Smoothies and a party popper'], ['mixer', 'A better mixer'],
+      ['k_top_sprinkle', 'Sprinkles, an aquarium and Jungle style'], ['bg_wall_stand', 'Your beach stand and a super register'], ['aquarium', 'A grand aquarium and paying rent'],
+      ['p_pinkice', 'Ice cream and the Winter style'], ['cookbook', 'Recipe book'], ['goldbell', 'A golden bell, taxes and your city'], ['art_ocean', 'Egg timer and the Ocean style'],
+      ['p_waffle', 'Bigger orders'], ['p_muffin', 'Muffins and a stand mixer'], ['art_farm', 'Juicer and the Farm style'], ['cookbook', 'A better recipe book and the rainy-day jar'],
+      ['bg_wall_fair', 'Your night fair stall'], ['art_castle', 'The Castle style'], ['p_milk_berry', 'Smoothies and a party popper'], ['mixer', 'A better mixer and your own prices'],
       ['art_sakura', 'The Blossom style'], ['trophy', 'Golden chef trophy'], ['popper', 'A bigger party popper'], ['p_pancake_cream_berry', 'Rush hour!'],
       ['s_chest_big', 'Almost at the top'], ['boss_angry', 'The Master Chef!']
     ],
@@ -156,6 +156,12 @@
     sure: 'Tap again to restart',
     newTitle: 'What\u2019s new',
     notes: [                                             // newest first, one short line each; add a block with each release
+      [10, [
+        'Mr. Banker teaches rent from level 12 and taxes from level 15.',
+        'Your taxes build a city, and a rainy-day jar comes at level 20.',
+        'From level 24 you pick the price of your own dish each day.',
+        'A low price brings more people. A high price earns more for each.'
+      ]],
       [9, [
         'The taco truck: from level 19 it takes you on trips.',
         'Cook tortillas, add fillings, and pour soda or lemonade.',
@@ -538,6 +544,31 @@
     recipeHow: 'Make a recipe lots of times to win stars and coins.',
     recipeNone: 'Serve some food to start your stars.',
     recipeNew: 'New recipe star! +{n}',
+    cardRent: 'This is what we pay to use the shop. It is called rent. Every 5 days it costs 100 coins. I will remind you the day before.',
+    bookRent: 'Rent',
+    cardTaxes: 'Taxes help pay for things we all share. From now on, 1 of every 10 coins you keep goes to the city. Watch the city grow!',
+    bookTaxes: 'Taxes and your city',
+    cardJar: 'Sometimes things break. Put coins in the rainy-day jar to be ready. You can take them out any time.',
+    bookJar: 'Rainy-day jar',
+    bills: {
+      rent: 'Rent', tax: 'Taxes', repair: 'Fix the {t}', repairJar: 'Fix the {t} (jar paid {j})', paidOut: 'Paid out',
+      rentSoon: 'Rent is due tomorrow: {n} coins.', rentToday: 'Rent day! {n} coins when you close.',
+      noise: 'A funny noise from the {t}. It might break tomorrow!', breaks: 'The {t} is wobbling. It breaks today!',
+      things: { fridge: 'fridge', oven: 'oven', pipe: 'water pipe', bell: 'door bell' },
+      ready: 'Your jar was ready! +{n} stars.', built: 'Your taxes built the {p}!',
+      jarTitle: 'Rainy-day jar', jarWhy: 'A repair costs {n} coins. Fill the jar to be ready for it.',
+      city: 'City', cityTitle: 'Cooking City', cityWhy: 'Your taxes are building it!', next: 'Next: {p}', allBuilt: 'Your city is all built!',
+      citySays: 'Every coin of tax goes into the city. Everyone gets to use it, you too!',
+      parts: { lights: 'Lights', park: 'Park', library: 'Library', fountain: 'Fountain', skyline: 'Skyline' }
+    },
+    cardPrice: 'Now you pick the price of your own dish! A low price brings more people who want it. A high price earns more for each one, but fewer people want it.',
+    bookPrice: 'Your prices',
+    price: {
+      title: 'My dish', ask: 'What will <u>this one dish</u> cost today?',
+      party: 'Party today! Hungry people will pay more.', special: '{day}! Hungry people will pay more.', ordinary: 'An ordinary day. People watch their coins.',
+      low: 'Low', normal: 'Normal', high: 'High', want: ['A few want it', 'Some want it', 'Lots want it'],
+      result: '{p} price: {n} sold, {c} coins.'
+    },
     yay: 'Yay!',
     tapClose: 'Tap to close',
     ruleServe: 'Serve {n}',

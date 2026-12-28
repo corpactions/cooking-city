@@ -932,6 +932,11 @@
     if (isSweet(made.base)) coins += perk.sweetPay || 0;
     coins += (perk.topPay || 0) * made.tops.length;
     if (item.dish) coins += cfg.dish.extra;
+    if (this.priced && item.want === this.priced.id && !this.practice) {     // her dish, at the price she picked
+      coins += this.priced.step;
+      this.priced.sold++;
+      this.priced.coins += coins;
+    }
     if (!this.practice) this.made[item.want] = (this.made[item.want] || 0) + 1;
     this.hand = null;
     item.done = true;

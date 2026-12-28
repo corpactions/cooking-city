@@ -15,7 +15,7 @@
   function fresh() {
     return { v: 1, season: SEASON, coins: 0, stars: 0, day: 1, daysPlayed: 0, name: '', color: COLOR, muted: false,
       named: false, seen: {}, history: [], bestKept: 0,
-      lv: 2, curve: 2, picked: 0, stamps: 0, trips: 0, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false,
+      lv: 2, curve: 2, picked: 0, stamps: 0, trips: 0, since: {}, newBill: 0, jarCoins: 0, taxPaid: 0, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false,
       trophies: {}, regulars: {}, doom: 0, tried: 0, fails: {}, pick: {}, dish: {}, made: {}, gifts: {}, shelf: {}, owed: 0, offer: [], dishServed: 0, threes: 0 };
   }
 
@@ -182,15 +182,89 @@
     save.dish = { id: id, name: String(name || '').trim().slice(0, 18) };
     return true;
   }
+  /* Rent, taxes and the rainy-day jar. Each starts the day she is told about it, one a day. */
+  var BILLS = ['rent', 'taxes', 'jar'];
+  function billNews(cfg, save) {
+    var since = save.since || (save.since = {});
+    if (save.newBill === save.day) return '';
+    return BILLS.filter(function (k) { return !since[k] && on(cfg, save, k); })[0] || '';
+  }
+  function startBill(save, key) { (save.since || (save.since = {}))[key] = save.day; save.newBill = save.day; }
+  function daysLeft(save, key, every) {                    // 0: today, 1: tomorrow, -1: she has no such bill yet
+    var from = (save.since || {})[key];
+    return from ? every - 1 - (save.day - from) % every : -1;
+  }
+  function rentIn(cfg, save) { return daysLeft(save, 'rent', cfg.bills.every); }
+  function breakIn(cfg, save) { return daysLeft(save, 'jar', cfg.bills.breakEvery); }
+  function broken(cfg, save) { return cfg.bills.broken[Math.floor((save.day - save.since.jar) / cfg.bills.breakEvery) % cfg.bills.broken.length]; }
+  function built(cfg, save) { return Math.min(cfg.bills.city.length, Math.floor((save.taxPaid || 0) / cfg.bills.cityEvery)); }
+  function jarMove(cfg, save, way) {                       // way 1 puts coins in, -1 takes them out
+    var n = Math.min(cfg.bills.jarStep, way > 0 ? save.coins : save.jarCoins || 0);
+    save.coins -= way * n;
+    save.jarCoins = (save.jarCoins || 0) + way * n;
+    return n;
+  }
+  /* The bills of the day just played, taken from the jar (repairs only) and her coins. */
+  function payBills(cfg, save, kept) {
+    var B = cfg.bills, out = { rent: 0, tax: 0, repair: 0, fromJar: 0, thing: '', stars: 0, paid: 0, helped: 0, built: '' };
+    if (rentIn(cfg, save) === 0) out.rent = B.rent;
+    if ((save.since || {}).taxes) out.tax = Math.max(0, Math.floor((kept - out.rent) / B.taxOf));
+    if (breakIn(cfg, save) === 0) {
+      out.repair = B.repair;
+      out.thing = broken(cfg, save);
+      out.fromJar = Math.min(save.jarCoins || 0, B.repair);
+      save.jarCoins = (save.jarCoins || 0) - out.fromJar;
+      if (out.fromJar === B.repair) { out.stars = B.jarStars; save.stars += out.stars; }     // she was ready for it
+    }
+    var owed = out.rent + out.tax + out.repair - out.fromJar;
+    out.paid = Math.min(owed, save.coins);
+    out.helped = owed - out.paid;
+    save.coins -= out.paid;
+    var had = built(cfg, save);
+    save.taxPaid = (save.taxPaid || 0) + out.tax;
+    if (built(cfg, save) > had) out.built = B.city[built(cfg, save) - 1];
+    return out;
+  }
+
+  /* From level 24 she sets the price of her own dish each morning: null on the days there is nothing to set. */
+  function priceDay(cfg, save) {
+    var d = save.dish;
+    if (!on(cfg, save, 'price') || !d || !d.id || truckDay(cfg, save) || !Logic.available(kit(cfg, save), d.id)) return null;
+    var t = today(cfg, save);
+    if (t.challenge) return null;
+    var m = root_menu(), w = d.id.split('+'), price = cfg.price;
+    var base = w.reduce(function (sum, x) { return sum + price[x]; }, 0) + cfg.dish.extra, hungry = !!(t.special || t.party), choices = {};
+    Object.keys(cfg.pricing).forEach(function (k) {
+      var c = cfg.pricing[k];
+      choices[k] = { coins: base + c.step, step: c.step, want: hungry && c.hungry ? c.hungry : c.want };
+    });
+    return { id: d.id, name: d.name, party: !!t.party, special: t.special, hungry: hungry, choices: choices };
+  }
+  function setPrice(save, pick) { save.price = { day: save.day, pick: pick }; }
+  function priceNow(save) { return save.price && save.price.day === save.day ? save.price.pick : 'normal'; }
   function addDish(cfg, save, sh) {
     var d = save.dish;
     if (!d || !d.id || !on(cfg, save, 'dish') || !Logic.available(sh.kit, d.id)) return;
+    var info = priceDay(cfg, save), pick = priceNow(save), asks = cfg.dish.asks;
+    function plain(c, i) { return i > 1 && !c.party && !c.extra && c.who !== 'banker' && !VISITORS.byId[c.who] && !sh.regulars[c.who]; }
+    if (info) {
+      var chosen = info.choices[pick], usual = cfg.pricing.normal.want, more = chosen.want - usual;
+      sh.priced = { id: d.id, name: d.name, pick: pick, step: chosen.step, sold: 0, coins: 0 };
+      var crowd = (typeof module !== 'undefined' ? require('./crowd.js').CROWD : root.CROWD).people;
+      for (var e = 0; e < more && sh.plan.length > 2; e++) {      // a low price brings someone extra for it
+        var j = Math.floor(sh.plan.length * 0.6), here = sh.plan.map(function (c) { return c.who; });
+        var who = crowd.filter(function (p) { return here.indexOf(p) < 0; })[(save.day * 7 + e) % Math.max(1, crowd.length - here.length)] || crowd[0];
+        sh.plan.splice(j, 0, { at: Math.round((sh.plan[j - 1].at + sh.plan[j].at) * 5) / 10, who: who, want: [d.id], dishAt: 0, extra: true });
+      }
+      for (var f = 0; f < -more; f++) {                          // and at a high one somebody who wanted it stays away
+        for (var x = Math.floor(sh.plan.length / 2); x < sh.plan.length; x++) if (plain(sh.plan[x], x)) { sh.plan.splice(x, 1); break; }
+      }
+      asks = Math.min(chosen.want, usual);
+    }
     var open = [];
-    sh.plan.forEach(function (c, i) {
-      if (i > 1 && !c.party && c.who !== 'banker' && !VISITORS.byId[c.who] && !sh.regulars[c.who]) open.push(i);
-    });
-    for (var n = 0; n < cfg.dish.asks && open.length; n++) {
-      var at = open.splice(Math.floor(open.length * (n + 1) / (cfg.dish.asks + 1)), 1)[0], c = sh.plan[at];
+    sh.plan.forEach(function (c, i) { if (plain(c, i)) open.push(i); });
+    for (var n = 0; n < asks && open.length; n++) {
+      var at = open.splice(Math.floor(open.length * (n + 1) / (asks + 1)), 1)[0], c = sh.plan[at];
       var food = -1;
       c.want.forEach(function (w, j) { if (food < 0 && !Logic.isDrink(w) && !Logic.isSweet(Logic.parse(w).base)) food = j; });
       var want = c.want.slice();
@@ -563,6 +637,7 @@
     save.coins += gift;
     save.stars += st.stars;
     save.daysPlayed++;
+    var bills = payBills(cfg, save, kept);
 
     var spoiled = 0;
     if (stocked) {
@@ -644,12 +719,12 @@
     save.day++;
     save.spent = 0;
     return { day: day, moneyIn: st.moneyIn, food: food, kept: kept, gift: gift, stars: st.stars, spoiled: spoiled,
-      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, recipes: recipes, gifts: won, stickers: fresh, challenge: challenge, regular: regular, trip: trip };
+      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, recipes: recipes, gifts: won, stickers: fresh, challenge: challenge, regular: regular, trip: trip, priced: sh.priced || null, bills: bills };
   }
 
   var api = { fresh: fresh, migrate: migrate, levelOf: levelOf, waffleOn: waffleOn, on: on, kit: kit, hint: hint, shop: shop,
     patienceScale: patienceScale, sells: sells, packCost: packCost, buy: buy, putBack: putBack, neighbor: neighbor, welcome: welcome,
-    today: today, truckDay: truckDay, offer: offer, takeGift: takeGift, giftsLeft: giftsLeft, choose: choose, setDish: setDish, recipeStars: recipeStars, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
+    today: today, truckDay: truckDay, offer: offer, takeGift: takeGift, giftsLeft: giftsLeft, choose: choose, billNews: billNews, startBill: startBill, rentIn: rentIn, breakIn: breakIn, broken: broken, built: built, jarMove: jarMove, setDish: setDish, priceDay: priceDay, setPrice: setPrice, priceNow: priceNow, recipeStars: recipeStars, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
     THEMES: THEMES, SPOTS: SPOTS, LAYERS: LAYERS, SET_PRIZE: SET_PRIZE };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Career = api;

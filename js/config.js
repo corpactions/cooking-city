@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var CONFIG = {
-    version: 9,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
+    version: 10,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
 
     price: { lemonade: 4, soda: 4, lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, taco: 9, beans: 4, lettuce: 3, tomato: 3, cheese: 4, muffin: 9, milk: 8, tower: 14, melt: 0 },   // toppings are added on top
     cost: { lemonade: 1, soda: 1, lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, taco: 3, beans: 1, lettuce: 1, tomato: 1, cheese: 1, muffin: 2, milk: 2, tower: 4, melt: 2 },
@@ -51,7 +51,7 @@
     stuckSeconds: 8,
 
     // the level at which each new thing appears
-    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16, truck: 19 },
+    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16, truck: 19, price: 24, rent: 12, taxes: 15, jar: 20 },
 
     // one row for each level: customers in a day, seconds they wait, share who order two things
     plan: {
@@ -201,6 +201,12 @@
       share: { none: 0.15, one: 0.3, two: 0.35, all: 0.2 }, fewer: 2, lost: 3, stamps: 3, gift: 'hat.taco' },
 
     // her own dish: a couple of people a day ask for it by name; every recipe earns stars the more she makes it
+    // the price she picks for her dish: coins added to it, and how many people come wanting it.
+    // `hungry` is the number on a party or special day, when people mind the price less
+    pricing: { low: { step: -3, want: 6 }, normal: { step: 0, want: 4 }, high: { step: 5, want: 2, hungry: 4 } },
+    // the bills Mr. Banker teaches. Coins never go below zero: a neighbor helps with what she cannot pay
+    bills: { rent: 100, every: 5, taxOf: 10, cityEvery: 400, city: ['lights', 'park', 'library', 'fountain', 'skyline'],
+             repair: 60, breakEvery: 9, jarStep: 10, jarStars: 5, broken: ['fridge', 'oven', 'pipe', 'bell'] },
     dish: { asks: 2, extra: 3, stars: [6, 14, 28], coins: [10, 20, 30] },
 
     // presents, never for sale: three are offered, one of each kind, and she picks one
