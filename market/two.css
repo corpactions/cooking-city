@@ -1,0 +1,136 @@
+#stage { width: 1024px; height: 768px; background: #2a1d4e; }
+.pane { position: absolute; overflow: hidden; }
+.pane > .inner { position: absolute; left: 0; top: 0; width: 768px; height: 1024px; transform-origin: 0 0; }
+#line { left: 0; top: 0; width: 1024px; height: 372px; }
+#line .inner { transform: scale(1.3333) translateY(-165px); }
+.kitchen { top: 372px; width: 510px; height: 396px; }
+#left { left: 0; } #right { right: 0; }
+.kitchen .inner { transform: scale(.6641) translateY(-430px); }
+.kitchen .customer, .kitchen .leftchip, #right .rosy { visibility: hidden !important; }
+#line .leftchip, #line .sign { visibility: hidden; }
+#team { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; z-index: 60; }
+#team b { background: #fff8e8; color: #43202c; border-radius: 30px; padding: 6px 18px; font-size: 24px; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+#seam { position: absolute; left: 509px; top: 372px; width: 6px; height: 396px; background: #ffe2a8; z-index: 40; }
+
+/* ---------- the team bar and pop-ups ---------- */
+#team { left: 368px; right: auto; width: 288px; top: 352px; height: 40px; pointer-events: none; justify-content: center; align-items: center; gap: 10px;
+  background: #fff8e8; color: #43202c; border-radius: 24px; box-shadow: 0 5px 0 rgba(0,0,0,.28); font-weight: 900; font-size: 19px; white-space: nowrap; }
+#team b { background: none; padding: 0; box-shadow: none; font-size: 19px; }
+#hearts i { font-style: normal; color: #d8c8c0; } #hearts i.full { color: #ef3f5f; } #hearts.hurt { animation: hurt .5s; }
+@keyframes hurt { 30% { transform: scale(1.5); } }
+#cash { display: flex; align-items: center; gap: 4px; }
+img.coin { width: 22px; height: 22px; vertical-align: -4px; }
+.over { position: absolute; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(24,14,52,.72); color: #43202c; text-align: center; font-family: "Avenir Next", "Trebuchet MS", sans-serif; }
+.sheet { position: static; width: 560px; max-height: 730px; background: linear-gradient(#fffdf6, #ffedd0); border-radius: 36px; border: 6px solid #fff; padding: 22px 30px 26px; box-shadow: 0 24px 50px #0007; animation: pop .28s cubic-bezier(.2,1.5,.5,1); left: auto; top: auto; right: auto; bottom: auto; transform: none; }
+.sheet.wide { width: 930px; }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } }
+.over .sheet > img { max-height: 190px; max-width: 250px; object-fit: contain; margin: 0 4px; }
+.over .sheet > img.tall { height: 230px; max-height: 230px; }
+.over h1 { font-size: 40px; font-weight: 900; line-height: 1.1; margin: 6px 0; }
+.over p { font-size: 24px; font-weight: 700; line-height: 1.35; margin: 8px 0 14px; }
+.over .btns { display: flex; gap: 16px; justify-content: center; align-items: center; margin-top: 8px; }
+.over button { font: inherit; border: 0; cursor: pointer; }
+.over button.go { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 180px; height: 72px; padding: 0 30px; border-radius: 40px; background: #2faa5a; color: #fff; font-size: 28px; font-weight: 900; box-shadow: 0 7px 0 #1f7d40; }
+.over button.soft { background: #fff; color: #43202c; box-shadow: 0 7px 0 #c9b9a4; }
+.over button.hear { width: 66px; height: 66px; border-radius: 50%; background: #fff; font-size: 30px; box-shadow: 0 6px 0 #c9b9a4; }
+.nt-title { background: linear-gradient(rgba(30,16,70,.35), rgba(30,16,70,.8)), url(assets/bg_wall.webp) center / cover; color: #fff; flex-direction: column; }
+.nt-title h1 { font-size: 76px; line-height: .98; color: #ffd84a; text-shadow: 0 6px 0 #8a2f18, 0 12px 24px #0008; }
+.nt-title .food { display: flex; align-items: flex-end; gap: 26px; height: 200px; margin: 6px 0; }
+.nt-title .food img { max-height: 190px; max-width: 230px; filter: drop-shadow(0 12px 14px #0007); }
+.nt-title p { color: #fff; }
+.nt-title button.go { min-width: 290px; height: 92px; font-size: 32px; }
+.nt-title img.face { width: 64px; height: 64px; }
+.nt-title .small button { height: 56px; padding: 0 24px; border-radius: 30px; font-size: 21px; font-weight: 900; margin-top: 12px; }
+.nt-title .best { font-size: 20px; margin-top: 14px; }
+.goods { display: flex; gap: 18px; justify-content: center; margin: 6px 0 20px; }
+.good { width: 270px; background: #fff; border-radius: 26px; padding: 12px 14px 20px; box-shadow: 0 8px 18px #0003; display: flex; flex-direction: column; align-items: center; }
+.good > img { height: 120px; width: 180px; object-fit: contain; }
+.good .bigheart { font-size: 96px; line-height: 120px; color: #ef3f5f; }
+.good h2 { font-size: 22px; font-weight: 900; margin: 6px 0 2px; }
+.good p { font-size: 18px; margin: 4px 0 10px; min-height: 50px; }
+.over button.pay { min-width: 140px; height: 56px; border-radius: 30px; background: #ffb52e; color: #43202c; font-size: 24px; font-weight: 900; box-shadow: 0 6px 0 #c47f0a; }
+.over button.pay:disabled { background: #e8ddd0; color: #9a877a; box-shadow: none; }
+.good.done { background: #e4f7e8; }
+.sheet.wide .go { margin: 0 auto; }
+.chestwrap { background: none; }
+.chestfit { position: absolute; left: 224px; top: 0; width: 768px; height: 1024px; transform: scale(.75); transform-origin: 0 0; }
+.chestwrap::before { content: ""; position: absolute; inset: 0; background: rgba(24,14,52,.82); }
+.banner { position: absolute; left: 212px; width: 600px; top: 130px; z-index: 90; pointer-events: none; background: linear-gradient(#ffdf5e, #ffb52e); border: 5px solid #fff; border-radius: 30px; text-align: center; color: #43202c; padding: 10px 18px 14px; box-shadow: 0 16px 30px #0007; animation: drop 3.2s forwards; font-family: "Avenir Next", "Trebuchet MS", sans-serif; }
+.banner b { display: block; font-size: 36px; font-weight: 900; } .banner span { font-size: 21px; font-weight: 800; }
+@keyframes drop { 0% { transform: scale(.3); opacity: 0; } 10% { transform: scale(1.08); opacity: 1; } 16% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+
+/* ---------- events ---------- */
+.weather { position: absolute; pointer-events: none; z-index: 45; }
+.rain { inset: 0; background: repeating-linear-gradient(104deg, transparent 0 22px, rgba(190,220,255,.30) 22px 24px, transparent 24px 51px); background-size: 200px 200px; animation: rain .35s linear infinite; }
+@keyframes rain { to { background-position: -50px 200px; } }
+.dusk { inset: 0; background: radial-gradient(circle 250px at var(--x, 30%) 72%, transparent 40%, rgba(8,4,30,.66) 100%); animation: lamp 7s ease-in-out infinite; }
+@property --x { syntax: '<percentage>'; inherits: false; initial-value: 25%; }
+@keyframes lamp { 50% { --x: 75%; } }
+.boom { width: 6px; height: 6px; border-radius: 50%; animation: boom 1.2s ease-out forwards; box-shadow: 0 -52px, 37px -37px, 52px 0, 37px 37px, 0 52px, -37px 37px, -52px 0, -37px -37px, 0 -26px, 26px 0, 0 26px, -26px 0; }
+@keyframes boom { 0% { transform: scale(.1); } 60% { opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+.nt-cat { position: absolute; z-index: 55; width: 104px; height: 120px; border: 0; background: none; padding: 0; animation: peek .5s cubic-bezier(.2,1.6,.5,1), wiggle .5s .5s ease-in-out infinite alternate; }
+.nt-cat img { width: 104px; height: 88px; object-fit: cover; object-position: top; filter: drop-shadow(0 0 5px #fff); }
+.nt-cat b { display: inline-block; background: #ef3f5f; color: #fff; border-radius: 20px; padding: 3px 16px; font: 900 18px "Avenir Next", "Trebuchet MS", sans-serif; }
+@keyframes peek { from { transform: translateY(80px) scale(.3); opacity: 0; } }
+@keyframes wiggle { to { transform: rotate(7deg); } }
+
+/* ---------- motion on the stoves ---------- */
+.cooker img[src*="k_cook_raw"] { animation: boil .42s ease-in-out infinite alternate; }
+.cooker img[src*="k_cook_pancake"] { animation: boil .7s ease-in-out infinite alternate; }
+.cooker img[src*="waffle_shut"] { animation: rattle .28s ease-in-out infinite alternate; }
+.cooker img[src*="k_cook_waffle."] { animation: boil .9s ease-in-out infinite alternate; }
+@keyframes boil { to { transform: translateY(-2.5px) scale(1.018); } }
+@keyframes rattle { from { transform: translateY(0) rotate(-.8deg); } to { transform: translateY(-3px) rotate(.8deg); } }
+.pourfx[data-kind="juice"], .pourfx[data-kind="lemon"] { --ink: #d09a6c; --dark: #8f5f3c; --light: #f4d5b4; }
+.pourfx[data-kind="cocoa"] { --ink: #ffb21f; --dark: #c77f00; --light: #ffe29a; }
+
+/* ---------- Mr. Dill ---------- */
+#right.dill { pointer-events: none; }
+.dillface { position: absolute; left: 6px; top: 6px; width: 74px; height: 74px; z-index: 30; }
+.glove { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; object-fit: contain; border-radius: 50%; background: #fff; border: 4px solid #3fae6a; box-shadow: 0 6px 12px #0007; z-index: 40; transform: translate(250px, 200px); transition: transform .28s ease-out; opacity: .94; }
+#turn { display: none; }
+@media (orientation: portrait) { #turn { display: flex; position: fixed; inset: 0; z-index: 500; background: #2a1d4e; color: #ffd84a; align-items: center; justify-content: center; font: 900 30px "Avenir Next", "Trebuchet MS", sans-serif; text-align: center; padding: 30px; } }
+
+.btns { display: flex; gap: 16px; justify-content: center; align-items: center; }
+.nt-title img, .over img { object-position: 50% 50%; }
+.over img.coin { display: inline-block; }
+.over p b { font-weight: 900; }
+.over button.go { font-size: 28px; min-height: 0; border: 0; }
+.over .sheet { animation: pop .28s cubic-bezier(.2,1.5,.5,1); }
+#line .tally-yay, #line .tally-boo, .kitchen .tally-yay, .kitchen .tally-boo { display: none; }
+.streakchip { display: none !important; }
+
+#seam { top: 372px; }
+#stage::after { content: ""; position: absolute; left: 0; right: 0; top: 362px; height: 20px; z-index: 30; background: linear-gradient(#c58a4c, #8a5527 55%, #5e3716); box-shadow: 0 6px 10px #0006; }
+#team { left: 356px; width: 312px; top: 350px; z-index: 60; }
+#pausebtn { pointer-events: auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #ffb52e; box-shadow: 0 3px 0 #c47f0a; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; margin-left: 2px; position: relative; }
+#pausebtn::before { content: ""; position: absolute; inset: -10px; }
+#pausebtn i { width: 5px; height: 15px; border-radius: 2px; background: #43202c; }
+.over .btns .go { min-width: 0; padding: 0 26px; font-size: 25px; white-space: nowrap; }
+.nt-title .btns .go { min-width: 290px; font-size: 32px; }
+.banner { top: 236px; }
+.dusk { inset: auto 0 0 0; height: 388px; z-index: 25; background: radial-gradient(circle 250px at var(--x, 30%) 50%, transparent 45%, rgba(8,4,30,.55) 100%); }
+#right .bedspot { display: none; }
+#team { left: 512px; right: auto; width: max-content; transform: translateX(-50%); white-space: nowrap; }
+#team > * { flex: none; }
+#team { padding: 0 10px 0 18px; box-sizing: content-box; }
+
+/* ---------- pass, sky, parade ---------- */
+.give { position: absolute; top: 494px; z-index: 46; height: 46px; padding: 0 12px; border-radius: 28px; border: 4px solid #fff; background: #ffb52e; color: #43202c; font: 900 18px "Avenir Next", "Trebuchet MS", sans-serif; box-shadow: 0 5px 0 rgba(0,0,0,.28); visibility: hidden; white-space: nowrap; }
+.give.left { right: 522px; } .give.right { left: 524px; }
+.give.on { visibility: visible; animation: give .5s ease-in-out infinite alternate; }
+.give.full { background: #e8ddd0; }
+@keyframes give { to { transform: scale(1.08); } }
+.passing { position: absolute; top: 470px; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(#fff, #ffd23f); box-shadow: 0 0 22px #ffd23f; z-index: 80; animation: passr .55s ease-in-out forwards; }
+.passing.left { left: 230px; } .passing.right { left: 750px; animation-name: passl; }
+@keyframes passr { 50% { transform: translate(260px, -90px) scale(1.4); } to { transform: translate(520px, 0); } }
+@keyframes passl { 50% { transform: translate(-260px, -90px) scale(1.4); } to { transform: translate(-520px, 0); } }
+.sky { position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: soft-light; }
+.sky.dusk1 { background: linear-gradient(#ff9a5a, #ffd08a 60%, transparent); }
+.sky.evening { background: linear-gradient(#5a4ac8, transparent 75%); }
+.sky.deep { background: linear-gradient(#05021e, #1a0d4a 60%, transparent); mix-blend-mode: multiply; opacity: .6; }
+.sky.dawn { background: linear-gradient(#ffb3c8, #ffe29a 55%, transparent); }
+.parade { position: absolute; left: 0; top: 190px; display: flex; gap: 40px; z-index: 85; pointer-events: none; animation: march 5s linear forwards; }
+.parade img { width: 130px; height: 150px; object-fit: contain; filter: drop-shadow(0 0 12px #ffd23f); animation: hopm .4s ease-in-out infinite alternate; }
+@keyframes march { from { transform: translateX(-720px); } to { transform: translateX(1060px); } }
+@keyframes hopm { to { margin-top: -22px; } }

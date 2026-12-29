@@ -116,7 +116,7 @@ if out.exists():
         if not fresh(out / f'{n}.png', assets / f'{n}.webp'):
             Image.open(out / f'{n}.png').save(assets / f'{n}.webp', 'WEBP', quality=86, method=6)
 
-    choice = sys.argv[1] if len(sys.argv) > 1 else 'icon_berry'
+    choice = sys.argv[1] if len(sys.argv) > 1 else 'icon_city'
     big = Image.open(out / f'{choice}.png').convert('RGB')
     for name, size in (('apple-touch-icon', 180), ('icon-192', 192), ('icon-512', 512)):
         big.resize((size, size), Image.LANCZOS).save(icons / f'{name}.png', optimize=True)
@@ -150,6 +150,7 @@ twice = sorted({n for n in frames if frames.count(n) > 1})
 if twice:
     print('animation names used twice (the later one wins):', twice)
 files += ['icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']
+files += ['home.js', 'home.css'] + sorted(p.relative_to(root).as_posix() for d in ('home', 'market', 'wars') for p in (root / d).rglob('*') if p.is_file())
 digest = hashlib.sha256()
 for f in files[1:]:
     digest.update((root / f).read_bytes())

@@ -174,6 +174,13 @@
     sure: 'Tap again to restart',
     newTitle: 'What\u2019s new',
     notes: [                                             // newest first, one short line each; add a block with each release
+      [13, [
+        'A new opening screen: pick your story or a two player game.',
+        'Never Closing Time: two players run a night market together.',
+        'Shop Wars: two stalls on the beach. Whose will last longer?',
+        'Playing alone? Mr. Dill can be the second player.',
+        'A new picture for the app.'
+      ]],
       [12, [
         'Mr. Dill can be hired from level 18 to pour drinks, for pay.',
         'A money chart from level 9 shows what you kept each day.',

@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Shop Wars</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1ea7b8">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<body>
+<div id="safe"></div>
+<div id="stage"></div>
+<script src="../js/config.js"></script>
+<script src="../js/text.js"></script>
+<script src="../js/crowd.js"></script>
+<script src="../js/visitors.js"></script>
+<script src="../js/menu.js"></script>
+<script src="stage.js"></script>
+<script src="../js/logic.js"></script>
+<script src="../js/career.js"></script>
+<script src="../js/audio.js"></script>
+<script>
+var BEACH = {"bg_wall": 1, "chair": 1, "counter": 1, "crab": 1, "crab_angry": 1, "crab_happy": 1, "crab_impatient": 1, "crab_sad": 1, "d_tub": 1, "d_tub_roll": 1, "gull": 1, "k_cook_burnt": 1, "k_cook_dark": 1, "k_cook_empty": 1, "k_cook_pancake": 1, "k_cook_raw": 1, "k_cook_waffle": 1, "k_cook_waffle_burnt": 1, "k_cook_waffle_dark": 1, "k_cook_waffle_raw": 1, "k_cook_waffle_shut": 1, "k_fill_cocoa_1": 1, "k_fill_cocoa_2": 1, "k_fill_cocoa_3": 1, "k_fill_empty": 1, "k_fill_juice_1": 1, "k_fill_juice_2": 1, "k_fill_juice_3": 1, "k_jug_cocoa": 1, "k_jug_juice": 1, "k_mix_pancake": 1, "k_mix_waffle": 1, "k_mix_waffle_roll": 1, "k_plate": 1, "k_top_berry": 1, "k_top_blue": 1, "k_top_choc": 1, "k_top_cream": 1, "k_tub_choco": 1, "k_tub_choco_roll": 1, "k_tub_straw": 1, "k_tub_straw_roll": 1, "k_tub_van": 1, "k_tub_van_roll": 1, "k_worktop_cozy": 1, "p_cocoa": 1, "p_cocoa_choco": 1, "p_cocoa_straw": 1, "p_cocoa_van": 1, "p_lemon": 1, "p_lemon_choco": 1, "p_lemon_straw": 1, "p_lemon_van": 1, "p_pancake": 1, "p_pancake_berry": 1, "p_pancake_berry_blue": 1, "p_pancake_berry_blue_choc": 1, "p_pancake_berry_choc": 1, "p_pancake_blue": 1, "p_pancake_blue_choc": 1, "p_pancake_choc": 1, "p_pancake_cream": 1, "p_pancake_cream_berry": 1, "p_pancake_cream_berry_blue": 1, "p_pancake_cream_berry_blue_choc": 1, "p_pancake_cream_berry_choc": 1, "p_pancake_cream_blue": 1, "p_pancake_cream_blue_choc": 1, "p_pancake_cream_choc": 1, "p_waffle": 1, "p_waffle_berry": 1, "p_waffle_berry_blue": 1, "p_waffle_berry_blue_choc": 1, "p_waffle_berry_choc": 1, "p_waffle_blue": 1, "p_waffle_blue_choc": 1, "p_waffle_choc": 1, "p_waffle_choco": 1, "p_waffle_choco_choco": 1, "p_waffle_choco_choco_choco": 1, "p_waffle_choco_choco_straw": 1, "p_waffle_choco_choco_van": 1, "p_waffle_choco_straw": 1, "p_waffle_choco_straw_choco": 1, "p_waffle_choco_straw_straw": 1, "p_waffle_choco_straw_van": 1, "p_waffle_choco_van": 1, "p_waffle_choco_van_choco": 1, "p_waffle_choco_van_straw": 1, "p_waffle_choco_van_van": 1, "p_waffle_cream": 1, "p_waffle_cream_berry": 1, "p_waffle_cream_berry_blue": 1, "p_waffle_cream_berry_blue_choc": 1, "p_waffle_cream_berry_choc": 1, "p_waffle_cream_blue": 1, "p_waffle_cream_blue_choc": 1, "p_waffle_cream_choc": 1, "p_waffle_straw": 1, "p_waffle_straw_choco": 1, "p_waffle_straw_choco_choco": 1, "p_waffle_straw_choco_straw": 1, "p_waffle_straw_choco_van": 1, "p_waffle_straw_straw": 1, "p_waffle_straw_straw_choco": 1, "p_waffle_straw_straw_straw": 1, "p_waffle_straw_straw_van": 1, "p_waffle_straw_van": 1, "p_waffle_straw_van_choco": 1, "p_waffle_straw_van_straw": 1, "p_waffle_straw_van_van": 1, "p_waffle_van": 1, "p_waffle_van_choco": 1, "p_waffle_van_choco_choco": 1, "p_waffle_van_choco_straw": 1, "p_waffle_van_choco_van": 1, "p_waffle_van_straw": 1, "p_waffle_van_straw_choco": 1, "p_waffle_van_straw_straw": 1, "p_waffle_van_straw_van": 1, "p_waffle_van_van": 1, "p_waffle_van_van_choco": 1, "p_waffle_van_van_straw": 1, "p_waffle_van_van_van": 1, "parrot": 1, "parrot_angry": 1, "parrot_happy": 1, "parrot_impatient": 1, "parrot_sad": 1, "pour_cocoa": 1, "pour_juice": 1, "seal": 1, "seal_angry": 1, "seal_happy": 1, "seal_impatient": 1, "seal_sad": 1, "surfmonkey": 1, "surfmonkey_angry": 1, "surfmonkey_happy": 1, "surfmonkey_impatient": 1, "surfmonkey_sad": 1, "umbrella": 1};
+window.NART = function (n) { return (BEACH[n] ? 'assets/' : '../assets/') + n + '.webp'; };
+</script>
+<script src="view.js"></script>
+<link rel="stylesheet" href="two.css">
+<div id="turn"><b>Turn the iPad sideways</b></div>
+<script src="game.js"></script>

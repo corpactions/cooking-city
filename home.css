@@ -1,0 +1,56 @@
+/* The opening screen. Upright: three wide cards in a column. Sideways: three tall cards in a row. */
+#home { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; align-items: center; gap: 2vmin; overflow: hidden;
+  padding: calc(env(safe-area-inset-top) + 2vmin) 3vmin calc(env(safe-area-inset-bottom) + 2.4vmin); color: #43202c; font-family: "Avenir Next", "Trebuchet MS", sans-serif;
+  background: linear-gradient(rgba(60,30,90,.10), rgba(60,30,90,.42)), url(assets/bg_wall.webp) center / cover, #3a2316; }
+#home .hlogo { width: auto; max-width: 70vw; height: 22vh; object-fit: contain; object-position: 50% 50%; filter: drop-shadow(0 1vmin 1.4vmin rgba(40,15,30,.4)); }
+#home .hcards { flex: 1; min-height: 0; width: 100%; max-width: 1100px; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; }
+#home .hcard { flex: 1 1 0; min-height: 0; max-height: 27vh; display: grid; grid-template-columns: 30% 1fr auto; grid-template-rows: 100%; align-items: center; gap: 2.4vmin;
+  padding: 1.6vmin 2.6vmin; border: .7vmin solid #fff; border-radius: 4.4vmin; text-align: left; font: inherit; color: inherit;
+  box-shadow: 0 1.6vmin 3vmin rgba(40,15,30,.36), inset 0 -1vmin 0 rgba(0,0,0,.08); }
+#home .hcard > img { width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: 50% 50%; filter: drop-shadow(0 1vmin 1vmin rgba(40,15,30,.35)); }
+#home .htxt { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .9vmin; }
+#home .htxt b { font-size: 4.1vmin; font-weight: 900; line-height: 1.05; }
+#home .htxt em { font-style: normal; font-weight: 700; font-size: 2.35vmin; line-height: 1.25; opacity: .84; }
+#home .htxt u { text-decoration: none; background: #fff; color: #43202c; border-radius: 30px; padding: .6vmin 1.8vmin; font-size: 2.05vmin; font-weight: 900; box-shadow: 0 3px 9px rgba(40,15,30,.2); white-space: nowrap; }
+#home .hbar { display: flex; align-items: center; gap: 1.2vmin; font-weight: 900; font-size: 2.2vmin; white-space: nowrap; }
+#home .hbar span { width: 13vmin; height: 2vmin; border-radius: 2vmin; background: #fff; overflow: hidden; }
+#home .hbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23f, #ff9d1c); }
+#home .hgo { align-self: end; margin-bottom: 1.6vmin; min-width: 15vmin; padding: 1.8vmin 2vmin; border-radius: 6vmin; background: #2faa5a; color: #fff; font-weight: 900; font-size: 3.2vmin; text-align: center; box-shadow: 0 .8vmin 0 #1f7d40; }
+#home .story { background: linear-gradient(135deg, #fff8e6, #ffe2b0); }
+#home .night { background: linear-gradient(135deg, #4a2a86, #1f1650); color: #fff; }
+#home .beach { background: linear-gradient(135deg, #8fe0ff, #2f9fe0); color: #08354f; }
+#home .hcard:disabled { opacity: 1; }
+#home .hcard:disabled .hgo { background: #fff; color: #08354f; box-shadow: 0 .8vmin 0 rgba(8,53,79,.35); }
+#home .hcard:active:not(:disabled) { transform: scale(.98); }
+.screen.title .tohome { position: absolute; left: 20px; top: 20px; font-size: 24px; min-height: 64px; padding: 0 22px; }
+@media (orientation: landscape) {
+  #home .hlogo { height: 27vh; }
+  #home .hcards { flex-direction: row; align-items: stretch; max-height: 62vh; margin: auto 0; }
+  #home .hcard { max-height: none; min-width: 0; grid-template-columns: 100%; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: 1.4vmin; padding: 2vmin 1.6vmin 2.6vmin; text-align: center; }
+  #home .htxt { align-items: center; min-height: 23vmin; }
+  #home .htxt b { font-size: 3.9vmin; min-height: 8.4vmin; display: flex; align-items: center; justify-content: center; }
+  #home .hgo { align-self: center; margin: 0; min-width: 24vmin; }
+}
+.screen.title .tohome { z-index: 20; }
+/* a phone held upright: the words grow, the picture gives up some room */
+@media (orientation: portrait) and (max-width: 600px) {
+  #home .hcard { grid-template-columns: 26% 1fr; grid-template-rows: 1fr auto; gap: 1vmin 3vmin; }
+  #home .hcard > img { grid-row: 1 / span 2; }
+  #home .htxt { grid-column: 2; align-self: end; gap: 1.6vmin; }
+  #home .htxt b { font-size: 5.8vmin; }
+  #home .htxt em { font-size: 3.7vmin; }
+  #home .htxt u { font-size: 3.3vmin; }
+  #home .hbar { font-size: 3.3vmin; }
+  #home .hgo { grid-column: 2; justify-self: end; font-size: 4.2vmin; margin-bottom: 1.6vmin; min-width: 22vmin; }
+}
+/* a phone held sideways */
+@media (orientation: landscape) and (max-height: 520px) {
+  #home .htxt b { font-size: 5.6vmin; }
+  #home .htxt em { font-size: 3.6vmin; }
+  #home .htxt u { font-size: 3.2vmin; }
+  #home .hbar { font-size: 3.2vmin; }
+  #home .hgo { font-size: 4.2vmin; padding: 1.4vmin 2vmin; }
+  #home .htxt { min-height: 28vmin; }
+  #home .hcards { max-height: none; }
+  #home .hlogo { height: 20vh; }
+}
