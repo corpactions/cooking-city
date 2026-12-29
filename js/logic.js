@@ -118,6 +118,7 @@
     if (perk.count) count = Math.round(count * perk.count);
     if (k.truck) count -= config.truck.fewer;
     var length = count * (row.gap || config.secondsPerCustomer), list = [];
+    count += (extra && extra.flyer) || 0;           // flyers bring more people into the same day, so it is busier
     function pick(a) { return a[Math.floor(rnd() * a.length)]; }
     function share(table) { var best = 0; Object.keys(table).forEach(function (l) { if (k.level >= +l) best = table[l]; }); return best; }
     var menu = MENU.list.filter(function (id) { return available(k, id) && id !== 'tower+blue'; });
@@ -208,7 +209,7 @@
     var row = config.plan[Math.min(this.kit.level, Object.keys(config.plan).length)];
     this.patience = Math.max(config.patienceFloor, row.patience * (opts.patienceScale || 1) * this.kit.patience);
     this.special = opts.special || '';
-    this.plan = opts.customers || plan(config, day, this.kit, opts.hint, opts.seed, { special: this.special, visitors: opts.visitors, two: opts.two, sweetShare: opts.sweetShare,
+    this.plan = opts.customers || plan(config, day, this.kit, opts.hint, opts.seed, { special: this.special, visitors: opts.visitors, two: opts.two, flyer: opts.flyer, sweetShare: opts.sweetShare,
       sweetOnly: opts.sweetOnly, waffleShare: opts.waffleShare, perk: opts.perk, party: opts.party });
     this.perk = opts.perk || {};
     this.made = {};                                  // how many of each thing she served today, for recipe stars
@@ -236,6 +237,7 @@
     this.cookers = empty(this.kit.cookers, null);    // each { food, time, closed }
     this.cups = empty(this.kit.cups, null);          // each { kind, fill, tops, blend }
     this.pouring = {};                               // cup number: true while she holds the jug
+    this.helper = opts.helper ? { cup: null, wait: 1 } : null;   // the drinks he is pouring
     this.piping = null;                              // the frosting swirl she is holding on a muffin
     this.met = [];                                   // rare visitors seen today
     this.side = 'soda';                              // which of the truck fountain’s two taps is chosen
@@ -243,7 +245,7 @@
     this.closed = false;
     this.events = [];
     this.stats = { moneyIn: 0, food: 0, stars: 0, served: 0, missed: 0, wrong: 0, burnt: 0, burntCost: 0, soldOut: 0,
-      binned: 0, spilled: 0, wasted: 0, leftover: 0, lemons: 0, pancakes: 0, waffles: 0, tips: 0,
+      binned: 0, spilled: 0, wasted: 0, leftover: 0, lemons: 0, helped: 0, helpedCoins: 0, pancakes: 0, waffles: 0, tips: 0,
       quick: 0, topped: 0, parties: 0, bonus: 0, sweetFood: 0, melted: 0, items: { waffle: 0, pancake: 0, topped: 0, ice: 0, muffin: 0, smoothie: 0 } };
   }
 
@@ -548,6 +550,7 @@
     var self = this;
     Object.keys(this.pouring).forEach(function (id) { self.fill(+id, dt); });
     this.pipe(dt);
+    this.help(dt);
     Object.keys(this.until).forEach(function (p) {
       if (self.until[p] <= self.t) { delete self.until[p]; self.emit('powerEnd', { power: p }); }
     });
@@ -739,8 +742,39 @@
     this.pouring[i] = true;
     this.emit('pourStart', { kind: kind, i: i });
   };
+  /* The helper pours one drink at a time, for someone waiting who has none on the way. She still adds to it and serves it. */
+  P.help = function (dt) {
+    var h = this.helper, self = this;
+    if (!h) return;
+    if (h.cup !== null) {
+      var c = this.cups[h.cup];
+      if (!c || !c.helped) { h.cup = null; return; }
+      if (c.fill >= this.cfg.pour.good + 0.04) { this.release(h.cup); h.cup = null; h.wait = this.cfg.helper.rest; return; }
+      if (!this.pouring[h.cup]) { this.pouring[h.cup] = true; this.emit('pourStart', { kind: c.kind, i: h.cup }); }   // after a pause
+      return;
+    }
+    if ((h.wait -= dt) > 0) return;
+    var free = this.cups.indexOf(null);
+    if (free < 0) return;
+    ['lemon', 'cocoa'].some(function (kind) {
+      var wanted = 0;
+      self.slots.forEach(function (s) {
+        if (s && !s.soldOut) s.items.forEach(function (it) { if (!it.done && !it.out && parse(it.want).base === kind) wanted++; });
+      });
+      self.cups.forEach(function (c) { if (c && c.kind === kind) wanted--; });
+      if (wanted <= 0 || !self.has(kind)) return false;
+      self.startPour(kind, free);
+      if (!self.cups[free]) return false;
+      self.cups[free].helped = true;
+      h.cup = free;
+      return true;
+    });
+  };
+  P.helping = function (i) { return !!this.helper && this.helper.cup === i; };
+
   P.press = function (i) {
     var c = this.cups[i];
+    if (this.helping(i)) return this.emit('nothing');     // he has this one
     if (!c) return this.emit('cupEmpty', { i: i });
     if (c.blend) return this.emit('nothing');
     if (this.isFull(i)) return this.tapCup(i);
@@ -748,7 +782,7 @@
   };
   P.fill = function (i, dt) {
     var c = this.cups[i], pour = this.cfg.pour;
-    var was = c.fill, v = was + dt / (c.kind === 'cocoa' || c.kind === 'milk' ? this.kit.cocoaFill : this.kit.lemonFill);
+    var was = c.fill, v = was + dt / (c.kind === 'cocoa' || c.kind === 'milk' ? this.kit.cocoaFill : this.kit.lemonFill) * (this.helping(i) ? this.cfg.helper.slow : 1);
     if (this.practice) v = Math.min(v, 1);           // nothing can spill while she is learning
     c.fill = v;
     if (was < pour.good && v >= pour.good) this.emit('cupReady', { kind: c.kind, i: i });
@@ -973,6 +1007,7 @@
       this.plates[give.i] = null;
     } else if (give.kind === 'cup') {
       if (this.cups[give.i].kind === 'lemon') this.stats.lemons++;
+      if (this.cups[give.i].helped && !this.practice) { this.stats.helped++; this.stats.helpedCoins += this.platePrice(parse(item.want)); }
       this.cups[give.i] = null;                       // the drink was paid for when it was poured
       delete this.pouring[give.i];
     }
@@ -1087,7 +1122,7 @@
     var self = this, i, stages = this.cookers.map(function (s, j) { return self.stageOf(j); });
     if (this.snatch) return 'chef';
     if (this.piping && this.piping.on) return null;
-    var held = Object.keys(this.pouring)[0];
+    var self0 = this, held = Object.keys(this.pouring).filter(function (i) { return !self0.helping(+i); })[0];
     if (held !== undefined) return this.cups[+held].fill >= 0.9 ? 'stop:cup' + held : null;
     for (i = 0; i < this.plates.length; i++) if (this.plates[i] && this.plates[i].base === 'melt')
       return this.holding('plate') && this.hand.i === i ? 'bin' : 'plate' + i;

@@ -266,6 +266,8 @@
     if (Career.on(C, save, 'goals') && !save.seen.goals) return card('goals', function () { seen('goals'); hub(); });
     if (save.day >= C.visitors.first.day && !save.seen.stickers) return card('stickers', function () { seen('stickers'); hub(); });
 
+    if (Career.on(C, save, 'chart') && (save.books || []).length >= 3 && !save.seen.chart) return card('chart', function () { seen('chart'); hub(); });
+    if (Career.on(C, save, 'flyers') && !save.seen.flyers) return card('flyers', function () { seen('flyers'); hub(); });
     var bill = Career.billNews(C, save);                 // rent, taxes and the jar arrive one a day
     if (bill) return card(bill, function () { Career.startBill(save, bill); seen(bill); hub(); });
 
@@ -324,6 +326,9 @@
       '<div class="hubpills">' + coinsPill() + '<button class="levelbtn" data-road>' + levelPill() + '</button>' + (save.seen.stickers ? '<button class="helpdot sticker" data-stickers>&#9733;</button>' : '') + '<button class="helpdot gear" data-settings>' + GEAR + '</button><button class="helpdot" data-book>?</button></div>' +
       ((save.since || {}).jar ? '<button class="sidechip jarchip" data-jar>' + pic(jarPic()) + '<span>' + (save.jarCoins || 0) + '</span></button>' : '') +
       ((save.since || {}).taxes ? '<button class="sidechip citychip" data-city>' + pic('city_park') + '<span>' + TEXT.bills.city + '</span></button>' : '') +
+      (save.seen.chart ? '<button class="sidechip chartchip" data-chart>' + CHART + '<span>' + TEXT.money.chip + '</span></button>' : '') +
+      (save.seen.flyers && Career.canFlyer(C, save) ? '<button class="sidechip flyerchip' + (save.flyer === save.day ? ' on' : '') + '" data-flyer>' + FLYER + '<span>' +
+        (save.flyer === save.day ? TEXT.flyer.ready : TEXT.flyer.chip) + '</span></button>' : '') +
       '<div class="dock"><div class="tiles' + (save.seen.dish ? ' four' : '') + '">' + buttons + '</div><button class="big" data-open>' + GO + (t.truck ? TEXT.openTruck : TEXT.open) + '</button></div>');
     root.UI.room(screen.querySelector('.hubroom'), look(), HUB_DROP);
     justBought = [];                                    // they have landed
@@ -334,6 +339,8 @@
     on('[data-dish]', function () { dishScreen(); });
     on('[data-jar]', function () { Sound.play('pop'); jarScreen(); });
     on('[data-city]', function () { Sound.play('pop'); cityScreen(); });
+    on('[data-chart]', function () { Sound.play('pop'); chartScreen(); });
+    on('[data-flyer]', function () { Sound.play('pop'); flyerScreen(); });
     on('[data-book]', function () { book(hub); });
     on('[data-settings]', function () { settings(); });
     on('[data-road]', function () { comingNext(hub); });
@@ -350,7 +357,7 @@
         var f = Career.feeds(C, save);
         if (f.people - f.fed >= 2 && f.canBuy) return runningOut(f);
       }
-      teach(askPrice);
+      teach(function () { askHelper(askPrice); });
     });
   }
   /* ---------- presents: pick one of three ---------- */
@@ -457,6 +464,50 @@
   }
 
   /* ---------- the price of her dish, picked each morning from level 24 ---------- */
+  var CHART = '<svg viewBox="0 0 48 44"><rect x="4" y="24" width="10" height="16" rx="3" fill="#e8455f"/><rect x="19" y="14" width="10" height="26" rx="3" fill="#f5a623"/>' +
+    '<rect x="34" y="4" width="10" height="36" rx="3" fill="#35a35b"/></svg>';
+  var FLYER = '<svg viewBox="0 0 48 44"><g transform="rotate(-9 24 22)"><rect x="11" y="3" width="27" height="37" rx="4" fill="#fff" stroke="#8a4b22" stroke-width="3"/>' +
+    '<circle cx="24.5" cy="14" r="6" fill="#f5a623"/><path d="M16 26h17M16 33h12" stroke="#2f62c9" stroke-width="3.5" stroke-linecap="round"/></g></svg>';
+
+  /* What she kept on each of her last seven days, with a mark under the days she paid for help or flyers. */
+  function chartScreen() {
+    var M = TEXT.money, books = save.books || [];
+    var top = Math.max.apply(null, books.map(function (b) { return b.kept; }).concat(1));
+    var best = books.filter(function (b) { return b.kept === top; })[0];
+    stopDay();
+    show('money', backdrop() + '<div class="sheet"><h1>' + M.title + '</h1><p>' + M.how + '</p><div class="mbars">' + books.map(function (b) {
+      return '<div class="mbar' + (b === best ? ' best' : '') + '"><b>' + b.kept + '</b><i style="height:' + Math.max(6, Math.round(Math.max(0, b.kept) / top * 260)) + 'px"></i><span>' +
+        TEXT.dayWord + '<br>' + b.day + '</span><em>' + (b.dill ? pic('dill_face') : '') + (b.flyers ? FLYER : '') + '</em></div>';
+    }).join('') + '</div>' + (best ? '<p class="bestday">' + M.best.replace('{d}', best.day).replace('{c}', best.kept) + '</p>' : '') +
+      '<button class="big" data-close>' + CHECK + TEXT.close + '</button></div>');
+    on('[data-close]', hub);
+  }
+
+  function flyerScreen() {
+    var F = TEXT.flyer, ready = save.flyer === save.day;
+    stopDay();
+    show('flyers', backdrop() + '<div class="sheet"><h1>' + F.ask + '</h1><div class="flyerbig">' + FLYER + '</div><p>' + F.does.replace('{n}', CONFIG.flyer.extra) +
+      '</p><p class="dillpay">' + pic('coin') + '<b>' + F.pay.replace('{n}', CONFIG.flyer.cost) + '</b></p><div class="hirerow"><button class="big plain" data-no>' + F.no +
+      '</button><button class="big" data-yes>' + CHECK + (ready ? F.keep : F.yes) + '</button></div></div>');
+    on('[data-yes]', function () { save.flyer = save.day; store(); Sound.play('happy'); hub(); });
+    on('[data-no]', function () { save.flyer = 0; store(); hub(); });
+  }
+
+  /* Before the shop opens: is Mr. Dill worth his pay today? */
+  function askHelper(then) {
+    if (!Career.canHire(CONFIG, save)) return then();
+    if (!save.seen.helper) return card('helper', function () { seen('helper'); askHelper(then); });
+    if (save.helperAsked === save.day) return then();
+    var H = TEXT.helper;
+    stopDay();
+    show('hire', backdrop() + '<div class="sheet"><h1>' + H.ask + '</h1>' + pic('dill', 'dillbig') + '<p>' + H.does + '</p><p class="dillpay">' +
+      pic('coin') + '<b>' + H.pay.replace('{n}', CONFIG.helper.pay) + '</b></p><div class="hirerow"><button class="big plain" data-nohire>' + H.no +
+      '</button><button class="big" data-hire>' + CHECK + H.yes + '</button></div></div>');
+    function answer(hired) { save.helperAsked = save.day; save.hired = hired ? save.day : 0; store(); if (hired) Sound.play('happy'); then(); }
+    on('[data-hire]', function () { answer(true); });
+    on('[data-nohire]', function () { answer(false); });
+  }
+
   function askPrice() {
     var info = Career.priceDay(CONFIG, save);
     if (!info) return startDay();
@@ -630,7 +681,7 @@
       '<button class="plain" data-anyway>' + TEXT.openAnyway + '</button></div></div>');
     on('[data-say]', function () { Sound.say(why); });
     on('[data-go]', function () { supplies(); coach('[data-pickme]:not([disabled])'); });
-    on('[data-anyway]', function () { teach(startDay); });
+    on('[data-anyway]', function () { teach(function () { askHelper(startDay); }); });
   }
   function seen(key) { save.seen[key] = true; store(); }
 
@@ -953,7 +1004,10 @@
     price: { text: 'cardPrice', book: 'bookPrice', art: ['p_pancake_cream_berry', 'coin'] },
     rent: { text: 'cardRent', book: 'bookRent', art: ['banker_happy', 'coin'] },
     taxes: { text: 'cardTaxes', book: 'bookTaxes', art: ['coin', 'city_park'] },
-    jar: { text: 'cardJar', book: 'bookJar', art: ['coin', 'jar_2'] }
+    jar: { text: 'cardJar', book: 'bookJar', art: ['coin', 'jar_2'] },
+    helper: { text: 'cardHelper', book: 'bookHelper', art: ['dill', 'p_lemon', 'coin'] },
+    chart: { text: 'cardChart', book: 'bookChart', art: ['coin', 'jar_2'] },
+    flyers: { text: 'cardFlyers', book: 'bookFlyers', art: ['coin', 'grandma_happy'] }
   };
   function lesson(key) { return LESSONS[key] || IDEAS[key]; }
 
@@ -1168,7 +1222,7 @@
 
   /* The picture book of everything unlocked so far. */
   function book(back) {
-    var keys = ['pancake', 'cream', 'lemon', 'bin', 'berry', 'waffle', 'spot', 'blue', 'choc', 'cocoa', 'banana', 'sprinkle', 'ice', 'muffin', 'cupcake', 'smoothie', 'truck', 'berrycloud', 'choconana', 'dream', 'rainbow', 'split', 'tower', 'stars', 'sheet', 'shop', 'pet', 'decor', 'supplies', 'hints', 'goals', 'stickers', 'pick', 'party', 'dish', 'price', 'rent', 'taxes', 'jar', 'gift'];
+    var keys = ['pancake', 'cream', 'lemon', 'bin', 'berry', 'waffle', 'spot', 'blue', 'choc', 'cocoa', 'banana', 'sprinkle', 'ice', 'muffin', 'cupcake', 'smoothie', 'helper', 'chart', 'flyers', 'truck', 'berrycloud', 'choconana', 'dream', 'rainbow', 'split', 'tower', 'stars', 'sheet', 'shop', 'pet', 'decor', 'supplies', 'hints', 'goals', 'stickers', 'pick', 'party', 'dish', 'price', 'rent', 'taxes', 'jar', 'gift'];
     var pages = keys.filter(function (k) { return k === 'pancake' || k === 'cream' || k === 'lemon' || k === 'stars' || save.seen[k]; });
     var at = 0;
     function page() {
@@ -1269,12 +1323,15 @@
     var had = Math.max(0, save.coins - Math.max(0, r.trip ? r.kept : r.moneyIn));   // her wallet before today
     var share = st.served / Math.max(1, r.total), rating = share >= 0.9 ? 3 : share >= 0.65 ? 2 : 1;
     var medals = [1, 2, 3].map(function (n) { return '<i class="' + (n <= rating ? 'on' : '') + '">&#9733;</i>'; }).join('');
+    var left = r.kept - r.bills.paid - (r.helper ? r.helper.pay : 0) - (r.flyers ? r.flyers.pay : 0);
     var s = show('closing', backdrop() + '<div class="sheet clip"><div class="clamp"></div><div class="daytop"><h1>' + TEXT.dayDone.replace('{n}', r.day) +
       '</h1><div class="rating">' + medals + '</div></div>' +
       row('in', pic('coin'), '', TEXT.moneyIn, r.moneyIn) +
       row('out', pic(r.trip ? 'k_mix_taco' : 'k_mix_pancake'), '&minus;', TEXT.onFood, r.food) +
       billRows(r, row) +
-      (r.kept - r.bills.paid < 0 ? row('keep', JAR, '', r.bills.paid ? TEXT.bills.paidOut : TEXT.stocked, r.bills.paid - r.kept) : row('keep', JAR, '=', TEXT.keep, r.kept - r.bills.paid)) +
+      (r.helper ? row('out', pic('dill_face'), '&minus;', TEXT.helper.wage, r.helper.pay) : '') +
+      (r.flyers ? row('out', FLYER, '&minus;', TEXT.flyer.wage, r.flyers.pay) : '') +
+      (left < 0 ? row('keep', JAR, '', r.bills.paid || r.helper || r.flyers ? TEXT.bills.paidOut : TEXT.stocked, -left) : row('keep', JAR, '=', TEXT.keep, left)) +
       (r.gift ? row('in', pic('coin'), '+', TEXT.gift, r.gift) : '') +
       '<div class="tally"><span class="starsum">&#9733; ' + TEXT.stars + ' +<b>0</b></span><span class="jarsum">' + pic('coin') + ' ' + TEXT.jar + ' <b>' + had + '</b></span></div>' +
       (r.goalDone ? '<div class="goalwin">&#9733; ' + TEXT.goalDone + '</div>' : '') +
@@ -1283,9 +1340,13 @@
       (r.regular ? '<div class="trophyline">' + pic(r.regular.id + '_happy') + '<span>' + (r.regular.prize ? TEXT.regularGift.replace('{n}', r.regular.name)
         : r.regular.next ? TEXT[r.regular.hearts === 1 ? 'regularHeartOne' : 'regularHeart'].replace('{n}', r.regular.name).replace('{h}', r.regular.hearts).replace('{m}', r.regular.next - r.regular.hearts) : '') + '</span></div>' : '') +
       billNotes(r) +
+      (r.helper ? '<div class="trophyline">' + pic('dill_face') + '<span>' + TEXT.helper.poured.replace('{n}', r.helper.drinks) + (r.helper.usual === null ? '' : ' ' +
+        (r.helper.usual - r.helper.missed >= 2 ? TEXT.helper.worth : TEXT.helper.notWorth).replace('{n}', r.helper.missed).replace('{u}', r.helper.usual)) + '</span></div>' : '') +
+      (r.flyers ? '<div class="trophyline">' + FLYER + '<span>' + TEXT.flyer.came.replace('{n}', r.flyers.more) + (r.flyers.usual === null ? '' : ' ' +
+        (r.flyers.missed - r.flyers.usual >= 3 ? TEXT.flyer.tooBusy : TEXT.flyer.paid)) + '</span></div>' : '') +
       (r.priced ? '<div class="trophyline priceline">' + pic(dishPic(r.priced.id)) + '<span>' + TEXT.price.result.replace('{p}', TEXT.price[r.priced.pick]).replace('{n}', r.priced.sold).replace('{c}', r.priced.coins) + '</span></div>' : '') +
       (r.stickers.length ? '<div class="newstickers"><span>' + TEXT.sticker + '</span>' + r.stickers.map(function (id) { return pic(id + '_happy'); }).join('') + '</div>' : '') +
-      (r.trip ? '<div class="trophyline tripline">' + pic('truck') + '<span>' + (r.trip.won ? TEXT.truck.won : r.trip.chest ? TEXT.truck.full : r.trip.good ? TEXT.truck.good : TEXT.truck.missed.replace('{n}', CONFIG.truck.lost)) + '</span></div>' + stampCard(r.trip.won || r.trip.chest ? CONFIG.truck.stamps : r.trip.stamps, r.trip.won) : '') +
+      (r.trip ? '<div class="trophyline tripline">' + pic('truck') + '<span>' + (r.trip.won ? TEXT.truck.won : r.trip.chest ? TEXT.truck.full : r.trip.good ? TEXT.truck.good : TEXT.truck.missed.replace('{n}', r.trip.need)) + '</span></div>' + stampCard(r.trip.won || r.trip.chest ? CONFIG.truck.stamps : r.trip.stamps, r.trip.won) : '') +
       (r.gifts ? '<div class="levelup giftwon">' + TEXT.giftWon + '</div>' : '') +
       (r.recipes.length ? '<div class="newstickers"><span>' + TEXT.recipeNew.replace('{n}', r.recipes.reduce(function (a, q) { return a + q.coins; }, 0)) + '</span>' +
         r.recipes.slice(0, 4).map(function (q) { return pic(dishPic(q.id)); }).join('') + '</div>' : '') +

@@ -306,6 +306,12 @@
     el(b, 'sign', 224, 446, 320, 46).textContent = shop.truck ? TEXT.truck.sign : o.shopName || TEXT.nameDefault;
 
     var at = this.at = layout(shop);
+    if (shop.helper) {                                 // Mr. Dill, on the shop's sign
+      var sign = b.querySelector('.sign');
+      sign.textContent = TEXT.helper.sign;
+      sign.classList.add('helped');
+      el(b, 'dillbadge', 214, 427, 80, 80, pic('dill_face'));
+    }
     this.stockBadges = {};
     function box(id, cls, x, y, w, h) { return self.target(id, cls, x, y, w, h); }
     function panel(r) { el(b, 'inlay', r[0], r[1], r[2] - r[0], r[3] - r[1]); }
@@ -348,7 +354,12 @@
       var rig = pourRig(s, w, y, k, kit.truck);
       var front = piece(s, empty, p[0], p[1] - LIFT * k, ox, oy, 'glassfront', k);  // the near wall, so the drink falls inside
       if (kit.truck) sodaFront(front);
-      return { box: s, glass: glass, pour: rig, k: k, y: y, w: w };
+      var glow = null;
+      if (shop.helper) {
+        glow = el(b, 'helpglow', p[0] - 100 * k, p[1] - 165 * k, 200 * k, 220 * k);
+        b.insertBefore(glow, s);
+      }
+      return { box: s, glass: glass, pour: rig, k: k, y: y, w: w, glow: glow };
     });
 
     Object.keys(at.ing).forEach(function (id) {
@@ -402,9 +413,9 @@
     this.coins = el(b, 'pill coins', 10, 8, 144, 56, pic('coin') + '<b>0</b>');
     this.level = el(b, 'pill level', 164, 8, 300, 56,
       '<svg class="star" viewBox="0 0 36 36"><path d="M18 2l4.7 10 11 1.3-8 7.6 2.1 11L18 26.4 8.2 31.9l2.1-11-8-7.6 11-1.3z"/></svg><div class="bar"><i></i></div><span class="lv"></span>');
-    this.target('help', 'round', 526, 6, 66, 66, '<span class="q">?</span>');
-    this.target('mute', 'round', 610, 6, 66, 66, '');
-    this.target('pause', 'round', 694, 6, 66, 66,
+    this.target('help', 'round', 508, 2, 72, 72, '<span class="q">?</span>');
+    this.target('mute', 'round', 594, 2, 72, 72, '');
+    this.target('pause', 'round', 680, 2, 72, 72,
       '<svg viewBox="0 0 76 76"><rect x="23" y="20" width="11" height="36" rx="4"/><rect x="42" y="20" width="11" height="36" rx="4"/></svg>');
     this.showMute(!!o.muted);
     if (this.shop.practice) {
@@ -434,7 +445,7 @@
       sky.innerHTML = bits;
     }
     this.aura = el(b, 'aura', 0, 0, 768, 1024);
-    if (!shop.practice) this.streakChip = el(b, 'streakchip', 224, 440, 320, 52, pic('s_chest_light') + '<b></b><u><i></i></u>');
+    if (!shop.practice) this.streakChip = el(b, shop.helper ? 'streakchip narrow' : 'streakchip', shop.helper ? 300 : 224, 440, shop.helper ? 254 : 320, 52, pic('s_chest_light') + '<b></b><u><i></i></u>');
     if (this.streakChip) this.asInfo(this.streakChip, 'streak');
     this.fx = el(b, 'fx', 0, 0, 768, 1024);
     this.hand = el(this.fx, 'hand', 0, 0, 90, 110, ShopView.HAND);
@@ -1117,7 +1128,7 @@
           e.slots.forEach(function (i) { self.puffStars(SLOT_X[i], 250); });
           break;
         case 'pour': Sound.play(e.food === 'pancake' || e.food === 'taco' ? 'pour' : 'pour_' + e.food); anim(self.cookers[e.spot], 'squash', 220); break;
-        case 'pourStart': Sound.play('pour'); break;
+        case 'pourStart': Sound.play('pour'); if (self.shop.helping(e.i)) self.dillSays(); break;
         case 'pourStop': if (!e.full) { Sound.play('soft'); good = false; } break;
         case 'spill':
           Sound.play('splash');
@@ -1287,6 +1298,19 @@
   };
 
   var SPARK = { cream: '#fff7ea', berry: '#ff4d6d', blue: '#5b6fe0', choc: '#a5662f', banana: '#ffe063', sprinkle: '#ff8fd0', vanilla: '#ffe9a8', pinkice: '#ff9fbe', beans: '#a5533b', lettuce: '#7ecb4a', tomato: '#ff5a4a', cheese: '#ffc93c' };
+  /* Mr. Dill has something to say about the work: a line now and then, never twice running, in his own low voice. */
+  V.dillSays = function () {
+    if (this.dillQuiet > this.clock) return;
+    this.dillQuiet = this.clock + 16;
+    var lines = TEXT.helper.says;
+    this.dillLine = this.dillLine === undefined ? 0 : (this.dillLine + 1) % lines.length;
+    var line = lines[this.dillLine], bubble = el(this.fx, 'dillsay', 8, 366, 330, 62);
+    bubble.textContent = line;
+    Sound.play('hmm', 0.62);
+    Sound.chat(line, 0.35);
+    setTimeout(function () { bubble.remove(); }, 2600);
+  };
+
   V.paintDeco = function () {
     var shop = this.shop, at = shop.decorating(), on = at >= 0, self = this;
     if (on !== this.deco.on) {
@@ -1464,6 +1488,7 @@
       d.box.classList.toggle('fruit', !!(full && c.kind === 'milk' && !c.tops.length));
       d.box.classList.toggle('held', !!(shop.holding('cup') && shop.hand.i === i));
       pourStep(d, pouring, c, self.clock);
+      if (d.glow) d.glow.classList.toggle('on', shop.helping(i));
     });
     if (shop.kit.truck) ['soda', 'lemonade'].forEach(function (k) { var t = self.targets['jug_' + k]; if (t) t.style.display = shop.side === k ? '' : 'none'; });
     ['lemon', 'cocoa', 'milk', 'soda', 'lemonade'].forEach(function (k) { var t = self.targets['jug_' + k]; if (t) t.classList.toggle('pouring', !!pouringKinds[k]); });
@@ -1484,6 +1509,10 @@
       this.level.querySelector('.lv').textContent = TEXT.levelWord + ' ' + n;
     }
 
+    if (shop.truck && !shop.practice && !this.toldGoal && this.clock >= 1.2) {          // what today's stamp takes
+      this.toldGoal = true;
+      this.announce('goal', 'truck', root.TEXT.truck.stampTitle, root.TEXT.truck.stampGoal.replace('{n}', shop.plan.length - shop.stampLimit), 4200);
+    }
     if (this.goalChip && !this.toldGoal && this.clock >= 1.2) {          // said out loud as the day starts
       this.toldGoal = true;
       this.announce('goal', GOAL_ART[shop.goal.kind], TEXT.goalTitle + ': ' + TEXT.goalWin, TEXT.goals[shop.goal.kind].replace('{n}', shop.goal.need), 4200);

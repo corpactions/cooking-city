@@ -1293,3 +1293,55 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 .decokey.held img { animation: squeeze .5s ease-in-out infinite; }
 @keyframes squeeze { 50% { transform: scale(.9, 1.06) translateY(3px); } }
 .decokey.dim { opacity: .35; }
+
+/* Mr. Dill: the morning question, his badge on the sign, and a glow round what he is pouring */
+.sign.helped { padding-left: 66px; box-sizing: border-box; }
+.dillbadge { position: absolute; z-index: 6; box-sizing: border-box; border-radius: 50%; overflow: hidden; background: radial-gradient(#ff7a6a, #c92a2a); border: 5px solid #ffd34d; box-shadow: 0 4px 8px #0005; pointer-events: none; }
+.dillbadge img { width: 100%; height: 100%; }
+.helpglow { position: absolute; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(closest-side, rgba(255,214,40,.95), rgba(255,196,20,.6) 55%, rgba(255,190,0,0)); }
+.helpglow.on { opacity: 1; animation: helpglow 1s ease-in-out infinite; }
+@keyframes helpglow { 50% { transform: scale(1.09); } }
+.dillbig { display: block; height: 300px; margin: 0 auto 8px; }
+.dillpay { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 38px; }
+.dillpay img { width: 46px; height: 46px; }
+.hirerow { display: flex; gap: 16px; justify-content: center; align-items: center; }
+.hirerow .big { flex: 1; margin-left: 0; margin-right: 0; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.hirerow .big.plain { background: #fff; color: var(--ink); }
+.streakchip.narrow b { font-size: 21px; white-space: nowrap; }
+/* the day's news: one tidy row each, the picture in a round frame and the words lined up beside it */
+.sheet.clip .trophyline, .sheet.clip .newstickers { box-sizing: border-box; width: 100%; flex: none; justify-content: flex-start; gap: 14px; margin: 0; padding: 4px 14px 4px 8px;
+  background: #fff; border: 3px solid #ecd0a0; border-radius: 34px; text-align: left; font-size: 22px; line-height: 1.15; min-height: 62px; }
+.sheet.clip .trophyline span { flex: 1; font-size: 22px; }
+.sheet.clip .trophyline img { flex: none; box-sizing: border-box; width: 50px; height: 50px; padding: 3px; border-radius: 50%; background: #fdeecb; object-fit: contain; }
+.sheet.clip .trophyline img[src*="_happy"], .sheet.clip .trophyline img[src*="_sad"] { padding: 0; object-fit: cover; object-position: top; }
+.sheet.clip .trophyline img[src*="dill_face"] { padding: 0; background: #d63a36; }
+.sheet.clip .newstickers { padding-left: 20px; gap: 8px; }
+.sheet.clip .newstickers span { flex: 1; }
+.sheet.clip .newstickers img { width: 46px; height: 50px; }
+.sheet.clip.tight .trophyline, .sheet.clip.tight .newstickers { min-height: 46px; padding-top: 2px; padding-bottom: 2px; font-size: 20px; }
+.sheet.clip.tight .trophyline span { font-size: 20px; }
+.sheet.clip.tight .trophyline img { width: 42px; height: 42px; }
+.sheet.clip.tight .newstickers img { width: 46px; height: 44px; }
+/* the money chart and the flyers, each a button on the home screen */
+.chartchip { right: 14px; top: 516px; }
+.flyerchip { left: 14px; top: 516px; }
+.sidechip.chartchip svg, .sidechip.flyerchip svg { width: 66px; height: 62px; }
+.flyerchip.on { background: #d9f7c9; border-color: #2c8a4a; }
+.mbars { display: flex; align-items: flex-end; justify-content: center; gap: 10px; width: 100%; }
+.mbar { display: flex; flex-direction: column; align-items: center; width: 76px; font-weight: bold; }
+.mbar b { font-size: 24px; }
+.mbar i { display: block; width: 58px; border-radius: 14px 14px 6px 6px; background: linear-gradient(#ffc65c, #e8931f); }
+.mbar.best i { background: linear-gradient(#6fd08d, #2c9a50); }
+.mbar span { font-size: 19px; line-height: 1.1; margin-top: 4px; }
+.mbar em { display: flex; gap: 2px; height: 38px; margin-top: 4px; }
+.mbar em img { width: 36px; height: 36px; border-radius: 50%; background: #d63a36; }
+.mbar em svg { width: 36px; height: 36px; }
+.bestday { color: #1d7a3d; font-weight: bold; }
+.flyerbig svg { display: block; width: 210px; height: 190px; margin: 0 auto; }
+.sheet.clip .line svg { width: 46px; }
+.sheet.clip .trophyline > svg { flex: none; width: 50px; height: 46px; }
+.sheet.clip.tight .trophyline > svg { width: 40px; height: 36px; }
+.dillsay { position: absolute; z-index: 20; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0 14px; border-radius: 26px; background: #fff;
+  border: 4px solid #35783a; box-shadow: 0 5px 10px #0005; font-size: 24px; font-weight: bold; color: #24481f; white-space: nowrap; pointer-events: none; animation: bump .3s ease-out; }
+.dillsay::after { content: ""; position: absolute; left: 228px; bottom: -14px; border: 10px solid transparent; border-top-color: #35783a; border-bottom: 0; }

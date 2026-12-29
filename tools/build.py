@@ -84,6 +84,14 @@ names += ['bed4', 'bed5', 'bed6', 'bed7', 'bed8', 'toy_carrot', 'toy_teddy', 'to
 names += [a + t for a in ('art_', 'plant_', 'counter_') for t in ('candy', 'space', 'jungle', 'winter', 'ocean', 'farm', 'castle', 'sakura')]
 names += ['bed_pancake', 'bed_teacup', 'toy_waffle', 'toy_penguin', 'shelf_lanterns', 'shelf_whisk', 'shelf_frame', 'shelf_cake']
 names += ['pour_juice', 'pour_cocoa', 'pour_milk', 'pour_soda', 'pour_lemonade', 'truck']
+if (out / 'dill_bust.png').exists() and not fresh(out / 'dill_bust.png', assets / 'dill_face.webp'):     # his round badge: head and hat
+    im = Image.open(out / 'dill_bust.png').convert('RGBA')
+    im = im.crop(im.getbbox())
+    side = int(im.width * 1.5)
+    square = Image.new('RGBA', (side, side))
+    square.alpha_composite(im, (side // 2 - im.width // 2, side // 2 - int(im.width * 0.77)))
+    square.resize((240, 240), Image.LANCZOS).save(assets / 'dill_face.webp', 'WEBP', quality=90, method=6)
+names += ['dill']
 names += ['city_' + n for n in ('lights', 'park', 'library', 'fountain', 'skyline')] + ['jar_%d' % i for i in range(4)]
 names += ['piggy', 'goldbell', 'cookbook', 'eggtimer', 'mixer', 'juicer', 'popper', 'trophy']
 worn = {'hat': 'taco cupcake party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller bunny viking headphones halo strawberry frog winter galaxy phoenix',

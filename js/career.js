@@ -14,7 +14,7 @@
 
   function fresh() {
     return { v: 1, season: SEASON, coins: 0, stars: 0, day: 1, daysPlayed: 0, name: '', color: COLOR, muted: false,
-      named: false, seen: {}, history: [], bestKept: 0,
+      named: false, seen: {}, history: [], lostShare: [], hired: 0, helperAsked: 0, flyer: 0, books: [], bestKept: 0,
       lv: 2, curve: 2, picked: 0, stamps: 0, trips: 0, since: {}, newBill: 0, jarCoins: 0, taxPaid: 0, up: {}, pet: { own: {}, wear: {} }, owned: {}, use: {}, stock: {}, age: {}, spent: 0, pin: '', met: {}, goals: 0, box: false, noMusic: false, noFx: false,
       trophies: {}, regulars: {}, doom: 0, tried: 0, fails: {}, pick: {}, dish: {}, made: {}, gifts: {}, shelf: {}, owed: 0, offer: [], dishServed: 0, threes: 0 };
   }
@@ -66,6 +66,26 @@
   function on(cfg, save, what) { return levelOf(cfg, save) >= cfg.unlock[what] && (save.day || 1) >= (cfg.fromDay[what] || 0); }
 
   function kit(cfg, save) { return Logic.kit(cfg, save.up, { level: levelOf(cfg, save), truck: !!truckDay(cfg, save) }); }
+
+  /* Mr. Dill can be hired on an ordinary day at home, if she can pay him. */
+  function canHire(cfg, save) {
+    var t = today(cfg, save);
+    return on(cfg, save, 'helper') && !t.truck && !t.challenge && save.coins >= cfg.helper.pay;
+  }
+
+  /* Flyers can be printed for an ordinary day at home, if she can pay for them. */
+  function canFlyer(cfg, save) {
+    var t = today(cfg, save);
+    return on(cfg, save, 'flyers') && !t.truck && !t.challenge && !t.party && !cfg.days[save.day] && save.coins >= cfg.flyer.cost;
+  }
+
+  /* How many people she may lose on a truck trip and still earn a stamp: about what she loses on a usual day,
+     so a slower cook has the same chance at it as a quick one. */
+  function stampLimit(cfg, save, total) {
+    var T = cfg.truck, last = save.lostShare || [];
+    var usual = last.length ? last.reduce(function (a, b) { return a + b; }, 0) / last.length : 0;
+    return Math.max(T.lost, Math.round(total * Math.min(T.cap, usual)));
+  }
 
   /* Where the taco truck goes today, or '' on a day at home. */
   function truckDay(cfg, save) {
@@ -335,9 +355,14 @@
       if (rule.twist === 'boss') opts.boss = true;
     }
     Object.keys(extra || {}).forEach(function (k) { opts[k] = extra[k]; });
+    var flyers = save.flyer === save.day && !rule && !t.truck && !t.party && on(cfg, save, 'flyers');
+    if (flyers) opts.flyer = cfg.flyer.extra;
     var sh = new Logic.Shop(cfg, save.day, opts);
+    sh.flyers = flyers;
     sh.goal = t.goal;
     sh.truck = t.truck;
+    if (save.hired === save.day && !rule && !t.truck && on(cfg, save, 'helper')) sh.helper = { cup: null, wait: 1 };
+    if (sh.truck) sh.stampLimit = stampLimit(cfg, save, sh.plan.length);
     sh.challenge = rule ? target(cfg, save, t.challenge) : null;
     if (sh.challenge && sh.challenge.item) {             // never more than the day actually asks for
       var asked = function (item) {
@@ -634,6 +659,13 @@
     var fresh = [];                                     // visitors for her sticker book
     (sh.met || []).forEach(function (id) { if (!save.met[id]) fresh.push(id); save.met[id] = (save.met[id] || 0) + 1; });
     save.coins += stocked ? st.moneyIn - st.sweetFood : kept;          // stocked days were paid for in the morning
+    var usual = save.lostShare || [];          // what she loses on a day without him, to judge his pay against
+    var helper = sh.helper ? { pay: cfg.helper.pay, drinks: st.helped, missed: st.missed,
+      usual: usual.length ? Math.round(sh.plan.length * usual.reduce(function (a, b) { return a + b; }, 0) / usual.length) : null } : null;
+    if (helper) save.coins -= helper.pay;
+    var flyers = sh.flyers ? { pay: cfg.flyer.cost, more: cfg.flyer.extra, missed: st.missed,
+      usual: usual.length ? Math.round((sh.plan.length - cfg.flyer.extra) * usual.reduce(function (a, b) { return a + b; }, 0) / usual.length) : null } : null;
+    if (flyers) save.coins -= flyers.pay;
     var gift = Math.max(0, -save.coins);                // never below zero: a neighbor helps
     save.coins += gift;
     save.stars += st.stars;
@@ -657,7 +689,7 @@
     var trip = null, T = cfg.truck;                      // a good trip earns a stamp, and a full card a present
     if (sh.truck) {
       save.trips++;
-      trip = { place: sh.truck, good: st.served > 0 && st.missed <= T.lost, won: '', chest: null };
+      trip = { place: sh.truck, good: st.served > 0 && st.missed <= sh.stampLimit, need: total - sh.stampLimit, won: '', chest: null };
       if (trip.good && ++save.stamps >= T.stamps) {
         save.stamps = 0;
         if (!save.pet.own[T.gift]) { save.pet.own[T.gift] = true; trip.won = T.gift; }
@@ -710,6 +742,7 @@
     won = Math.min(won, giftsLeft(cfg, save) - save.owed);
     save.owed += won;
     var perfect = st.served === total && st.wasted === 0 && st.burnt === 0 && st.leftover === 0 && !spoiled;
+    if (!sh.truck && !sh.challenge && !sh.helper && !sh.flyers && total) save.lostShare = (save.lostShare || []).concat(st.missed / total).slice(-5);
     save.history = save.history.concat(st.missed >= 3 ? 'hard' : st.missed === 0 && st.burnt <= 1 ? 'great' : 'ok').slice(-5);
     var best = perfect && kept > save.bestKept;
     save.bestKept = Math.max(save.bestKept, kept);
@@ -719,13 +752,15 @@
     var day = save.day;
     save.day++;
     save.spent = 0;
+    save.books = (save.books || []).concat({ day: day, kept: kept - bills.paid - (helper ? helper.pay : 0) - (flyers ? flyers.pay : 0),
+      dill: !!helper, flyers: !!flyers }).slice(-7);
     return { day: day, moneyIn: st.moneyIn, food: food, kept: kept, gift: gift, stars: st.stars, spoiled: spoiled,
-      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, recipes: recipes, gifts: won, stickers: fresh, challenge: challenge, regular: regular, trip: trip, priced: sh.priced || null, bills: bills };
+      perfect: perfect, best: best, total: total, levelBefore: levelBefore, levelNow: levelOf(cfg, save), goalDone: goalDone, recipes: recipes, gifts: won, stickers: fresh, challenge: challenge, regular: regular, trip: trip, helper: helper, flyers: flyers, priced: sh.priced || null, bills: bills };
   }
 
   var api = { fresh: fresh, migrate: migrate, levelOf: levelOf, waffleOn: waffleOn, on: on, kit: kit, hint: hint, shop: shop,
     patienceScale: patienceScale, sells: sells, packCost: packCost, buy: buy, putBack: putBack, neighbor: neighbor, welcome: welcome,
-    today: today, truckDay: truckDay, offer: offer, takeGift: takeGift, giftsLeft: giftsLeft, choose: choose, billNews: billNews, startBill: startBill, rentIn: rentIn, breakIn: breakIn, broken: broken, built: built, jarMove: jarMove, setDish: setDish, priceDay: priceDay, setPrice: setPrice, priceNow: priceNow, recipeStars: recipeStars, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
+    today: today, truckDay: truckDay, stampLimit: stampLimit, canHire: canHire, canFlyer: canFlyer, offer: offer, takeGift: takeGift, giftsLeft: giftsLeft, choose: choose, billNews: billNews, startBill: startBill, rentIn: rentIn, breakIn: breakIn, broken: broken, built: built, jarMove: jarMove, setDish: setDish, priceDay: priceDay, setPrice: setPrice, priceNow: priceNow, recipeStars: recipeStars, rarity: rarity, secretChest: secretChest, due: due, target: target, gate: gate, openBox: openBox, progress: progress, suggest: suggest, feeds: feeds, item: item, upgrade: upgrade, offers: offers, decorPrice: decorPrice, owns: owns, decorate: decorate, petItem: petItem, petBuy: petBuy, petWear: petWear, petList: petList, goal: goal, close: close,
     THEMES: THEMES, SPOTS: SPOTS, LAYERS: LAYERS, SET_PRIZE: SET_PRIZE };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Career = api;
