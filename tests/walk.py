@@ -1,0 +1,30 @@
+# people mid-walk, standing, being ringed as next, and leaving happy and cross, with Rosy and outlines
+exec(open(__file__.replace('walk.py', 'friends.py'), encoding='utf-8').read().split("with sync_playwright() as p:")[0])
+with sync_playwright() as p:
+    browser = p.webkit.launch()
+    page = browser.new_context(viewport={'width': 768, 'height': 1024}, has_touch=True, service_workers='block').new_page()
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(URL)
+    page.evaluate('s => localStorage.setItem("cookingcity.save", s)', json.dumps(dict(save, day=12)))
+    page.reload(); page.wait_for_load_state('networkidle')
+    names = []
+    def snap(n): page.screenshot(path=str(shots / f'w_{n}.png')); names.append(f'w_{n}')
+    page.locator('[data-play]').tap(force=True); page.wait_for_timeout(1500); snap('hub')
+    for _ in range(6):
+        if page.locator('[data-ok], [data-keep]').count(): page.locator('[data-ok], [data-keep]').first.tap(force=True); page.wait_for_timeout(600)
+    page.locator('[data-open]').tap(force=True); page.wait_for_timeout(2600)
+    def arrive(who, want):
+        page.evaluate("([who, want]) => { const v = __game.view, s = v.shop; s.plan.splice(s.next, 0, { at: s.t, who, want }); s.arrive(); v.handle(s.drain()); }", [who, want])
+    page.evaluate('() => { const s = __game.view.shop; s.plan.length = s.next; s.slots.fill(null); __game.view.customers.forEach(n => { n.classList.add("empty"); n.leaving = false; }); }')
+    arrive('n05', ['pancake']); page.wait_for_timeout(350); snap('walk1')
+    page.wait_for_timeout(900); arrive('astronaut', ['waffle']); page.wait_for_timeout(600); snap('walk2')
+    page.wait_for_timeout(1500); arrive('n60', ['lemon', 'cocoa']); arrive('dino', ['pancake', 'pancake', 'pancake']); page.wait_for_timeout(2200)
+    page.evaluate('() => { const s = __game.view.shop; s.slots.forEach((c, i) => { if (c) c.left = c.patience * [0.9, 0.3, 0.6, 0.5][i]; }); }')
+    page.evaluate('__game.advance(0.2)'); page.wait_for_timeout(1200); snap('next')
+    page.evaluate('() => { const s = __game.view.shop; s.slots[0].left = 0.05; s.slots[2].left = 0.05; }')
+    page.evaluate('__game.advance(0.2)'); page.wait_for_timeout(950); snap('leave1'); page.wait_for_timeout(500); snap('leave2')
+    page.wait_for_timeout(1800); snap('after')
+    grid(names, 'walk.png', cols=4)
+    print('errors:', errors or 'none', '| missing:', sorted(broken) or 'none')
+    browser.close()
+server.shutdown()

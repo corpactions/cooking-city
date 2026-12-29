@@ -57,7 +57,7 @@ svg { fill: currentColor; }
 .pouring .jug { transform: translate(-5px, -3px) rotate(-38deg); }
 .board .piece { position: absolute; max-width: none; pointer-events: none; }
 @keyframes slosh { from { transform: translateY(-2px) rotate(-3deg); } to { transform: translateY(2px) rotate(3deg); } }
-/* a drink at the line: a green check, and it hops until she picks it up */
+/* a drink at the line: a green check, and it hops until the player picks it up */
 .station.ready:after { content: "\2713"; position: absolute; right: -2px; bottom: 8px; width: 42px; height: 42px; border-radius: 50%; background: #27a355; border: 3px solid #fff; color: #fff; font-size: 28px; display: grid; place-items: center; box-shadow: 0 3px 6px #0006; animation: bounce .8s infinite; }
 .station.held, .food.held { filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 4px #ffd23f); }
 .slot img.food { position: absolute; left: -2px; top: -2px; width: 108px; height: 100px; display: none; }
@@ -69,7 +69,7 @@ svg { fill: currentColor; }
 .griddle[data-stage="bubbles"] .steam, .griddle[data-stage="golden"] .steam, .griddle[data-stage="dark"] .steam, .griddle[data-stage="burnt"] .steam,
 /* "hurry" and "too late" also have their own shapes, so colour is never the only clue */
 
-/* waffle iron: the light tells her when, by shape as well as colour */
+/* waffle iron: the light tells the player when, by shape as well as colour */
 
 .stock { position: absolute; right: -2px; top: -4px; min-width: 40px; height: 40px; padding: 0 6px; border-radius: 20px; background: var(--shop); border: 3px solid #fff; color: #fff; font-size: 22px; display: grid; place-items: center; }
 .stock.none { background: #7a6a62; }
@@ -348,7 +348,7 @@ textarea { width: 100%; border-radius: 16px; border: 3px solid #d9a562; font-siz
 .drop .pet { width: 280px; height: 313px; }
 
 /* ---------- clean edges ----------
-   One rule everywhere: anything she can tap has a dark brown outline and a solid lip underneath,
+   One rule everywhere: anything the player can tap has a dark brown outline and a solid lip underneath,
    panels have a firm border, and text never sits straight on a busy picture. */
 :root { --edge: #8a5226; }
 .pill, .round, .plain, .tile, .turn, .tab, .pin, .helpdot, .cat, .wearable, .choice, .step, .speak, .swatches button { border: 3px solid var(--edge); }
@@ -386,7 +386,7 @@ h1 { color: #4a240f; }
 .many .supply .buy, .many .supply .turn { min-height: 76px; }
 .many .big { min-height: 84px; }
 
-/* the rare visitor glows, and has no order of her own to read */
+/* the rare visitor glows, and has no order of the player's own to read */
 .customer.unicorn .person img { animation: unicornglow 1s ease-in-out infinite alternate; }
 .customer.unicorn .bubble { display: none; }
 @keyframes unicornglow { from { filter: drop-shadow(0 0 6px #fff6a0) drop-shadow(0 0 10px #ffd1f0); } to { filter: drop-shadow(0 0 14px #fff6a0) drop-shadow(0 0 26px #c9a6ff); } }
@@ -555,7 +555,7 @@ h1 { color: #4a240f; }
 .pill.level { padding: 0 16px; gap: 10px; }
 .pill.level .bar { width: 82px; flex: 0 1 82px; }
 .pill .lv { flex: none; }
-/* the coin box keeps a margin at both ends however rich she is */
+/* the coin box keeps a margin at both ends however rich the player is */
 .pill.coins { padding: 0 14px; gap: 6px; }
 .pill.coins img { width: 36px; height: 36px; flex: none; }
 .pill.coins b { flex: none; }
@@ -575,10 +575,6 @@ h1 { color: #4a240f; }
 .supplies .many .row.act .big, .supplies .many .row.act .plain { min-height: 76px; height: 76px; }
 /* Rosy's card sits wholly on the screen */
 .dress .sheet { top: 6px; padding-top: 10px; padding-bottom: 10px; gap: 6px; }
-.dress .wearables { height: 326px; gap: 4px; padding: 3px 0; }
-.dress .wearable { height: 104px; padding-top: 14px; }      /* the rarity tag never sits on the picture */
-.dress .wearables.many .wearable { height: 130px; padding-top: 14px; }      /* bigger pictures; the third row peeks out, so she knows to swipe */
-.dress .wearables.many .pet.hat:not(.mystery) { width: 62px; height: 66px; }
 /* the pointing hand never takes the tap meant for what it points at */
 .hand, .hand * { pointer-events: none !important; }
 /* savings card beside Rosy */
@@ -687,26 +683,7 @@ h1 { color: #4a240f; }
 
 /* coming next: the road of levels */
 .levelbtn { display: block; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; }
-.road .sheet { gap: 14px; }
-.track { position: relative; width: 100%; height: 620px; overflow: hidden; border-radius: 26px; background: linear-gradient(#bfe3f5, #fdf0d2); border: 4px solid #e8b978; }
-.stops { position: absolute; left: 0; right: 0; top: 0; padding: 0 18px; transition: transform .6s cubic-bezier(.4,0,.3,1); }
-.stops::before { content: ''; position: absolute; left: 62px; top: 0; bottom: 0; width: 14px; border-radius: 7px; background: repeating-linear-gradient(#e8b978 0 18px, #fff3da 18px 30px); }
-.stop { position: relative; display: flex; align-items: center; gap: 18px; height: 150px; }
-.stop > b { position: relative; flex: none; width: 92px; height: 92px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 44px; background: #e6ddd0; border: 5px solid #b9a98f; transition: background .3s, transform .3s; }
-.stop .gives { flex: 1; display: flex; align-items: center; gap: 14px; height: 124px; padding: 0 16px; border-radius: 22px; background: #fffaf0; border: 4px solid #d9c7a6; text-align: left; font-size: 27px; font-weight: bold; opacity: .55; transition: opacity .3s, transform .3s; }
-.stop .gives img { flex: none; width: 96px; height: 96px; object-fit: contain; }
-.stop .gives span { line-height: 1.2; }
-.stop.lit > b { background: #ffd45c; border-color: #c98a1b; transform: scale(1.08); }
-.stop.lit .gives { opacity: 1; }
-.stop.had .gives { border-color: #8ccf8a; }
-.stop.here .gives { padding-right: 130px; }
-.stop.here em { position: absolute; left: 6px; bottom: -6px; font-style: normal; font-weight: bold; font-size: 20px; padding: 2px 10px; border-radius: 12px; background: #1f7a40; color: #fff; z-index: 2; }
-.stop .roadrosy { position: absolute; right: 8px; top: 14px; width: 120px; height: 120px; left: auto; bottom: auto; }
-.stop.next > b { background: #ff8a5c; border-color: #b4432a; color: #fff; animation: beckon 1s ease-in-out infinite; }
-.stop.next .gives { opacity: 1; border-color: #ff8a5c; background: #fff3c9; transform: scale(1.04); box-shadow: 0 0 26px #ffb53d; animation: shine 1.2s ease-in-out infinite; }
-.stop .point { position: absolute; right: -6px; top: 50%; margin-top: -26px; border: 26px solid transparent; border-right: 34px solid #b4432a; border-left: 0; z-index: 3; animation: poke .6s ease-in-out infinite alternate; }
 @keyframes poke { to { transform: translateX(-20px); } }
-.road .togo { margin: 0; font-size: 34px; font-weight: bold; color: #a5432a; }
 
 /* Rosy's present */
 .present .won { font-size: 30px; font-weight: bold; min-height: 40px; }
@@ -880,26 +857,7 @@ img.prize { width: 38px; height: 34px; object-fit: contain; vertical-align: midd
 .settings .item.notes { position: relative; overflow: hidden; padding: 0; }
 .settings .item.notes > div { height: 100%; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 18px 46px; }
 .settings .notes .more { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
-/* the road says at a glance: green and ticked is done, the big gold one is where she is, orange is next, grey waits */
-.stop.had > b, .stop.had.lit > b { background: #52b86a; border-color: #2c7a42; color: #fff; }
-.stop.had .gives { background: #e6f7e4; border-color: #52b86a; }
-.stop .tick { position: absolute; right: 10px; bottom: 6px; display: flex; align-items: center; gap: 4px; padding: 2px 12px; border-radius: 16px; background: #2c8a46; color: #fff; font-style: normal; font-weight: bold; font-size: 21px; }
-.stop .tick svg { width: 22px; height: 22px; color: #fff; }
-.stop.locked:not(.next) .gives { opacity: .45; filter: grayscale(1); }
-.stop.locked:not(.next) > b { background: #d8d3ca; border-color: #a9a297; color: #6f685e; }
-.stop .lock { position: absolute; left: 66px; bottom: 26px; width: 26px; height: 20px; border-radius: 5px; background: #6f685e; border: 3px solid #fff; }
-.stop .lock:before { content: ''; position: absolute; left: 3px; top: -14px; width: 10px; height: 11px; border: 3px solid #6f685e; border-bottom: 0; border-radius: 9px 9px 0 0; }
-.stop.here, .stop.next { height: 196px; }
-.stop.here .gives, .stop.next .gives { height: 140px; margin-top: 26px; }
-.stop.here > b, .stop.next > b { margin-top: 26px; }
-.stop.here > b, .stop.here.lit > b { background: #ffc21f; border-color: #1f7a40; border-width: 8px; color: #43220c; transform: scale(1.18); animation: beckon 1.4s ease-in-out infinite; }
-.stop.here .gives { border: 8px solid #1f7a40; background: #fff0a8; box-shadow: 0 0 28px #ffd23a; }
-.stop.next .gives { border-width: 8px; }
-.stop .tag { position: absolute; left: 130px; top: 4px; z-index: 4; padding: 4px 22px; border-radius: 22px; font-style: normal; font-weight: bold; font-size: 30px; line-height: 1.25; text-transform: uppercase; color: #fff; border: 4px solid #fff; box-shadow: 0 4px 8px #0004; }
-.stop.here em.tag { left: 130px; bottom: auto; top: 4px; font-size: 30px; padding: 4px 22px; border-radius: 22px; background: #1f7a40; }
-.stop.next em.tag { background: #d9482c; }
-.stop.here .roadrosy { top: 44px; }
-.stop .point { margin-top: -13px; }
+/* the road says at a glance: green and ticked is done, the big gold one is where the player is, orange is next, grey waits */
 
 /* ---------- the Sweets counter ---------- */
 .sweetside .griddle, .sweetside .iron, .sweetside .station.lemon, .sweetside .station.cocoa, .sweetside .food,
@@ -925,8 +883,6 @@ img.prize { width: 38px; height: 34px; object-fit: contain; vertical-align: midd
 .goalchip.trial.bad { background: #ffb4a8; }
 .trophyline { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0; font-size: 28px; font-weight: bold; color: #7a3f10; }
 .trophyline img { width: 80px; height: 80px; object-fit: contain; }
-.stop .cup { position: absolute; left: 0; top: 4px; width: 52px; height: 52px; object-fit: contain; z-index: 3; }
-.stop .cup.no { filter: grayscale(1) opacity(.5); }
 .card .newplace { width: 420px; max-height: 280px; object-fit: contain; border-radius: 22px; }
 .card.doom .sheet p { color: #fff; }
 .card.doom .doomface { height: 300px; }
@@ -937,17 +893,6 @@ img.prize { width: 38px; height: 34px; object-fit: contain; vertical-align: midd
 /* ---------- boss battles: each rival has their own colours ---------- */
 .waffle { --r1: #ffcf6b; --r2: #c2410c; } .berry { --r1: #ffb0d8; --r2: #8e2fa8; } .scoop { --r1: #9bdcff; --r2: #1d4f9a; }
 .muffin { --r1: #b8f0c8; --r2: #1f7a55; } .smoothie { --r1: #ffd28a; --r2: #e8327a; } .boss { --r1: #7b2f9a; --r2: #2a0d3d; }
-.card.battle .sheet { background: linear-gradient(160deg, var(--r1), #fff6e0 62%); border: 10px solid var(--r2); animation: popin .45s cubic-bezier(.3,1.7,.5,1); }
-.card.battle h1 { color: var(--r2); margin-bottom: 0; }
-.card.battle h2 { margin: 0; font-size: 26px; color: var(--r2); }
-.card.battle .gate { font-size: 21px; margin: 4px 0; }
-.card.battle .lesson { font-size: 25px; }
-.card.battle.doom .sheet { background: linear-gradient(#2a0d3d, #52102a); border-color: #ffd23a; animation: quake .5s 0s 3; }
-.card.battle.doom h1, .card.battle.doom h2 { color: #ffd23a; }
-.versus { display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: 270px; }
-.versus .vsrosy { position: relative; width: 180px; height: 190px; left: auto; top: auto; right: auto; bottom: auto; animation: slidein .5s; }
-.versus .vsface { height: 270px; width: 270px; object-fit: contain; animation: slideinr .5s; filter: drop-shadow(0 0 18px var(--r2)); }
-.versus > b { align-self: center; font-size: 70px; color: #fff; -webkit-text-stroke: 4px var(--r2); paint-order: stroke fill; animation: beckon 1s infinite; }
 @keyframes slidein { from { transform: translateX(-260px); } }
 @keyframes slideinr { from { transform: translateX(260px); } }
 @keyframes popin { from { transform: scale(.3); opacity: 0; } }
@@ -960,7 +905,6 @@ img.prize { width: 38px; height: 34px; object-fit: contain; vertical-align: midd
 .goalchip.trial u i { display: block; height: 100%; background: #2fa84a; transition: width .4s; }
 .goalchip.trial small { font-size: 12px; white-space: nowrap; }
 .streakchip:not(.on) { pointer-events: none !important; }
-.stop .cup { width: 62px; height: 62px; }
 
 /* ---------- explanations, rarity and secret things ---------- */
 .meet.popup { position: absolute; left: 0; top: 0; width: 768px; height: 1024px; z-index: 60; }
@@ -1088,7 +1032,6 @@ img.prize { width: 38px; height: 34px; object-fit: contain; vertical-align: midd
 .winrow { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .winrow img { width: 84px; height: 76px; object-fit: contain; }
 .winrow b { font-size: 30px; color: var(--r2); }
-.card.battle.doom .winrow b { color: #ffd23a; }
 .goalchip:not(.trial) { padding: 0 6px 0 2px; gap: 3px; overflow: hidden; }
 .goalchip .box { flex: none; width: 44px; height: 40px; object-fit: contain; }
 .goalchip .what { flex: none; width: 36px; height: 36px; object-fit: contain; }
@@ -1102,28 +1045,18 @@ img.prize { width: 38px; height: 34px; object-fit: contain; vertical-align: midd
 .announce.goal { --r2: #c98f12; }
 .news .newspic { flex: none; width: 52px; height: 52px; object-fit: contain; }
 body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidden; }   /* or its brackets peek out under the card */
-.meet.popup.lvup .tipbox { border-color: #ffd23a; gap: 14px; }
-.lvup h1 { font-size: 56px; margin: 6px 0 0; }
-.lvup .medal { position: relative; width: 260px; height: 230px; display: flex; align-items: center; justify-content: center; }
-.lvup .medal i { position: absolute; width: 330px; height: 330px; border-radius: 50%; background: repeating-conic-gradient(#ffd23a 0 12deg, #0000 12deg 24deg); -webkit-mask: radial-gradient(#000 30%, #0000 70%); mask: radial-gradient(#000 30%, #0000 70%); animation: turn 8s linear infinite; }
-.lvup .medal b { position: relative; width: 180px; height: 180px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 100px; color: #fff; background: linear-gradient(#ffd34d, #ef8a17); border: 10px solid #fff; box-shadow: 0 10px 24px #0005; text-shadow: 0 5px 0 #a85a0a; animation: beckon 1s infinite; }
-.lvup .unlock { display: flex; align-items: center; gap: 18px; align-self: stretch; padding: 10px 18px; border-radius: 30px; background: #fff; border: 5px solid #5fbf6a; }
-.lvup .unlock img { width: 110px; height: 100px; object-fit: contain; }
-.lvup .unlock span { font-size: 30px; font-weight: bold; line-height: 1.15; }
-.lvup .unlock small { display: block; font-size: 22px; color: #e4394b; }
 .news.compact { padding: 3px 18px; row-gap: 2px; }
 .news.compact h1 { font-size: 25px; } .news.compact p { font-size: 17px; }
 .news.compact .sky { width: 46px; height: 46px; } .news.compact .goalbox > img { width: 40px; height: 40px; } .news.compact .goalbox { border-width: 3px; }
 .news.compact .goalbox em img { width: 38px; height: 28px; } .news.compact .goalbox span { font-size: 20px; line-height: 1.05; }
 .news.compact .heartbox img { width: 30px; height: 32px; } .news.compact .heartbox b { font-size: 18px; }
 .news.compact .rules div { padding: 1px 6px; } .news.compact .rules img { width: 40px; height: 40px; }
-.meet.popup.lvup .tipbox h1 { color: #fff; }
 .goalchip.bump { transform-origin: 100% 50%; }
 .news { top: 99px; }
 .chestover.hasitem h2, .chestover.hasitem .why { visibility: hidden; }
 .chestover .tapclose { text-align: center; font-size: 30px; font-weight: bold; color: #fff; text-shadow: 0 3px 8px #000a; animation: beckon 1s infinite; }
 
-/* ---------- pick your day, party orders, her own dish ---------- */
+/* ---------- pick your day, party orders, the player's own dish ---------- */
 .card.pick .sheet h1 { margin: 0; }
 .weather2 { margin: 0; font-size: 26px; font-weight: bold; color: #2f7f9f; text-align: center; }
 .picks { display: flex; gap: 18px; align-self: stretch; }
@@ -1234,7 +1167,7 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 .stampcard em > img.hatpic { position: absolute; width: 160px; height: auto; left: -44px; top: -4px; object-fit: fill; }
 .tripline img { height: 56px; width: auto; }
 
-/* the price of her dish */
+/* the price of the player's dish */
 .prices .sheet { left: 36px; right: 36px; padding: 22px 14px 26px; gap: 10px; }
 .prices .dishbig { height: 140px; width: auto; }
 .prices .dishname { margin: 0; font-size: 34px; }
@@ -1276,11 +1209,6 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 .says img { height: 110px; width: auto; flex: none; }
 .says p { background: #fff; border: 3px solid #8a4b22; border-radius: 26px; padding: 12px 16px; font-size: 22px; }
 .jarpage .pill.coins { height: 62px; padding: 0 22px; gap: 10px; flex: none; }
-.wearable .pet.mystery.hat { clip-path: none; transform: none; flex: none; width: 126px; height: 140px; margin: 14px 0 -102px; }     /* the whole secret shape, drawn big and clear of its tag */
-.wearable .pet.mystery.glasses { clip-path: none; transform: none; flex: none; width: 100px; height: 112px; margin: -22px 0 -46px; }
-.wearable .pet.mystery.bow { clip-path: none; transform: none; flex: none; width: 110px; height: 123px; margin: -14px 0 -61px 46px; }
-.wearable .pet.mystery.back { flex: none; width: 68px; height: 76px; margin: -8px 0 -18px; }
-.dress .wearables.many .pet.mystery.hat { margin-bottom: -92px; }
 /* decorating a cupcake: the bar stands where the tray was */
 .decobar { position: absolute; border-radius: 30px; background: linear-gradient(#fffdf6, #ffeccb); border: 4px solid var(--edge); box-shadow: 0 6px 0 #c98f52; z-index: 4; }
 .decokey { z-index: 5; border-radius: 22px; background: #fff; border: 4px solid #d9a562; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
@@ -1345,3 +1273,52 @@ body:has(.announce) .shelfboard, body:has(.announce) .onshelf { visibility: hidd
 .dillsay { position: absolute; z-index: 20; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0 14px; border-radius: 26px; background: #fff;
   border: 4px solid #35783a; box-shadow: 0 5px 10px #0005; font-size: 24px; font-weight: bold; color: #24481f; white-space: nowrap; pointer-events: none; animation: bump .3s ease-out; }
 .dillsay::after { content: ""; position: absolute; left: 228px; bottom: -14px; border: 10px solid transparent; border-top-color: #35783a; border-bottom: 0; }
+
+/* ---------- the trips: bigger food in the bubbles, and hot dogs ready to turn ---------- */
+.tripday .wants .want > img { transform: scale(1.38); transform-origin: 50% 62%; }
+.tripday .wants .want + .want > img, .tripday .wants .want:first-child:not(:only-child) > img { transform: scale(1.18); }
+.tripday .wants .want > img[src*="p_waffle_"] { transform: scale(1.12); transform-origin: 50% 72%; }   /* stacks are tall: they stay inside the bubble */
+.cooker.canturn::after { content: "\21BB"; position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 50px; height: 50px; border-radius: 50%; background: #fff; color: #e8455c; border: 3px solid #e8455c; box-sizing: border-box; font: 900 32px/42px "Trebuchet MS", sans-serif; text-align: center; box-shadow: 0 3px 8px #0005; z-index: 30; pointer-events: none; }
+/* the stamp card stands beside the story, so the news stays short and clears the shelf */
+.news > div.stampcard:not(.goalbox):not(.rules):not(.heartbox) { flex: 0 0 210px; flex-flow: row wrap; justify-content: center; gap: 4px 8px; width: 210px; margin: 0; font-size: 22px; line-height: 1.1; }
+.news .stampcard > span { flex: 0 0 100%; text-align: center; }
+.news .stampcard i { width: 38px; height: 38px; line-height: 38px; font-size: 25px; }
+.news .stampcard em { width: 56px; height: 40px; } .news .stampcard em > img:not(.hatpic) { width: 56px; height: 40px; } .news .stampcard em > img.hatpic { width: 124px; left: -36px; top: -16px; }
+.news .newspic.truckpic { width: 100px; }
+/* three things in one bubble have less room each */
+.tripday .wants.three .want > img { transform: scale(1.04); }
+/* twenty-eight friends: six to a row, so the book and its Close button fit */
+.stickers .grid { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.stickers .friend { height: 122px; } .stickers .friend img { width: 84px; height: 92px; }
+.tripday .wants.three .want > img[src*="p_waffle_"] { transform: scale(1); }
+.stampcard em > img.hatpic { top: -16px; }
+/* whole-dog pictures (fur, back, tricks) drawn big enough to see */
+
+/* ---------- the shop screen: a bright banner for the day, picture buttons ---------- */
+.hub .news { --a: #ffa63d; --b: #ee5f4b; --edge: #8d2c1c; background: linear-gradient(135deg, var(--a), var(--b)); border: 5px solid #fff; box-shadow: 0 7px 0 rgba(60,20,30,.28), 0 12px 18px rgba(0,0,0,.2); color: #fff; }
+.hub .news.kind-rival { --a: #7d3fc4; --b: #3a1a6e; --edge: #23104f; }
+.hub .news.kind-party { --a: #ff6fb5; --b: #8d5cf0; --edge: #6b1f7a; }
+.hub .news.kind-beach { --a: #35c3f0; --b: #1673c4; --edge: #08446f; }
+.hub .news.kind-night { --a: #5b3aa8; --b: #241558; --edge: #160a3a; }
+.hub .news.kind-truck { --a: #2fc2a4; --b: #157a8c; --edge: #0a4650; }
+.hub .news h1 { color: #fff; -webkit-text-stroke: 6px var(--edge); paint-order: stroke fill; }
+.hub .news > div > p { color: #fff; font-weight: bold; text-shadow: 0 2px 0 var(--edge); }
+.hub .news > div > .small { color: #fff6b8; }
+.hub .news > svg.sky, .hub .news > img.newspic:not(.truckpic) { background: #fffdf6; border-radius: 50%; padding: 5px; box-sizing: border-box; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
+.hub .news .goalbox, .hub .news .rules div { border-color: #ffd23f; color: #3a1d0c; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+.hub .news .stampcard, .hub .news .heartbox { background: #fffdf6; color: #3a1d0c; border-radius: 22px; padding: 4px 10px; box-shadow: 0 4px 0 rgba(0,0,0,.18); box-sizing: border-box; }
+.hub .tile img { width: 74px; height: 64px; object-fit: contain; object-position: 50% 50%; filter: drop-shadow(0 4px 3px rgba(60,20,10,.3)); }
+.hub .tiles .tile { border: 4px solid #fff; color: #4a240f; }
+.hub .dock .big[data-open] { position: relative; overflow: hidden; }
+.hub .dock .big[data-open]::after { content: ""; position: absolute; top: 0; bottom: 0; width: 70px; left: 0; background: rgba(255,255,255,.35); transform: translateX(-140px) skewX(-20deg); animation: hubshine 3.2s ease-in-out infinite; }
+@keyframes hubshine { 0%, 55% { transform: translateX(-140px) skewX(-20deg); } 90%, 100% { transform: translateX(560px) skewX(-20deg); } }
+.hub .news { max-height: 140px; box-sizing: border-box; }
+.hub .news.compact { padding: 4px 16px 6px; row-gap: 4px; }
+.hub .news.compact h1 { font-size: 29px; line-height: 1; } .hub .news.compact > div > p { font-size: 19px; line-height: 1.1; }
+.hub .news.compact > svg.sky, .hub .news.compact > img.newspic { width: 54px; height: 54px; }
+.hub .news.compact .goalbox { padding: 1px 14px; } .hub .news.compact .goalbox > img { width: 46px; height: 46px; }
+.hub .news.compact .goalbox span { font-size: 22px; } .hub .news.compact .goalbox span b { font-size: 15px; }
+.hub .news.compact .rules div { padding: 2px 6px; } .hub .news.compact .rules img { width: 46px; height: 46px; } .hub .news.compact .rules b { font-size: 19px; white-space: nowrap; }
+.hub .news.kind-beach, .hub .news.kind-night, .hub .news.kind-truck { padding: 6px 18px; }
+.hub .news .stampcard { padding: 3px 10px; }
+.hub .news.compact .heartbox { padding: 1px 8px; }

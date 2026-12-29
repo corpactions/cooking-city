@@ -1,5 +1,5 @@
 /* Everything that can be served. An id is a base followed by what is on it, joined with '+', the
-   toppings always in the order of TOPS, so the order she taps them in never matters. The art is drawn from this
+   toppings always in the order of TOPS, so the order the player taps them in never matters. The art is drawn from this
    list too (art/blender/menu_art.py), one picture per id: assets/p_<id with _ for +>.webp */
 (function (root) {
   'use strict';
@@ -26,7 +26,7 @@
   each('cocoa', ['', 'cream', 'choc', 'banana', 'sprinkle', 'vanilla', 'pinkice']);
   each('milk', ['berry', 'blue', 'banana', 'choc', 'berry banana', 'berry blue', 'blue banana', 'choc banana']);   // smoothies
 
-  // tacos: every mix of the four fillings, since each one she adds on the way needs a picture
+  // tacos: every mix of the four fillings, since each one the player adds on the way needs a picture
   for (var m = 0; m < 16; m++) add('taco', TACO.filter(function (t, i) { return m & (1 << i); }));
 
   add('soda', []); add('lemonade', []);                             // the truck’s two drinks

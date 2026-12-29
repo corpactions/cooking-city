@@ -1,0 +1,37 @@
+# a new player's first rare friend: the shop stops, she is told how it works, and it never repeats
+exec(open(__file__.replace('meet.py', 'friends.py'), encoding='utf-8').read().split("with sync_playwright() as p:")[0])
+errs = []
+with sync_playwright() as p:
+    b = p.webkit.launch(); page = b.new_context(viewport={'width': 768, 'height': 1024}, has_touch=True, service_workers='block').new_page()
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    new = dict(save, day=3, stars=10, met={}, seen={k: v for k, v in save['seen'].items() if k not in ('rare', 'out')}, stock=dict(batter=40, lemon=20, cream=20, berry=20))
+    page.goto(URL); page.evaluate('s => localStorage.setItem("cookingcity.save", s)', json.dumps(new)); page.reload(); page.wait_for_load_state('networkidle')
+    def day():
+        page.locator('[data-play]').tap(force=True); page.wait_for_timeout(3400); page.locator('[data-open]').tap(force=True); page.wait_for_timeout(1500)
+        page.evaluate("() => { const s = __game.view.shop; s.slots.fill(null); s.plan.splice(s.next, 0, { at: s.t, who: 'pirate', want: ['pancake'] }); }")
+        page.wait_for_timeout(3500)
+    day(); page.screenshot(path=str(shots / 'meet.png'))
+    t = lambda: page.evaluate('__game.view.shop.t')
+    a = t(); page.wait_for_timeout(1000)
+    print('card:', page.locator('.meet').count(), '| shop stopped:', a == t(), '|', page.locator('.meet .sheet').inner_text().replace('\n', ' / '))
+    page.locator('.meet [data-ok]').tap(force=True); page.wait_for_timeout(1000)
+    print('closed:', page.locator('.meet').count() == 0, '| running:', t() > a, '| remembered:', page.evaluate('__game.save.seen.rare'))
+    page.reload(); page.wait_for_load_state('networkidle'); day()
+    print('shown a second time:', page.locator('.meet').count())
+    # the first thing to run out is explained, once
+    page.evaluate('() => { delete __game.save.seen.out; __game.save.seen.rare = true; __game.save.stars = 200; __game.store(); }'); page.reload(); page.wait_for_load_state('networkidle')
+    def empty():
+        page.locator('[data-play]').tap(force=True); page.wait_for_timeout(3400); page.locator('[data-open]').tap(force=True); page.wait_for_timeout(900)
+        if page.locator('[data-anyway]').count(): page.locator('[data-anyway]').tap(force=True); page.wait_for_timeout(900)
+        page.evaluate("() => { const s = __game.view.shop; s.slots.fill(null); s.luckyTurn = () => {}; s.stock.lemon = 0; s.cups.fill(null); s.plan.splice(s.next, 0, { at: s.t, who: 'boy', want: ['pancake', 'lemon'] }); }")
+        page.wait_for_timeout(3500)
+    empty(); page.screenshot(path=str(shots / 'meet_out.png'))
+    a = t(); page.wait_for_timeout(900)
+    print('sold out card:', page.locator('.meet').count(), '| stopped:', a == t())
+    page.locator('.meet [data-ok]').tap(force=True); page.wait_for_timeout(900)
+    print('closed:', page.locator('.meet').count() == 0, '| running:', t() > a, '| remembered:', page.evaluate('__game.save.seen.out'))
+    page.reload(); page.wait_for_load_state('networkidle'); empty()
+    print('shown a second time:', page.locator('.meet').count())
+    b.close()
+server.shutdown()
+print('errors', errs)

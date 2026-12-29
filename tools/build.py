@@ -92,9 +92,16 @@ if (out / 'dill_bust.png').exists() and not fresh(out / 'dill_bust.png', assets 
     square.alpha_composite(im, (side // 2 - im.width // 2, side // 2 - int(im.width * 0.77)))
     square.resize((240, 240), Image.LANCZOS).save(assets / 'dill_face.webp', 'WEBP', quality=90, method=6)
 names += ['dill']
+for n in 'fur hat glasses bow back apron paws'.split():     # the item alone, for the round buttons in Rosy's shop
+    src, made = out / f'kind_{n}.png', assets / f'kind_{n}.webp'
+    if src.exists() and not fresh(src, made):
+        im = Image.open(src).convert('RGBA')
+        im = im.crop(im.getbbox())
+        im.thumbnail((160, 160), Image.LANCZOS)
+        im.save(made, 'WEBP', quality=90, method=6)
 names += ['city_' + n for n in ('lights', 'park', 'library', 'fountain', 'skyline')] + ['jar_%d' % i for i in range(4)]
 names += ['piggy', 'goldbell', 'cookbook', 'eggtimer', 'mixer', 'juicer', 'popper', 'trophy']
-worn = {'hat': 'taco cupcake party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller bunny viking headphones halo strawberry frog winter galaxy phoenix',
+worn = {'hat': 'taco cupcake surf lantern party chef wizard crown flowers sunhat pirate horn tiara cowboy propeller bunny viking headphones halo strawberry frog winter galaxy phoenix',
         'glasses': 'firework round hearts stars shades flower goggles pixel diamond', 'bow': 'pink daisy rainbow tie bee moon clover comet',
         'back': 'cape wings dragon partycape', 'paws': 'socks boots', 'apron': 'cook'}
 names += ['pet_' + f + m for f in ('gold', 'cocoa', 'snow', 'berry', 'lilac', 'mint', 'sky', 'peach', 'midnight', 'cherry', 'teal', 'galaxy') for m in moods]
@@ -138,8 +145,8 @@ manifest = {
 }
 (root / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
 
-files = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css']
-files += [f'js/{n}.js' for n in ('config', 'text', 'crowd', 'visitors', 'menu', 'stage', 'logic', 'career', 'audio', 'view', 'main')]
+files = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'css/show.css']
+files += [f'js/{n}.js' for n in ('config', 'text', 'crowd', 'visitors', 'menu', 'stage', 'trip_art', 'trips', 'logic', 'career', 'audio', 'show', 'view', 'main')]
 files += sorted('assets/' + p.name for p in assets.glob('*.webp'))
 named = {n for f in (root / 'js').glob('*.js') if f.name != 'stage.js' for n in re.findall(r"'((?:s|p|k|bg|art|toy|plant)_[a-z0-9_]*[a-z0-9])'", f.read_text(encoding='utf-8'))}
 gone = sorted(n for n in named if not (assets / f'{n}.webp').exists())

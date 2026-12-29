@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var CONFIG = {
-    version: 13,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
+    version: 14,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
 
     price: { lemonade: 4, soda: 4, lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, taco: 9, beans: 4, lettuce: 3, tomato: 3, cheese: 4, muffin: 9, milk: 8, tower: 14, melt: 0, cupcake: 14, fpink: 0, fblue: 0, fyellow: 0, cherry: 0, star: 0, candle: 0 },   // toppings are added on top
     cost: { lemonade: 1, soda: 1, lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, taco: 3, beans: 1, lettuce: 1, tomato: 1, cheese: 1, muffin: 2, milk: 2, tower: 4, melt: 2, cupcake: 3, fpink: 0, fblue: 0, fyellow: 0, cherry: 0, star: 0, candle: 0 },
@@ -29,9 +29,9 @@
     patiencePerItem: 9,                                // extra for each item after the first
     patienceFloor: 15,
     temper: { patient: 1.3, hurried: 0.75 },   // times the usual patience; who is which: js/crowd.js
-    unicorn: { chance: 0.01, fromDay: 4, wait: 1.6, stays: 18 },   // fills every order, then visits a while
-  mixup: { chance: 0.01, fromLevel: 3 },                   // (both come by luck from unicorn.fromDay)                   // the professor and his odd orders, just as rare
-  visitors: { first: { day: 3, who: 'pirate' }, chance: 0.45, twoFromLevel: 6, two: 0.1, patience: 1.8 },
+    unicorn: { chance: 0.004, fromDay: 4, wait: 1.6, stays: 18 },   // fills every order, then visits a while
+  mixup: { chance: 0.004, fromLevel: 3 },                   // (both come by luck from unicorn.fromDay)                   // the professor and his odd orders, just as rare
+  visitors: { first: { day: 3, who: 'pirate' }, chance: 0.2, twoFromLevel: 6, two: 0.03, patience: 1.8, drought: 7 },   // drought: days without a rare friend before one is sure to come
   threeOrders: { fromLevel: 9, share: 0.12, more: 0.01, moreFrom: 12 },   // three things, more often near the top
     wrongFoodHearts: 1,                                 // hearts (of 3) lost for wrong food
     tipIfPatienceAbove: 0.66,
@@ -51,7 +51,7 @@
     stuckSeconds: 8,
 
     // the level at which each new thing appears
-    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16, truck: 19, cupcake: 21, helper: 18, chart: 9, flyers: 26, price: 24, rent: 12, taxes: 15, jar: 20 },
+    unlock: { bin: 1, cream: 2, shop: 2, berry: 3, supplies: 3, waffle: 4, decorate: 4, blue: 5, hints: 5, cocoa: 6, choc: 7, banana: 9, sprinkle: 10, vanilla: 13, pinkice: 13, goals: 2, special: 3, stickers: 1, pick: 11, party: 14, dish: 16, truck: 19, cupcake: 21, helper: 18, chart: 9, flyers: 26, price: 24, beach: 21, night: 23, rent: 12, taxes: 15, jar: 20 },
     fromDay: { goals: 5 },          // day 4 already brings the shop and whipped cream
 
     // one row for each level: customers in a day, seconds they wait, share who order two things
@@ -102,7 +102,7 @@
     stockKeys: ['batter', 'cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle', 'lemon', 'cocoa'],
     spoils: { berry: 1, blue: 1, banana: 1 },                      // nights fresh fruit lasts without a fridge
     stockCost: { batter: 2, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, lemon: 1, cocoa: 1 },
-    neighborBasket: { batter: 8, cream: 4, lemon: 8 },  // free if she cannot afford supplies
+    neighborBasket: { batter: 8, cream: 4, lemon: 8 },  // free if the player cannot afford supplies
 
     // the upgrade shop. prices: one per step. at: the level each step is sold from
     kitchen: {
@@ -137,21 +137,21 @@
     // Rosy's things. They all stack: one of each kind can be worn together. 0 = only as a set prize.
     pet: {
       fur:     { gold: 0, cocoa: 80, snow: 80, berry: 100, lilac: 100, mint: 160, sky: 160, peach: 250, teal: 320, cherry: 420, midnight: 500, galaxy: 0 },
-      hat:     { party: 30, chef: 45, wizard: 60, crown: 90, propeller: 100, cowboy: 120, pirate: 140, horn: 170, tiara: 200, headphones: 240, frog: 320, halo: 600, cupcake: 0, taco: 0, flowers: 0, sunhat: 0, winter: 0, strawberry: 0, viking: 0, bunny: 0, galaxy: 0, phoenix: 0 },
+      hat:     { party: 30, chef: 45, wizard: 60, crown: 90, propeller: 100, cowboy: 120, pirate: 140, horn: 170, tiara: 200, headphones: 240, frog: 320, halo: 600, cupcake: 0, taco: 0, surf: 0, lantern: 0, flowers: 0, sunhat: 0, winter: 0, strawberry: 0, viking: 0, bunny: 0, galaxy: 0, phoenix: 0 },
       glasses: { round: 35, hearts: 50, stars: 60, shades: 90, flower: 180, pixel: 300, goggles: 0, diamond: 0, firework: 0 },
       bow:     { pink: 25, daisy: 25, rainbow: 70, tie: 70, bee: 150, clover: 200, moon: 260, comet: 0 },
       back:    { cape: 80, wings: 120, dragon: 0, partycape: 0 },
       apron:   { cook: 0 },
       paws:    { socks: 35, boots: 55 },
       bed:     { bed1: 30, bed2: 55, bed3: 90, bed5: 110, bed4: 140, bed6: 170, bed7: 210, bed8: 260, bed_pancake: 0, bed_teacup: 0 },
-      toy:     { ball: 20, bone: 40, duck: 60, carrot: 60, rope: 80, teddy: 120, waffle: 0, penguin: 0 },        // every toy she owns is out to play with
+      toy:     { ball: 20, bone: 40, duck: 60, carrot: 60, rope: 80, teddy: 120, waffle: 0, penguin: 0 },        // every toy the player owns is out to play with
       trick:   { roll: 40, jump: 60, boogie: 80, spin: 100, wave: 130 }       // every trick learned takes its turn
     },
     // never for sale: only a Secret chest from beating a rival holds one
     secrets: ['hat.galaxy', 'hat.phoenix', 'glasses.diamond', 'bow.comet', 'back.dragon', 'fur.galaxy'],
     // how rare a thing for sale looks: up to this many coins it is common, then rare, and above that ultra rare
     rarity: { common: 90, rare: 200 },
-    offers: 3,                                          // kitchen things on sale at a time
+    offers: 6,                                          // kitchen things on sale at a time: two shelves of three
 
     decor: {
       wall:    { rainbow: 100, beach: 100, candy: 160, space: 200, jungle: 220, winter: 320, ocean: 360, farm: 400, castle: 480, sakura: 560 },
@@ -162,7 +162,7 @@
     },
     themeAt: { candy: 6, space: 8, jungle: 10, winter: 13, ocean: 16, farm: 19, castle: 22, sakura: 25, stand: 11, fair: 21 },     // the level a new theme goes on sale
 
-    // one small goal each day; the reward is fixed and shown before she starts
+    // one small goal each day; the reward is fixed and shown before the player starts
     goals: { quick: 4, lemons: 4, pancakes: 6, topped: 4, happy: 0.8, coins: 5, waffles: 3 },
     // every third day is a special one, taken in turn
     specials: ['animals', 'birthday', 'parade', 'rain', 'sweet'],
@@ -185,9 +185,9 @@
     // the Sweets counter: a new food at levels 15, 20 and 25
     helper: { pay: 60, rest: 1.2, slow: 0.8 },   // Mr. Dill: his pay for a day, seconds between pours, how fast he pours
     flyer: { cost: 60, extra: 5 },        // coins to print them, and how many more people come that day
-    cupcake: { share: 0.12, swirl: 1.2 },   // how many orders are cupcakes once she has them; seconds to pipe the swirl
+    cupcake: { share: 0.12, swirl: 1.2 },   // how many orders are cupcakes once the player has them; seconds to pipe the swirl
     sweets: { from: { ice: 13, muffin: 18, smoothie: 23 }, share: 0.22, melt: 18, bake: 6, hold: 16, blendSecs: 1.6 },
-    // "Pick your day": two of these are offered in the morning, and she chooses before buying food. Each gives and takes.
+    // "Pick your day": two of these are offered in the morning, and the player chooses before buying food. Each gives and takes.
     pick: {
       busy: { extra: 4, pay: 1 },                     // more people, each pays one more
       calm: { count: 0.75, patience: 1.35 },          // fewer people, who wait longer
@@ -201,30 +201,31 @@
     // a party order: one host with a long list, every few days. Paid item by item; all of it wins a chest.
     party: { every: 5, on: 3, items: 6, moreEvery: 4, most: 9, fewer: 3, base: 45, per: 16 },
     // the taco truck: its own short menu, every few days, never on a party day. A trip with few people lost earns a stamp.
-    truck: { every: 6, on: 1, places: ['beach', 'fair', 'park'], toppings: ['beans', 'lettuce', 'tomato', 'cheese'],
+    trips: { beach: { gift: 'hat.surf', patience: 1.25, pay: 3, spare: 0.06 }, night: { gift: 'hat.lantern', patience: 1.35, pay: 4, spare: 0.1 } },
+    truck: { every: 4, on: 1, places: ['beach', 'fair', 'park'], toppings: ['beans', 'lettuce', 'tomato', 'cheese'],
       share: { none: 0.15, one: 0.3, two: 0.35, all: 0.2 }, fewer: 0, lost: 3, cap: 0.75, stamps: 3, gift: 'hat.taco' },   // a stamp: lose no more than on a usual day at home
 
-    // her own dish: a couple of people a day ask for it by name; every recipe earns stars the more she makes it
-    // the price she picks for her dish: coins added to it, and how many people come wanting it.
+    // the player's own dish: a couple of people a day ask for it by name; every recipe earns stars the more the player makes it
+    // the price the player picks for the player's dish: coins added to it, and how many people come wanting it.
     // `hungry` is the number on a party or special day, when people mind the price less
     pricing: { low: { step: -3, want: 6 }, normal: { step: 0, want: 4 }, high: { step: 5, want: 2, hungry: 4 } },
-    // the bills Mr. Banker teaches. Coins never go below zero: a neighbor helps with what she cannot pay
+    // the bills Mr. Banker teaches. Coins never go below zero: a neighbor helps with what the player cannot pay
     bills: { rent: 100, every: 5, taxOf: 10, cityEvery: 400, city: ['lights', 'park', 'library', 'fountain', 'skyline'],
              repair: 60, breakEvery: 9, jarStep: 10, jarStars: 5, broken: ['fridge', 'oven', 'pipe', 'bell'] },
     dish: { asks: 2, extra: 3, stars: [6, 14, 28], coins: [10, 20, 30] },
 
-    // presents, never for sale: three are offered, one of each kind, and she picks one
+    // presents, never for sale: three are offered, one of each kind, and the player picks one
     gifts: {
       wear: ['hat.cupcake', 'glasses.firework', 'back.partycape', 'apron.cook'],
       corner: ['bed.bed_pancake', 'bed.bed_teacup', 'toy.waffle', 'toy.penguin'],
       shop: ['shop.lanterns', 'shop.whisk', 'shop.frame', 'shop.cake'],
-      dishAt: [20, 60], starsPer: 2                  // her dish served this often; every second recipe to reach 3 stars
+      dishAt: [20, 60], starsPer: 2                  // the player's dish served this often; every second recipe to reach 3 stars
     },
 
     // a challenge day after each of these levels: how many people may leave, and the twist
-    // Each one tests what she has had a few levels to practise. The level does not move on until it is won.
+    // Each one tests what the player has had a few levels to practise. The level does not move on until it is won.
     // allow: people who may leave; spoil: food that may burn or melt. After `ease` losses it gets one kinder each time.
-    ease: 2,
+    ease: 2, easeStep: 3, easeWait: 0.18,
     rivalShare: 0.65,                            // of that day's orders of their food, how many she must serve
     challenges: {
       5: { allow: 2, spoil: 2, twist: 'rush', rival: 'waffle', item: 'waffle', pace: 0.85, waffleShare: 0.75 },                    // waffles and drinks

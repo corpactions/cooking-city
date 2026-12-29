@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   var ac = null, master = null, noiseBuf = null, sizzleGain = null, sizzleFilter = null, roomOn = false, roomTimer = null;
+  var FX = 1.5;                                   // sound effects sit well above the music
   var muted = false, out = null, musicBus = null, noMusic = false, noFx = false;
 
   function unlock() {
@@ -13,9 +14,12 @@
       ac = new AC();
       out = ac.createGain();                       // everything; then one knob for sounds and one for music
       out.gain.value = muted ? 0 : 0.8;
-      out.connect(ac.destination);
+      var limit = ac.createDynamicsCompressor();   // a safety net, so loud moments never crackle
+      limit.threshold.value = -8; limit.knee.value = 6; limit.ratio.value = 8; limit.attack.value = 0.003; limit.release.value = 0.2;
+      out.connect(limit);
+      limit.connect(ac.destination);
       master = ac.createGain();
-      master.gain.value = noFx ? 0 : 1;
+      master.gain.value = noFx ? 0 : FX;
       master.connect(out);
       musicBus = ac.createGain();
       musicBus.gain.value = noMusic ? 0 : 1;
@@ -84,6 +88,10 @@
     goal: function () { run([72, 76, 79, 84, 0, 79, 84], 0.09, 0.3, 'square', 0.05); run([60, 64, 67, 72], 0.09, 0.5, 'triangle', 0.1); SOUNDS.shower(); },
     sticker: function () { tone(400, 0, 0.1, 'sine', 0.2, 900); run([84, 88, 91, 96], 0.07, 0.3, 'sine', 0.1, 0.1); },
     // each rare friend arrives with their own tune
+    v_crab: function () { SOUNDS.v_pirate(); }, v_seal: function () { SOUNDS.v_hero(); }, v_parrot: function () { SOUNDS.v_popstar(); }, v_surfmonkey: function () { SOUNDS.v_magician(); },
+    v_chefpanda: function () { SOUNDS.v_hero(); }, v_lanternfox: function () { SOUNDS.v_fairy(); }, v_nightowl: function () { SOUNDS.v_popstar(); }, v_moonbunny: function () { SOUNDS.v_magician(); },
+    scoop: function () { tone(240, 0, 0.22, 'sine', 0.16, 620); tone(784, 0.2, 0.4, 'sine', 0.16); },
+    pull: function () { tone(330, 0, 0.18, 'triangle', 0.14, 660); tone(660, 0.1, 0.16, 'sine', 0.1, 440); },
     v_mixup: function () { [0, 1, 2, 3, 4, 5, 6].forEach(function (i) { tone(300 + Math.random() * 900, i * 0.08, 0.09, 'sine', 0.14, 1400); }); hiss(0.6, 0.4, 900, 0.16, 'lowpass', 3000); },
     v_robot: function () { run([84, 72, 84, 0, 96, 79, 91], 0.09, 0.07, 'square', 0.06); tone(120, 0.6, 0.4, 'sawtooth', 0.06, 480); },
     v_turtle: function () { run([52, 55, 52, 48], 0.28, 0.35, 'triangle', 0.18); },
@@ -343,11 +351,18 @@
   SONGS.stroll = tune(104, [[57, 60, 64], [62, 65, 69], [55, 59, 62], [60, 64, 67]],
     [[76, 0, 0, 72, 74, 0, 76, 0], [77, 0, 74, 0, 0, 72, 0, 0], [74, 0, 0, 71, 72, 0, 74, 0], [76, 79, 0, 76, 72, 0, 0, 0],
      [81, 0, 79, 76, 0, 72, 0, 74], [77, 0, 81, 0, 77, 0, 74, 0], [79, 0, 77, 74, 0, 71, 0, 74], [72, 0, 0, 0, 79, 0, 0, 0]], 'square');
+  // steel drums for the beach, a slow lantern tune for the night market
+  SONGS.beach = tune(126, [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]],
+    [[84, 0, 79, 84, 0, 88, 84, 0], [81, 0, 77, 81, 0, 84, 81, 0], [83, 0, 79, 83, 86, 0, 83, 79], [84, 0, 88, 0, 84, 0, 0, 0],
+     [88, 86, 84, 0, 79, 0, 84, 0], [86, 84, 81, 0, 77, 0, 81, 0], [86, 0, 83, 0, 79, 83, 86, 0], [84, 0, 79, 0, 72, 0, 0, 0]], 'sine');
+  SONGS.night = tune(92, [[57, 60, 64], [62, 65, 69], [52, 55, 59], [57, 60, 64]],
+    [[81, 0, 0, 84, 0, 0, 88, 0], [86, 0, 0, 81, 0, 0, 0, 0], [83, 0, 0, 79, 0, 0, 76, 0], [81, 0, 0, 0, 0, 0, 0, 0],
+     [88, 0, 86, 0, 84, 0, 81, 0], [86, 0, 0, 89, 0, 0, 86, 0], [83, 0, 79, 0, 83, 0, 0, 0], [81, 0, 76, 0, 69, 0, 0, 0]], 'triangle');
   var shopSong = 'shop';
-  function pickSong(n) { shopSong = ['shop', 'skip', 'stroll'][n % 3]; }
+  function pickSong(n) { shopSong = SONGS[n] ? n : ['shop', 'skip', 'stroll'][n % 3]; }
 
   var song = null, step = 0, nextAt = 0, timer = null, unicornUntil = 0, unicornBus = null;
-  /* The unicorn's song has a volume knob of its own, so it can stop the instant she goes. */
+  /* The unicorn's song has a volume knob of its own, so it can stop the instant the player goes. */
   function stopUnicorn() {
     unicornUntil = 0;
     if (unicornBus) {
@@ -405,7 +420,7 @@
     noMusic = !music;
     noFx = !fx;
     if (musicBus) musicBus.gain.value = noMusic ? 0 : 1;
-    if (master && !noFx) master.gain.value = 1;
+    if (master && !noFx) master.gain.value = FX;
     if (master && noFx) master.gain.value = 0;
   }
 

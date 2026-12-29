@@ -712,6 +712,25 @@ def hat(kind):
             ball((s * 0.30, -0.34, 2.99), (0.12, 0.05, 0.12), mat('#ffffff', 0.3))
             ball((s * 0.30, -0.39, 2.99), (0.06, 0.03, 0.06), mat('#1a1a22', 0.2))
         tube([(-0.22, -0.64, 2.68), (0, -0.67, 2.62), (0.22, -0.64, 2.68)], 0.02, mat('#2f6a26', 0.6))
+    elif kind == 'surf':                    # a diving mask pushed up on the forehead, snorkel at the side
+        frame_m, glass = mat('#ff7a2f', 0.3, coat=0.7), mat('#7fe0f5', 0.04, coat=1, emit=0.25)
+        y, z = -0.80, 2.66
+        for sx in (-1, 1):
+            ball((sx * 0.25, y + 0.03, z), (0.22, 0.07, 0.17), glass)
+            tube([(sx * 0.25 + math.cos(t) * 0.23, y - 0.02, z + math.sin(t) * 0.18) for t in [i * math.pi / 12 for i in range(24)]], 0.045, frame_m, cyclic=True)
+            tube([(sx * 0.47, y, z), (sx * 0.72, -0.45, z), (sx * 0.74, -0.05, z - 0.02)], 0.055, mat('#2b3a4a', 0.5))
+        tube([(-0.04, y - 0.02, z), (0.04, y - 0.02, z)], 0.04, frame_m)
+        tube([(0.72, -0.40, 2.22), (0.80, -0.44, 2.52), (0.82, -0.36, 2.96), (0.80, -0.30, 3.16)], 0.065, frame_m)
+        ball((0.80, -0.30, 3.19), (0.09, 0.09, 0.07), mat('#24518f', 0.3))
+    elif kind == 'lantern':                # two little lanterns bobbing on a gold headband
+        red, gold = mat('#e8383f', 0.45, emit=0.35, coat=0.4), mat('#f6c02c', 0.25, metal=1)
+        tube([(math.cos(t) * 0.62, -0.34, 2.30 + math.sin(t) * 0.52) for t in [math.pi * (0.14 + 0.72 * i / 14) for i in range(15)]], 0.08, gold)
+        for sx in (-1, 1):
+            tube([(sx * 0.28, -0.34, 2.76), (sx * 0.38, -0.25, 2.86), (sx * 0.42, -0.18, 2.92)], 0.03, gold)
+            ball((sx * 0.43, -0.16, 3.10), (0.23, 0.23, 0.20), red)
+            for dz in (-0.19, 0.19):
+                lathe([(0, 0), (0.11, 0), (0.11, 0.06), (0, 0.06)], gold, loc=(sx * 0.43, -0.16, 3.10 + dz - 0.03))
+            tube([(sx * 0.43 + math.cos(t) * 0.232, -0.16 + math.sin(t) * 0.232, 3.10) for t in [i * math.pi / 18 for i in range(36)]], 0.01, gold, cyclic=True)
     elif kind == 'winter':
         red, white = mat('#3f86d6', 0.85, sheen=0.5, bump=0.5, bump_scale=34), mat('#fff8f0', 0.85, sheen=0.5, bump=0.6, bump_scale=34)
         lathe([(0.56, 0), (0.52, 0.28), (0.34, 0.48), (0, 0.56)], red, loc=(0, -0.06, 2.52))

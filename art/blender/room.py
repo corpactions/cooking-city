@@ -1,4 +1,4 @@
-"""Clean shop rooms: a quiet wall that is softened later, and a separate shelf that shows off what she has bought.
+"""Clean shop rooms: a quiet wall that is softened later, and a separate shelf that shows off what the player has bought.
   blender -b -P room.py -- <outdir> [names...]     768 x 520 game pixels = 7.68 x 5.2 units"""
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True

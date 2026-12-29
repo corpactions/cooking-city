@@ -36,7 +36,7 @@ def pan():
 
 
 def dispenser(liquid, lid, fruit):
-    """A tall glass drink jar with a tap, on a wooden stand: she holds the tap to pour."""
+    """A tall glass drink jar with a tap, on a wooden stand: the player holds the tap to pour."""
     def build():
         wood = mat('#b9773f', 0.5, bump=0.3, bump_scale=18)
         box((0, 0.35, 0.55), (1.9, 1.5, 1.1), wood, 0.12)

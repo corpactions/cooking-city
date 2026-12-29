@@ -35,7 +35,7 @@ def icon(bg, mood='idle'):
         sc.render.image_settings.color_mode = 'RGB'
         characters.MOOD = mood
         characters.rosy(font=FONT, collar=False)
-        for o in list(bpy.data.objects):  # the icon is her face: drop what is below the neck
+        for o in list(bpy.data.objects):  # the icon is the player's face: drop what is below the neck
             if o.type != 'LIGHT':
                 pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
                 if max(p.z for p in pts) < 1.75:

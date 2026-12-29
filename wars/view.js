@@ -21,7 +21,7 @@
   var BLEND = { berry: 'berry', blue: 'purple', banana: 'banana', choc: 'choco' };
   var LIFT = 9;                                      // a glass stands this far up on its coaster
 
-  /* Where everything goes today: it is laid out for what she owns, so it is large when there is little. */
+  /* Where everything goes today: it is laid out for what the player owns, so it is large when there is little. */
   function layout(shop) {
     var kit = shop.kit, at = { plate: [], cook: [], cup: [], ing: {}, bin: [708, 592] };
     var n = shop.plates.length, rows = n <= 5 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
@@ -111,7 +111,8 @@
     hero: [0.8, 0, 0, 'swoop'], astronaut: [1.8, 26, 1.5, 'float'], ghost: [1.8, 24, 2, 'fade'], fairy: [1.4, 30, 3, 'float'],
     alien: [1.1, 0, 0, 'beam'], mermaid: [1.5, 20, 2, 'float'], popstar: [1.3, 20, 4, 'twirl'], queen: [1.9, 3, 5],
     magician: [1.0, 0, 0, 'beam'], clockman: [1.1, 8, 8, 'steps'], pirate: [1.2, 16, 4], snowman: [1.3, 8, 4],
-    beekeeper: [1.3, 22, 4, 'float'], painter: [1.0, 18, 3], mixup: [1.0, 20, 6]
+    beekeeper: [1.3, 22, 4, 'float'], painter: [1.0, 18, 3], mixup: [1.0, 20, 6], crab: [1.7, 6, 9, 'steps'], seal: [1.6, 26, 3], parrot: [1.3, 0, 0, 'swoop'],
+    surfmonkey: [1.3, 34, 3, 'float'], chefpanda: [1.4, 24, 4, 'stomp'], lanternfox: [1.6, 18, 2, 'fade'], nightowl: [1.4, 0, 0, 'swoop'], moonbunny: [1.3, 60, 3]
   };
   /* The moves from `dx` pixels away to standing still (backwards when leaving). */
   function path(gait, dx, lean) {
@@ -180,11 +181,11 @@
   function plateName(p) { return orderPic(p.cone ? [p.base].concat(p.tops).join('+') : Logic.plateKey(root.CONFIG, p)); }
 
   /* ---------- the room behind the customers, the same in the shop and between days ----------
-     A soft wall, what she has bought set out on one long shelf, and the big things in the gaps. */
+     A soft wall, what the player has bought set out on one long shelf, and the big things in the gaps. */
   var SHELF = [['register', 'register'], ['music', 'radio'], ['tipjar', 'tipjar'], ['warm', 'warmer'], ['clover', 'clover'], ['goldbell', 'goldbell'], ['piggy', 'piggy'],
     ['cookbook', 'cookbook'], ['eggtimer', 'eggtimer'], ['mixer', 'mixer'], ['juicer', 'juicer'], ['popper', 'popper'], ['trophy', 'trophy']];
   var SHELF_SIZE = { goldbell: 0.82, eggtimer: 0.84, clover: 0.94, tipjar: 0.95, piggy: 0.86, cookbook: 0.92, radio: 1.12, popper: 1.05 };
-  /* wall, art, plant, lights are theme names; up is what she owns. Returns the things she can tap, by upgrade. */
+  /* wall, art, plant, lights are theme names; up is what the player owns. Returns the things the player can tap, by upgrade. */
   function room(parent, look, drop) {
     var up = look.up || {}, things = {};
     function themed(spot) { return look[spot] && look[spot] !== 'cozy' ? look[spot] : ''; }
@@ -374,13 +375,13 @@
       piece(s, id.indexOf('scoop_') === 0 ? 'k_tub_' + id.slice(6) : ART[id] || 'k_top_' + (id === 'pinkice' ? 'pink' : id), p[0], p[1], ox, oy, '', id === 'jug_soda' && kit.truck ? k * 1.14 : k);
       var key = STOCK_OF[id] || id;
       if (shop.stock && shop.stocked(key)) self.stockBadges[id] = { node: el(s, 'stock'), key: key };
-      if (id === 'jug_soda' && kit.truck) {             // the same fountain with the other tap lit, shown when she flips
+      if (id === 'jug_soda' && kit.truck) {             // the same fountain with the other tap lit, shown when the player flips
         var other = box('jug_lemonade', 'food jug jug_lemonade', ox, oy, bw, h);
         piece(other, ART.jug_lemonade, p[0], p[1], ox, oy, '', k * 1.14);
       }
     });
 
-    // the decorating bar takes the tray's place while a cupcake is in her hand
+    // the decorating bar takes the tray's place while a cupcake is in the player's hand
     this.deco = null;
     if (kit.cupcake) {
       var parts = [el(b, 'decobar', 0, 858, 768, 166)];
@@ -397,7 +398,7 @@
     var bin = box('bin', 'trash', at.bin[0] - 56, 504, 112, 120);
     piece(bin, 'k_bin', at.bin[0], at.bin[1], at.bin[0] - 56, 504, '', 0.84);
 
-    // tapping something she has bought says what it does
+    // tapping something the player has bought says what it does
     Object.keys(things).forEach(function (key) { if (TEXT.does[key] && !shop.practice) self.asInfo(things[key], 'thing:' + key); });
     (look.fresh || []).forEach(function (key) { if (things[key]) things[key].classList.add('arrives'); });
 
@@ -471,7 +472,7 @@
     b.addEventListener('pointerdown', function (e) { self.press(e); });
   };
 
-  /* Stops every pour, for when the game is paused under her finger. */
+  /* Stops every pour, for when the game is paused under the player's finger. */
   V.letGo = function () {
     var self = this;
     Object.keys(this.fingers).concat(Object.keys(this.pipers)).forEach(function (p) { self.lift({ pointerId: p }); });
@@ -712,7 +713,7 @@
     })(i);
   };
 
-  /* A short explanation, with a picture. The shop stops until she taps Got it. */
+  /* A short explanation, with a picture. The shop stops until the player taps Got it. */
   var GOAL_ART = root.GOAL_ART = { quick: 'grandma_happy', lemons: 'p_lemon', pancakes: 'p_pancake', topped: 'p_pancake_cream_berry', happy: 'grandma_happy',
     noburn: 'k_cook_burnt', stars: 'trophy', coins: 'coin', waffles: 'p_waffle', everyone: 'grandma_happy' };
   var TIP_ART = { battle: 'trophy', goal: 's_chest_light', streak: 's_chest_medium', left: 'grandma_happy', melt: 'p_melt', burnt: 'k_cook_burnt', unicorn: 'unicorn_happy',
@@ -733,7 +734,7 @@
     return true;
   };
 
-  /* The shop waits while she reads who has come and what serving them does. */
+  /* The shop waits while the player reads who has come and what serving them does. */
   V.meet = function (intro, who) {
     var self = this;
     this.letGo();
@@ -828,7 +829,7 @@
   V.paintCoins = function () {
     this.coins.querySelector('b').textContent = (this.opts.baseCoins || 0) + this.shop.stats.moneyIn - (this.held || 0) - Math.max(0, this.flying || 0);
   };
-  /* Coins float up to her wallet, which counts each one as it lands. */
+  /* Coins float up to the player's wallet, which counts each one as it lands. */
   V.earn = function (coins, from, n) {
     var self = this, got = 0;
     n = Math.max(1, Math.min(n, coins));
@@ -841,7 +842,7 @@
     });
   };
 
-  /* Serving fast, one after another: how close she is to a chest. */
+  /* Serving fast, one after another: how close the player is to a chest. */
   V.paintStreak = function () {
     var s = this.shop.streak(), chip = this.streakChip;
     chip.classList.toggle('on', s.count >= 2);
@@ -855,7 +856,7 @@
     chip.querySelector('i').style.width = s.left * 100 + '%';
   };
 
-  /* A chest: each tap shakes it, the last one opens it. Its coins and stars fly up into her wallet. */
+  /* A chest: each tap shakes it, the last one opens it. Its coins and stars fly up into the player's wallet. */
   function chestBox(parent, got, opts) {
     var ready = false, shut = false;
     var taps = root.CONFIG.chest.taps[got.tier], left = taps, opened = false, born = Date.now(), last = 0, idle = null;
@@ -949,7 +950,7 @@
     setTimeout(function () { d.remove(); if (done) done(); }, 640);
   }
 
-  /* The shop waits while she opens it, so nothing burns and nobody leaves. A second chest waits its turn. */
+  /* The shop waits while the player opens it, so nothing burns and nobody leaves. A second chest waits its turn. */
   V.chest = function (got) {
     var self = this;
     if (this.frozen) { (this.chestsWaiting = this.chestsWaiting || []).push(got); return; }
@@ -1072,6 +1073,7 @@
             c.sayUntil = self.clock + 4;
           }
           c.classList.toggle('rare', !!e.rare);
+          if (e.rare && root.SHOW && !self.shop.practice) root.SHOW.entrance(self.fx, e.who, SLOT_X[e.slot], 330);
           if (e.who === 'unicorn') {
             Sound.play('magic');
             Sound.unicorn();                              // its own minute of music
@@ -1095,7 +1097,7 @@
             self.compliment = false;
             c.querySelector('.say').textContent = TEXT.newThing;
             c.sayUntil = self.clock + 2.6;
-          } else if (!e.soldOut && e.temper) self.chat(e.slot, e.temper, e.temper === 'patient' ? 'hi' : 'gasp');   // so she learns who is who
+          } else if (!e.soldOut && e.temper) self.chat(e.slot, e.temper, e.temper === 'patient' ? 'hi' : 'gasp');   // so the player learns who is who
           else if (!e.soldOut && Math.random() < 0.3) self.chat(e.slot, 'hello', 'hi');
           self.visits = self.visits || {};
           if (self.visits[e.who] && !e.rare) { Sound.play('bark'); self.react('spin', 1.2, 3); }   // hello again!
@@ -1225,6 +1227,7 @@
           var x = SLOT_X[e.slot];
           self.fly(orderPic(e.want), e.from.kind === 'plate' ? self.at.plate[e.from.i] : e.from.kind === 'magic' ? [384, 200] : self.middle('cup' + e.from.i),
             [x, 330], 'arc', 130);
+          if (root.SHOW && !self.shop.practice && e.from.kind !== 'magic') root.SHOW.bite(self.fx, pic(orderPic(e.want)), x, 370);
           if (Logic.isMenu(e.want) && root.MENU.big[e.want] && !self.shop.practice) { Sound.play('bigRecipe'); party(self.fx, 'confetti', 44, TEXT.bigNames[root.MENU.big[e.want]]); }
           if (!self.shop.practice) {
             var again = self.clock - (c.floatAt || -9) < 1;
@@ -1473,7 +1476,7 @@
     });
     if (!shop.practice && !shop.closed && this.clock > (this.jokeAt || 12)) {
       var who = this.someone(function (c, node) { return c.left / c.patience > 0.6 && !node.joked; });
-      if (who >= 0 && this.chat(who, 'joke', 'rimshot')) { this.customers[who].joked = true; this.jokeAt = this.clock + 22 + Math.random() * 14; }
+      if (false && who >= 0 && this.chat(who, 'joke', 'rimshot')) { this.customers[who].joked = true; this.jokeAt = this.clock + 22 + Math.random() * 14; }
     }
 
     var worst = null, rank = { raw: 1, bubbles: 2, golden: 3, dark: 4, burnt: 0.5 };

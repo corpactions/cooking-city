@@ -1,7 +1,7 @@
 /* The rare visitors and the special days. No screen or sound here. Words are in text.js. */
 (function (root) {
   'use strict';
-  // at: the level they can first appear. power: what happens when she serves them. secs: how long it lasts.
+  // at: the level they can first appear. power: what happens when the player serves them. secs: how long it lasts.
   var VISITORS = [
     { id: 'robot', at: 1, power: 'fast', secs: 20, orders: 1 },
     { id: 'turtle', at: 1, power: 'freeze', secs: 20, orders: 1 },
@@ -20,7 +20,16 @@
     { id: 'queen', at: 7, power: 'royal', orders: 3 },
     { id: 'hero', at: 8, power: 'rescue', orders: 1 },
     { id: 'clockman', at: 9, power: 'rush', extra: 3, orders: 1 },
-    { id: 'mermaid', at: 10, power: 'jars', packs: 6, orders: 1, drink: true }
+    { id: 'mermaid', at: 10, power: 'jars', packs: 6, orders: 1, drink: true },
+    // these live at one of the trips and are only met there
+    { id: 'crab', at: 1, power: 'coins', coins: 25, orders: 1, trip: 'beach' },
+    { id: 'seal', at: 1, power: 'stars', stars: 3, orders: 1, trip: 'beach' },
+    { id: 'parrot', at: 1, power: 'cool', secs: 30, orders: 1, trip: 'beach' },
+    { id: 'surfmonkey', at: 1, power: 'fill', orders: 1, trip: 'beach' },
+    { id: 'chefpanda', at: 1, power: 'cook', secs: 8, orders: 1, trip: 'night' },
+    { id: 'lanternfox', at: 1, power: 'freeze', secs: 20, orders: 1, trip: 'night' },
+    { id: 'nightowl', at: 1, power: 'double', secs: 20, orders: 1, trip: 'night' },
+    { id: 'moonbunny', at: 1, power: 'fill', orders: 1, trip: 'night' }
   ];
   // these two come by luck, at any turn in the line
   var RARE = ['unicorn', 'mixup'];

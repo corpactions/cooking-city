@@ -28,7 +28,7 @@
   function isCooked(base) { return base === 'pancake' || base === 'waffle' || base === 'taco'; }
   function isIce(base) { return base === 'vanilla' || base === 'pinkice'; }
   function isMenu(id) { return MENU.list.indexOf(id) >= 0; }
-  /* Is there anything on the menu, open to her, that is this with at least these on it? */
+  /* Is there anything on the menu, open to the player, that is this with at least these on it? */
   function leadsTo(k, base, tops) {
     return MENU.list.some(function (id) {
       var w = parse(id);
@@ -56,8 +56,9 @@
     return [p.base].concat(cfg.toppings.filter(function (t) { return p.tops.indexOf(t) >= 0; })).join('+');
   }
 
-  /* What she owns and what her level brings, for one day in the shop. Every cooker makes all three foods and
+  /* What the player owns and what the player's level brings, for one day in the shop. Every cooker makes all three foods and
      every cup every drink: griddles and waffle makers add cookers, a second jug and cocoa add cups. */
+  var TRIPS = typeof require === 'function' && typeof module === 'object' ? require('./trips.js') : root.TRIPS;
   function kit(config, up, extra) {
     var k = config.kitchen, U = config.unlock;
     up = up || {};
@@ -94,10 +95,11 @@
       o.sweets = { ice: false, muffin: false, smoothie: false };
       o.sweet = o.waffle = o.cocoa = o.cupcake = false;
     }
+    if (o.trip) TRIPS.kit(o, o.trip, o.tripStage || 1);
     return o;
   }
 
-  /* A repeatable random number, so a day looks the same if she starts it again. */
+  /* A repeatable random number, so a day looks the same if the player starts it again. */
   function random(seed) {
     var s = (seed % 2147483646) + 1;
     return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
@@ -131,6 +133,7 @@
     }
     var bigs = menu.filter(function (id) { return MENU.big[id]; }), newest = bigs.slice().sort(function (a, b) { return k.bigAt[MENU.big[b]] - k.bigAt[MENU.big[a]]; })[0];
     function food() {
+      if (k.trip) return TRIPS.food(k, rnd);
       if (k.truck) {                                 // plain, one filling, a few, or the lot
         var S = config.truck.share, roll = rnd();
         var fill = roll < S.none ? 0 : roll < S.none + S.one ? 1 : roll < S.none + S.one + S.two ? 2 : 4;
@@ -142,6 +145,7 @@
       return choose(base, some, k.toppings.length > 1 ? (perk.two || share(config.twoToppingShare)) : 0);
     }
     function drink() {
+      if (k.trip) return TRIPS.drink(k, rnd);
       if (k.truck) return rnd() < 0.5 ? 'soda' : 'lemonade';
       var base = k.cocoa && (h.favor === 'cocoa' ? rnd() < 0.8 : rnd() < 0.3) ? 'cocoa' : 'lemon';
       return choose(base, k.level >= config.fancyDrinks.from ? config.fancyDrinks.share : 0, 0);
@@ -212,7 +216,7 @@
     this.plan = opts.customers || plan(config, day, this.kit, opts.hint, opts.seed, { special: this.special, visitors: opts.visitors, two: opts.two, flyer: opts.flyer, sweetShare: opts.sweetShare,
       sweetOnly: opts.sweetOnly, waffleShare: opts.waffleShare, perk: opts.perk, party: opts.party });
     this.perk = opts.perk || {};
-    this.made = {};                                  // how many of each thing she served today, for recipe stars
+    this.made = {};                                  // how many of each thing the player served today, for recipe stars
     if (opts.pace) this.plan.forEach(function (c) { c.at = Math.round(c.at * opts.pace * 10) / 10; });
     this.regulars = opts.regulars || {};
     this.regularsServed = [];
@@ -227,7 +231,7 @@
     this.arrivedAt = 0;
     this.luck = opts.luck || Math.random;
     this.magicAt = null;
-    this.run = [];                                   // when the people in her current streak were served
+    this.run = [];                                   // when the people in the player's current streak were served
     this.chests = 0;                                 // streak chests given today
     this.emptyAt = 0;                                // when the shop last emptied; null while someone is there
     this.slots = [];
@@ -236,9 +240,9 @@
     this.plates = empty(this.kit.plates, null);
     this.cookers = empty(this.kit.cookers, null);    // each { food, time, closed }
     this.cups = empty(this.kit.cups, null);          // each { kind, fill, tops, blend }
-    this.pouring = {};                               // cup number: true while she holds the jug
+    this.pouring = {};                               // cup number: true while the player holds the jug
     this.helper = opts.helper ? { cup: null, wait: 1 } : null;   // the drinks he is pouring
-    this.piping = null;                              // the frosting swirl she is holding on a muffin
+    this.piping = null;                              // the frosting swirl the player is holding on a muffin
     this.met = [];                                   // rare visitors seen today
     this.side = 'soda';                              // which of the truck fountain’s two taps is chosen
     this.hand = null;                                // { kind:'plate', i }, { kind:'cup', i } or { kind:'mix', food }
@@ -247,6 +251,7 @@
     this.stats = { moneyIn: 0, food: 0, stars: 0, served: 0, missed: 0, wrong: 0, burnt: 0, burntCost: 0, soldOut: 0,
       binned: 0, spilled: 0, wasted: 0, leftover: 0, lemons: 0, helped: 0, helpedCoins: 0, pancakes: 0, waffles: 0, tips: 0,
       quick: 0, topped: 0, parties: 0, bonus: 0, sweetFood: 0, melted: 0, items: { waffle: 0, pancake: 0, topped: 0, ice: 0, muffin: 0, smoothie: 0 } };
+    if (this.kit.trip) TRIPS.dress(this);              // the beach and the night market have moves of their own
   }
 
   var P = Shop.prototype;
@@ -288,7 +293,7 @@
     this.power(VISITORS.list.filter(function (v) { return v.power === kind; })[0].id);
   };
 
-  /* How her streak stands: people so far, and how much of the time is left (1 to 0). */
+  /* How the player's streak stands: people so far, and how much of the time is left (1 to 0). */
   P.streak = function () {
     var S = this.cfg.chest.streak, t = this.t, need = S.need - ((this.perk && this.perk.streak) || 0);
     if (this.practice || this.kit.level < S.fromLevel || this.chests >= S.perDay) return { count: 0, need: need, left: 0 };
@@ -341,7 +346,7 @@
     return best;
   };
 
-  /* Decorating. The bar is up while she holds a plain muffin or an unfinished cupcake that someone is waiting for. */
+  /* Decorating. The bar is up while the player holds a plain muffin or an unfinished cupcake that someone is waiting for. */
   P.cupcakeWanted = function () {
     return this.slots.some(function (c) { return c && !c.soldOut && c.items.some(function (it) { return !it.done && !it.out && parse(it.want).base === 'cupcake'; }); });
   };
@@ -476,7 +481,7 @@
     this.stats.soldOut++;
   };
   /* The shelves can empty while they wait. The sign goes up over what is gone; if they already have
-     something, they stay long enough for her to see why, then leave happy with it. */
+     something, they stay long enough for the player to see why, then leave happy with it. */
   P.restock = function (i) {
     var c = this.slots[i];
     if (c.soldOut) return;
@@ -505,7 +510,7 @@
     if (roll < u.chance && this.magicAt === null && !here('unicorn')) {
       c.who = 'unicorn';
       this.magicAt = this.t + u.wait;
-    } else if (roll >= u.chance && roll < u.chance + m.chance && this.kit.level >= m.fromLevel && !here('mixup')) {
+    } else if (roll >= u.chance && roll < u.chance + m.chance && this.kit.level >= m.fromLevel && !here('mixup') && !this.kit.trip) {
       var self = this, odds = MENU.list.filter(function (id) { var w = parse(id); return isDrink(id) && w.tops.length && available(self.kit, id) && self.canMake(id); });
       if (!odds.length) return;
       var odd = odds[Math.floor(this.luck() * odds.length)];
@@ -514,7 +519,7 @@
     }
   };
 
-  /* When the next customer walks in: on the timetable, or sooner if she is not busy. */
+  /* When the next customer walks in: on the timetable, or sooner if the player is not busy. */
   P.due = function () {
     var at = this.plan[this.next].at, hurry = this.cfg.hurry, here = this.slots.filter(Boolean).length;
     if (this.practice) return at;
@@ -646,7 +651,7 @@
     if (this.t < B.next || (this.next >= this.plan.length && !this.slots.some(Boolean))) return;
     if (!B.warn) {
       B.warn = TRICKS[B.turn++ % TRICKS.length];
-      B.next = this.t + 2;                           // she is always told what is coming
+      B.next = this.t + 2;                           // the player is always told what is coming
       return this.emit('trickWarn', { kind: B.warn });
     }
     var kind = B.warn;
@@ -663,8 +668,8 @@
     this.emit('shoo');
   };
 
-  /* The mixes on her counter today. With only pancake mix, one tap on it pours. Once there is another food,
-     she picks up a mix and then taps the cooker it goes in: the cooker turns into what that food needs. */
+  /* The mixes on the player's counter today. With only pancake mix, one tap on it pours. Once there is another food,
+     the player picks up a mix and then taps the cooker it goes in: the cooker turns into what that food needs. */
   P.mixes = function () {
     if (this.kit.truck) return ['taco'];
     var list = ['pancake'];
@@ -721,7 +726,7 @@
     this.emit('flip', { plate: j, spot: i, base: what });
   };
 
-  /* Drinks: she holds a jug while a cup fills and lets go at the green line. A full one is tapped to pick it up. */
+  /* Drinks: the player holds a jug while a cup fills and lets go at the green line. A full one is tapped to pick it up. */
   P.cupToFill = function (kind) {
     var self = this, i = -1;
     this.cups.some(function (c, j) { if (c && c.kind === kind && !c.blend && !c.tops.length && !self.isFull(j)) { i = j; return true; } return false; });
@@ -742,7 +747,7 @@
     this.pouring[i] = true;
     this.emit('pourStart', { kind: kind, i: i });
   };
-  /* The helper pours one drink at a time, for someone waiting who has none on the way. She still adds to it and serves it. */
+  /* The helper pours one drink at a time, for someone waiting who has none on the way. The player still adds to it and serves it. */
   P.help = function (dt) {
     var h = this.helper, self = this;
     if (!h) return;
@@ -783,7 +788,7 @@
   P.fill = function (i, dt) {
     var c = this.cups[i], pour = this.cfg.pour;
     var was = c.fill, v = was + dt / (c.kind === 'cocoa' || c.kind === 'milk' ? this.kit.cocoaFill : this.kit.lemonFill) * (this.helping(i) ? this.cfg.helper.slow : 1);
-    if (this.practice) v = Math.min(v, 1);           // nothing can spill while she is learning
+    if (this.practice) v = Math.min(v, 1);           // nothing can spill while the player is learning
     c.fill = v;
     if (was < pour.good && v >= pour.good) this.emit('cupReady', { kind: c.kind, i: i });
     if (v > pour.over) {
@@ -987,7 +992,7 @@
       var c = self.slots[i];
       if (!c) return;
       c.soldOut = false;
-      if (c.who === 'unicorn') {                     // she pays, then stays to visit
+      if (c.who === 'unicorn') {                     // the player pays, then stays to visit
         var coins = c.items.reduce(function (s, it) { it.done = true; return s + self.platePrice(parse(it.want)); }, 10);
         c.staying = self.t + self.cfg.unicorn.stays;
         self.stats.moneyIn += coins;
@@ -1018,7 +1023,7 @@
     if (isSweet(made.base)) coins += perk.sweetPay || 0;
     coins += (perk.topPay || 0) * made.tops.length;
     if (item.dish) coins += cfg.dish.extra;
-    if (this.priced && item.want === this.priced.id && !this.practice) {     // her dish, at the price she picked
+    if (this.priced && item.want === this.priced.id && !this.practice) {     // the player's dish, at the price the player picked
       coins += this.priced.step;
       this.priced.sold++;
       this.priced.coins += coins;
@@ -1063,7 +1068,7 @@
     this.stats.bonus += coins;
   };
 
-  /* What a visitor does for her once their order is in their hands. All of it helps. */
+  /* What a visitor does for the player's once their order is in their hands. All of it helps. */
   P.power = function (who, slot) {
     var v = VISITORS.byId[who], self = this, cfg = this.cfg, i;
     if (!v || v.power === 'magic') return;
@@ -1096,7 +1101,8 @@
       if (other !== null) {
         var held = this.hand;
         e.target = other;
-        this.slots[other].items.filter(function (it) { return !it.done; }).forEach(function (it) { self.serve(other, it, { kind: 'magic' }); });
+        var them = this.slots[other];
+        them.items.filter(function (it) { return !it.done && !it.out; }).forEach(function (it) { if (self.slots[other] === them) self.serve(other, it, { kind: 'magic' }); });
         this.hand = held;
       }
     }

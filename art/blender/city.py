@@ -1,4 +1,4 @@
-"""The pieces of the city her taxes build, and the rainy-day jar."""
+"""The pieces of the city the player's taxes build, and the rainy-day jar."""
 import math, random
 from lib import *
 

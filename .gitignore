@@ -11,7 +11,9 @@ art/sample/
 art/svg/
 art/make_svg.py
 art/shoot.py
-tests/
+tests/*
+!tests/*.py
+!tests/*.js
 __pycache__/
 .claude/
 TEXT.md

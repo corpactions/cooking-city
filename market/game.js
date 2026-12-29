@@ -171,8 +171,8 @@
   }
 
   function customers(kit) {
-    var r = run.round, count = Math.min(18, 4 + r), gap = Math.max(3.4, 8.4 - r * 0.48);
-    if (run.event === 'rush') gap *= 0.55;
+    var r = run.round, count = Math.min(18, 4 + r), gap = Math.max(3.4, 9.2 - r * 0.56);
+    if (run.event === 'rush') gap *= r < 8 ? 0.72 : 0.55;
     var list = [], people = CROWD.people;
     for (var i = 0; i < count; i++) {
       var want = [order(kit)];
@@ -315,7 +315,7 @@
     var kit = kitFor(run.round);
     var patience = run.event === 'rain' ? 1.35 : 1;
     var dayNo = 2;
-    line = new Logic.Shop(CONFIG, dayNo, { kit: kit, customers: customers(kit), patienceScale: patience * Math.max(0.78, 1.18 - run.round * 0.024) });
+    line = new Logic.Shop(CONFIG, dayNo, { kit: kit, customers: customers(kit), patienceScale: patience * Math.max(0.78, 1.52 - run.round * 0.054) });
     quiet(line);
     nightFood(line);
     line.flavours = undefined;
@@ -503,7 +503,7 @@
   function explain(picture, title, text, done, go) {
     if (AUTO) return done();
     hold();
-    var d = over('card', '<div class="sheet">' + picture + '<h1>' + title + '</h1><p>' + text + '</p><div class="btns">' + SPEAK +
+    var d = over('card spotlight', '<i class="rays"></i><div class="sheet"><div class="stand">' + picture + '</div><h1>' + title + '</h1><p>' + text + '</p><div class="btns">' + SPEAK +
       '<button class="go" data-ok>' + (go || 'Got it!') + '</button></div></div>');
     on(d, '[data-say]', function () { Sound.say(title + '. ' + text); });
     on(d, '[data-ok]', function () { closeOver(d); done(); resume(); });
@@ -657,7 +657,8 @@
       var s = steps.shift();
       if (s) return explain(s[0], s[1], s[2], show);
       SFX.gong();
-      banner(hourName(run.round), 'Round ' + run.round + '. ' + line.plan.length + ' customers. Go!');
+      if (run.round === 1) root.SHOW.opening(stage, 'Open!', 'lanterns');
+      setTimeout(function () { if (playing) root.SHOW.round(stage, hourName(run.round), 'Round ' + run.round + '. ' + line.plan.length + ' customers. Go!', 'night'); }, run.round === 1 && !AUTO ? 1100 : 0);
       weather();
       if (AUTO) resume(); else setTimeout(resume, 0);
     }
@@ -677,15 +678,15 @@
   }
 
   var GOODS = [
-    { id: 'spot', max: 1, price: 60, pic: 'k_cook_pancake', name: 'Another noodle pot', text: 'One more pot to cook in.' },
-    { id: 'taps', max: 1, price: 60, pic: 'k_fill_juice_2', name: 'Another cup stand', text: 'Pour two teas at once.' },
-    { id: 'plates', max: 1, price: 45, pic: 'k_plate', name: 'More plates', text: 'Hold more food ready.' },
-    { id: 'fast', max: 3, price: 70, pic: 'k_cook_raw', name: 'Hotter fire', text: 'Noodles and buns cook faster.' },
-    { id: 'warm', max: 2, price: 55, pic: 'k_cook_waffle', name: 'Warm lids', text: 'Food stays good longer before it burns.' },
-    { id: 'jug', max: 2, price: 50, pic: 'k_jug_juice', name: 'Wide spout', text: 'Tea pours faster.' },
-    { id: 'sofa', max: 3, price: 65, pic: 'nightowl_happy', name: 'Pretty lanterns', text: 'Customers are happy to wait longer.' },
-    { id: 'tipjar', max: 3, price: 55, pic: 'coin', name: 'Tip jar', text: 'Bigger tips when you are quick.' },
-    { id: 'heart', max: 99, price: 80, pic: null, name: 'Midnight snack', text: 'Get one heart back.' }
+    { id: 'spot', max: 1, price: 60, pic: 'k_cook_pancake', name: 'Noodle pot', text: 'Cook one more' },
+    { id: 'taps', max: 1, price: 60, pic: 'k_fill_juice_2', name: 'Cup stand', text: 'Pour two at once' },
+    { id: 'plates', max: 1, price: 45, pic: 'k_plate', name: 'More plates', text: 'Hold more food' },
+    { id: 'fast', max: 3, price: 70, pic: 'k_cook_raw', name: 'Hotter fire', text: 'Cook faster' },
+    { id: 'warm', max: 2, price: 55, pic: 'k_cook_waffle', name: 'Warm lids', text: 'Burns later' },
+    { id: 'jug', max: 2, price: 50, pic: 'k_jug_juice', name: 'Wide spout', text: 'Pour faster' },
+    { id: 'sofa', max: 3, price: 65, pic: 'nightowl_happy', name: 'Lanterns', text: 'Longer waits' },
+    { id: 'tipjar', max: 3, price: 55, pic: 'coin', name: 'Tip jar', text: 'Bigger tips' },
+    { id: 'heart', max: 99, price: 80, pic: null, name: 'Snack', text: 'Get a heart back' }
   ];
   function openShop(bonus) {
     var offers = GOODS.filter(function (g) { return g.id === 'heart' ? run.hearts < 5 : run.ups[g.id] < g.max; });
@@ -699,14 +700,22 @@
       return nextRound();
     }
     function price(g) { return Math.round(g.price * (1 + 0.6 * (run.ups[g.id] || 0))); }
-    var d = over('shop', '');
+    var d = over('shop stalls', '');
+    var lamps = '<svg class="wire" width="1024" height="130"><path d="M-10 8 Q512 110 1034 8"/></svg>';
+    for (var i = 0; i < 9; i++) {
+      var x = 40 + i * 118;
+      lamps += '<i class="lamp ' + 'abc'[i % 3] + '" style="left:' + (x - 26) + 'px;top:' + Math.round(8 + 50 * (1 - Math.pow((x - 512) / 512, 2))) + 'px"></i>';
+    }
+    for (var j = 0; j < 60; j++) lamps += '<i class="star" style="left:' + (j * 173 % 1020) + 'px;top:' + (j * 97 % 260) + 'px"></i>';
     function paint() {
-      d.innerHTML = '<div class="sheet wide"><h1>Round ' + run.round + ' done!</h1><p>Team bonus +' + bonus + '. You have <b>' + run.coins + '</b> ' + assetPic('coin', 'coin') + '. Pick upgrades together.</p><div class="goods">' +
+      d.innerHTML = '<div class="booth">' + lamps + '<h1>Round ' + run.round + ' done!</h1><div class="purse">' + assetPic('coin', 'coin') + '<b>' + run.coins + '</b><em>+' + bonus + ' team!</em></div><div class="row3">' +
         offers.map(function (g, i) {
-          var cost = price(g), done = bought.indexOf(g.id) >= 0;
-          return '<div class="good' + (done ? ' done' : '') + '">' + (g.pic ? assetPic(g.pic) : '<span class="bigheart">&#10084;</span>') + '<h2>' + g.name + '</h2><p>' + g.text + '</p>' +
-            '<button class="pay" data-buy="' + i + '"' + (done || run.coins < cost ? ' disabled' : '') + '>' + (done ? 'Yours!' : cost + ' ' + assetPic('coin', 'coin')) + '</button></div>';
-        }).join('') + '</div><button class="go" data-go>Start round ' + (run.round + 1) + '</button></div>';
+          var cost = price(g), done = bought.indexOf(g.id) >= 0, pips = '';
+          if (g.max < 9) for (var k = 0; k < g.max; k++) pips += '<u class="' + (k < run.ups[g.id] ? 'on' : '') + '"></u>';
+          return '<div class="stall' + (done ? ' done' : '') + '"><i class="awn"></i><div class="body"><i class="glow"></i>' + (g.pic ? assetPic(g.pic) : '<span class="bigheart">&#10084;</span>') +
+            '<h2>' + g.name + '</h2><p>' + g.text + '</p><span class="pips">' + pips + '</span></div>' +
+            '<button class="pay" data-buy="' + i + '"' + (done || run.coins < cost ? ' disabled' : '') + '>' + (done ? '&#10003; Yours!' : assetPic('coin', 'coin') + cost) + '</button></div>';
+        }).join('') + '</div><button class="go" data-go>&#9654; Round ' + (run.round + 1) + ' &middot; ' + hourName(run.round + 1) + '</button></div>';
       on(d, '[data-buy]', function (n) {
         var g = offers[+n.dataset.buy];
         run.coins -= price(g);
@@ -718,6 +727,7 @@
       on(d, '[data-go]', function () { closeOver(d); nextRound(); });
     }
     paint();
+    if (root.UI) root.UI.party(d, 'confetti', 40);
   }
 
   function gameOver() {
@@ -728,7 +738,7 @@
     save.served = Math.max(save.served, run.served);
     keep();
     SFX.gong();
-    var d = over('card', '<div class="sheet">' + assetPic('nightowl_happy', 'tall') + '<h1>' + (best ? 'New best night!' : 'What a night!') + '</h1><p>You reached <b>round ' + run.round +
+    var d = over('card finale', '<i class="rays"></i><div class="sheet"><div class="champ">' + assetPic('lanternfox_happy', 'side') + assetPic('nightowl_happy', 'who') + assetPic(best ? 'trophy' : 'lanternfox_happy', best ? 'cup' : 'side flip') + '</div><h1>' + (best ? 'New best night!' : 'What a night!') + '</h1>' + root.SHOW.night(HOURS, run.round) + '<p>You reached <b>round ' + run.round +
       '</b> and served <b>' + run.served + '</b> happy customers.<br>Best ever: round ' + save.best + '.</p><div class="btns"><button class="go" data-again>Play again</button><button class="go soft" data-home>Home</button></div></div>');
     on(d, '[data-again]', function () { closeOver(d); start(run.mode); });
     on(d, '[data-home]', function () { closeOver(d); title(); });

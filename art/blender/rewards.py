@@ -96,7 +96,7 @@ def cupcakehat():
              mat(rnd.choice(('#ffd23a', '#4cd964', '#36c5f0', '#ffffff', '#7a3fd0')), 0.4))
 
 
-# ---------- for her corner ----------
+# ---------- for the player's corner ----------
 def bed_pancake():
     cake, edge = mat('#e8a54a', 0.7, mottle='#c47a2a', mottle_scale=2.2), mat('#f6cd84', 0.7)
     for n, (z, r) in enumerate(((0.0, 1.55), (0.30, 1.48))):

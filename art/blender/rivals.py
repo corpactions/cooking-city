@@ -1,4 +1,4 @@
-"""The five friendly rivals, one for each thing she has to master. Each has a costume, a cape and something in hand."""
+"""The five friendly rivals, one for each thing the player has to master. Each has a costume, a cape and something in hand."""
 import math, random
 from lib import *
 import characters as ch

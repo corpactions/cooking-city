@@ -1,5 +1,5 @@
 """Writes js/crowd.js: who lives in the neighborhood and how patient each one is.
-Patience follows something she can SEE (never skin, body or wheelchair), so she can learn the pattern:
+Patience follows something the player can SEE (never skin, body or wheelchair), so the player can learn the pattern:
   patient: silver hair, headphones, bears pandas koalas pigs
   hurried: spiky hair, neckties, foxes mice bunnies frogs
 Run after changing art/blender/crowd.py:  python tools/temper.py"""

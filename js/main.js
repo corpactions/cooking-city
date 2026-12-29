@@ -168,9 +168,9 @@
   }
 
   function naming() {
-    var s = show('naming', backdrop() + '<div class="sheet"><h1>' + TEXT.nameShop + '</h1>' +
+    var s = show('naming', '<div class="sheet full aw"><h1>' + TEXT.nameShop + '</h1>' +
       '<input maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="' + TEXT.nameDefault + '">' +
-      '<h2>' + TEXT.pickColor + '</h2><div class="swatches">' +
+      '<i class="podium"></i>' + petHtml(save.pet.wear, 'happy', 'namer') + '<h2>' + TEXT.pickColor + '</h2><div class="swatches">' +
       COLORS.map(function (c) { return '<button style="background:' + c + '" data-c="' + c + '"></button>'; }).join('') +
       '</div><button class="big" data-go>' + CHECK + TEXT.openDoors + '</button></div>');
     var input = s.querySelector('input');
@@ -195,8 +195,8 @@
     applySound();
   }
 
-  /* ---------- her room, as it looks right now ---------- */
-  var HUB_DROP = 142;                                 // room for the day's news above the shelf
+  /* ---------- the player's room, as it looks right now ---------- */
+  var HUB_DROP = 160;                                 // room for the day's news above the shelf
   function room(look) {
     var up = save.up, html = '', wear = save.pet.wear;
     function put(name, x, top, w, h, cls) {
@@ -217,7 +217,7 @@
     else if (wear.bed === 'bed7' || wear.bed === 'bed8') put(wear.bed, 214, 490, 320, 260);
     else put(wear.bed || 'cushion', 234, 640, 280, 108, /^bed_/.test(wear.bed) ? 'fit' : '');
     html += '<div class="thing petter" style="left:272px;top:' + (wear.bed === 'bed3' ? 502 : 472) + 'px;width:204px;height:228px">' + petHtml(wear) + '</div>';
-    // toys in rows of four, so that however many she has they stay on the screen
+    // toys in rows of four, so that however many the player has they stay on the screen
     Career.petList(save, 'toy').forEach(function (k, i) { put('toy_' + k, 532 + (i % 4) * 58, 674 - Math.floor(i / 4) * 56, 56, 52, 'fit'); });
     return html;
   }
@@ -241,10 +241,14 @@
   }
 
   /* ---------- the truck's stamp card ---------- */
-  function stampCard(n, hat) {                          // hat: show it even though she has just won it
-    var T = CONFIG.truck, dots = '';
+  var TRIP_PIC = { truck: 'truck', beach: 'beach:p_pancake_cream_berry', night: 'night:p_waffle_two' };
+  function tripWords(kind) { return kind === 'truck' ? TEXT.truck : TEXT.trips[kind]; }
+  function tripGift(kind) { return kind === 'truck' ? CONFIG.truck.gift : CONFIG.trips[kind].gift; }
+  function giftTrip(id) { return ['truck', 'beach', 'night'].filter(function (k) { return tripGift(k) === id; })[0]; }
+  function stampCard(kind, n, hat) {                    // hat: show it even though the player has just won it
+    var T = CONFIG.truck, gift = tripGift(kind), dots = '';
     for (var i = 0; i < T.stamps; i++) dots += '<i class="' + (i < n ? 'on' : '') + '">&#9733;</i>';
-    return '<div class="stampcard"><span>' + TEXT.truck.card + '</span>' + dots + '<em>' + (save.pet.own[T.gift] && !hat ? pic('s_chest_big') : pic('wear_' + T.gift.replace('.', '_'), 'hatpic')) + '</em></div>';
+    return '<div class="stampcard"><span>' + tripWords(kind).card + '</span>' + dots + '<em>' + (save.pet.own[gift] && !hat ? pic('s_chest_big') : pic('wear_' + gift.replace('.', '_'), 'hatpic')) + '</em></div>';
   }
 
   /* ---------- between days ---------- */
@@ -281,7 +285,7 @@
       return giftScreen(prizes3);
     }
     var t = Career.today(C, save);
-    var stocked = Career.on(C, save, 'supplies') && !t.truck;      // the truck comes stocked
+    var stocked = Career.on(C, save, 'supplies') && !t.trip;      // the trips come stocked
     if (t.challenge && save.tried !== save.day) return challengeCard(t.challenge);
     if (t.party && !save.seen.party) return card('party', function () { seen('party'); hub(); });
     if (Career.on(C, save, 'dish') && !save.seen.dish && !t.challenge && homeKit().toppings.length > 1)
@@ -301,9 +305,9 @@
       headline = TEXT.partyTitle;
       story = TEXT.partyStory.replace('{n}', t.party);
     }
-    if (t.truck) {
-      headline = TEXT.truck.title;
-      story = TEXT.truck.places[t.truck];
+    if (t.trip) {
+      headline = tripWords(t.trip).title;
+      story = t.truck ? TEXT.truck.places[t.truck] : TEXT.trips[t.trip].story;
     }
     if (t.challenge) {
       headline = TEXT.rivals[C.challenges[t.challenge].rival || 'boss'].name;
@@ -312,24 +316,24 @@
     var close = C.regulars.list.filter(function (r) { var h = save.regulars[r.id] || 0; return C.regulars.gifts.indexOf(h + 1) >= 0; })[0];
     var had = close ? save.regulars[close.id] || 0 : 0;
     var hearts = close ? '<div class="heartbox">' + pic(close.id + '_happy') + '<b>' + new Array(had + 1).join('<i>&#9829;</i>') + '<i class="no">&#9829;</i></b></div>' : '';
-    Sound.pickSong(save.day);
-    var buttons = (Career.on(C, save, 'shop') ? '<button class="tile shopt" data-shop>' + BAG + '<span>' + TEXT.shop + '</span></button>' : '') +
-      (Career.on(C, save, 'decorate') ? '<button class="tile decot" data-deco>' + BRUSH + '<span>' + TEXT.decorate + '</span></button>' : '') +
-      (stocked ? '<button class="tile foodt" data-food>' + BASKET + '<span>' + TEXT.buyFood + '</span></button>' : '') +
+    Sound.pickSong(t.trip === 'beach' || t.trip === 'night' ? t.trip : save.day);
+    var buttons = (Career.on(C, save, 'shop') ? '<button class="tile shopt" data-shop>' + pic('warmer') + '<span>' + TEXT.shop + '</span></button>' : '') +
+      (Career.on(C, save, 'decorate') ? '<button class="tile decot" data-deco>' + pic('plant_rainbow') + '<span>' + TEXT.decorate + '</span></button>' : '') +
+      (stocked ? '<button class="tile foodt" data-food>' + pic('k_mix_pancake') + '<span>' + TEXT.buyFood + '</span></button>' : '') +
       (save.seen.dish ? '<button class="tile disht" data-dish>' + pic(save.dish.id ? 'p_' + save.dish.id.split('+').join('_') : 'p_pancake_cream_berry') + '<span>' + TEXT.myDish + '</span></button>' : '');
     var s = show('hub', room(save) +
-      '<div class="news' + (t.special ? ' special' : '') + (t.goal || t.challenge ? ' compact' : '') + '">' + (t.truck ? pic('truck', 'newspic truckpic') : t.picked && !t.special && !t.party ? pic(PICK_ART[t.picked][0], 'newspic') : SUNS[t.special === 'rain' ? 'rain' : t.special ? 'fun' : news]) + '<div><h1>' + headline + '</h1><p>' + story + '</p>' +
+      '<div class="news kind-' + (t.challenge ? 'rival' : t.trip ? t.trip : t.special || t.party ? 'party' : 'day') + (t.special ? ' special' : '') + (t.goal || t.challenge ? ' compact' : '') + '">' + (t.trip ? pic(TRIP_PIC[t.trip], 'newspic truckpic') : t.challenge ? pic(faceOf(C.challenges[t.challenge].rival || 'boss'), 'newspic') : t.picked && !t.special && !t.party ? pic(PICK_ART[t.picked][0], 'newspic') : SUNS[t.special === 'rain' ? 'rain' : t.special ? 'fun' : news]) + '<div><h1>' + headline + '</h1><p>' + story + '</p>' +
       (gave ? '<p class="small">' + TEXT.neighbor + '</p>' : '') + billLine() + '</div>' + hearts +
       (t.goal ? '<div class="goalbox">' + pic(root.GOAL_ART[t.goal.kind]) + '<span><b>' + TEXT.goalTitle + '</b>' + TEXT.goals[t.goal.kind].replace('{n}', t.goal.need) + '</span><em>' +
         pic('s_chest_light') + TEXT.goalWin + '</em></div>' : '') +
-      (t.challenge ? ruleTiles(t.challenge) : '') + (t.truck ? stampCard(save.stamps) : '') + '</div>' +
+      (t.challenge ? ruleTiles(t.challenge) : '') + (t.trip ? stampCard(t.trip, t.trip === 'truck' ? save.stamps : (save.cards || {})[t.trip] || 0) : '') + '</div>' +
       '<div class="hubpills">' + coinsPill() + '<button class="levelbtn" data-road>' + levelPill() + '</button>' + (save.seen.stickers ? '<button class="helpdot sticker" data-stickers>&#9733;</button>' : '') + '<button class="helpdot gear" data-settings>' + GEAR + '</button><button class="helpdot" data-book>?</button></div>' +
       ((save.since || {}).jar ? '<button class="sidechip jarchip" data-jar>' + pic(jarPic()) + '<span>' + (save.jarCoins || 0) + '</span></button>' : '') +
       ((save.since || {}).taxes ? '<button class="sidechip citychip" data-city>' + pic('city_park') + '<span>' + TEXT.bills.city + '</span></button>' : '') +
       (save.seen.chart ? '<button class="sidechip chartchip" data-chart>' + CHART + '<span>' + TEXT.money.chip + '</span></button>' : '') +
       (save.seen.flyers && Career.canFlyer(C, save) ? '<button class="sidechip flyerchip' + (save.flyer === save.day ? ' on' : '') + '" data-flyer>' + FLYER + '<span>' +
         (save.flyer === save.day ? TEXT.flyer.ready : TEXT.flyer.chip) + '</span></button>' : '') +
-      '<div class="dock"><div class="tiles' + (save.seen.dish ? ' four' : '') + '">' + buttons + '</div><button class="big" data-open>' + GO + (t.truck ? TEXT.openTruck : TEXT.open) + '</button></div>');
+      '<div class="dock"><div class="tiles' + (save.seen.dish ? ' four' : '') + '">' + buttons + '</div><button class="big" data-open>' + GO + (t.trip ? tripWords(t.trip).open : TEXT.open) + '</button></div>');
     root.UI.room(screen.querySelector('.hubroom'), look(), HUB_DROP);
     justBought = [];                                    // they have landed
     pet();
@@ -345,7 +349,7 @@
     on('[data-settings]', function () { settings(); });
     on('[data-road]', function () { comingNext(hub); });
     on('[data-stickers]', function () { seen('book'); stickers(); });
-    if (save.seen.stickers && !save.seen.book && Object.keys(save.met).length) coach('[data-stickers]');     // her first sticker is in there
+    if (save.seen.stickers && !save.seen.book && Object.keys(save.met).length) coach('[data-stickers]');     // the player first sticker is in there
     if (t.special) root.UI.party(screen, 'confetti', 36);
     on('[data-open]', function () {
       if (stocked && !(save.stock.batter > 0) && save.coins >= Career.packCost(C, 'batter')) {
@@ -375,9 +379,11 @@
     var how = ids.length > 1 ? TEXT.giftHow : TEXT.giftHowLast;
     var chosen = '';
     store();
-    show('card gift', backdrop() + '<div class="sheet"><h1>' + TEXT.giftTitle + '</h1><div class="gifts">' + ids.map(function (id) {
-      return '<button class="giftcard" data-gift="' + id + '"><small>' + TEXT.giftKinds[giftParts(id).group] + '</small><span class="art">' + giftArt(id) + '</span><b>' + giftName(id) + '</b></button>';
-    }).join('') + '</div><p>' + how + '</p>' + SPEAKER + '<button class="big wait" data-takeit>' + CHECK + TEXT.giftTake + '</button></div>');
+    var BOXES = ['blue', 'orange', 'green'], bits = new Array(40).join('<u></u>');
+    show('card gift choose', '<div class="sheet"><i class="rays"></i><div class="bits">' + bits + '</div><h1>' + TEXT.giftTitle + '</h1><p class="how">' + how + '</p><i class="table"></i><i class="cloth"></i>' +
+      '<div class="gifts n' + ids.length + '">' + ids.map(function (id, i) {
+        return '<button class="giftcard ' + BOXES[i % 3] + '" data-gift="' + id + '"><span class="art">' + giftArt(id) + '</span><span class="box"><i></i></span><b>' + giftName(id) + '</b></button>';
+      }).join('') + '</div>' + SPEAKER + '<button class="big wait" data-takeit>' + CHECK + TEXT.giftTake + '</button></div>');
     on('[data-say]', function () { Sound.say(TEXT.giftTitle + ' ' + ids.map(giftName).join(', ') + '. ' + how); });
     on('[data-gift]', function (b) {
       chosen = b.dataset.gift;
@@ -389,7 +395,7 @@
       if (!chosen || !Career.takeGift(CONFIG, save, chosen)) { Sound.play('soft'); return; }
       store();
       var q = giftParts(chosen), id = chosen;
-      // a hat or a bed is only put on if she wants: she may like the one she has
+      // a hat or a bed is only put on if the player wants: the player may like the one the player has
       if (q.slot !== 'shop' && q.slot !== 'toy') return giftUse(id);
       var mine = screen;
       celebrate(giftArt(id), giftName(id));
@@ -412,12 +418,12 @@
     friend: ['robot_happy'], chest: ['s_chest_medium'], waffles: ['p_waffle'], treats: ['p_pinkice'] };
   function pickScreen(offer, weather) {
     var words = TEXT.pickHow + ' ' + offer.map(function (id) { return TEXT.picks[id].join('. '); }).join('. ');
-    show('card pick', backdrop() + '<div class="sheet"><h1>' + TEXT.pickTitle + '</h1><p class="weather2">' + weather + '</p><div class="picks">' +
-      offer.map(function (id) {
+    show('card pick', '<div class="sheet"><i class="rays"></i><i class="sun"></i><h1>' + TEXT.pickTitle + '</h1><p class="weather2">' + weather + '</p><div class="picks n' + offer.length + '">' +
+      offer.map(function (id, i) {
         var P = TEXT.picks[id];
-        return '<button class="pickcard" data-take="' + id + '"><span class="arts n' + PICK_ART[id].length + '">' + PICK_ART[id].map(function (a) { return pic(a); }).join('') + '</span>' +
-          '<b>' + P[0] + '</b><i class="good">&#10003; ' + P[1] + '</i><i class="hard">! ' + P[2] + '</i></button>';
-      }).join('') + '</div><p>' + TEXT.pickHow + '</p>' + SPEAKER + '</div>');
+        return '<button class="pickcard ' + (i % 2 ? 'b' : 'a') + '" data-take="' + id + '"><i class="rays"></i><span class="arts n' + PICK_ART[id].length + '">' + PICK_ART[id].map(function (a) { return pic(a); }).join('') + '</span>' +
+          '<b>' + P[0] + '</b><i class="good">&#128077; ' + P[1] + '</i><i class="hard">&#9889; ' + P[2] + '</i><u>' + TEXT.pickIt + '</u></button>';
+      }).join('') + '</div>' + SPEAKER + '</div>');
     on('[data-say]', function () { Sound.say(words); });
     on('[data-take]', function (b) {
       if (!Career.choose(CONFIG, save, b.dataset.take)) return;
@@ -442,9 +448,9 @@
   function jarScreen() {
     var B = TEXT.bills, step = CONFIG.bills.jarStep;
     stopDay();
-    show('jarpage', backdrop() + '<div class="sheet"><h1>' + B.jarTitle + '</h1>' + pic(jarPic(), 'bigjar') + '<b class="jarcount">' + pic('coin') + ' ' + (save.jarCoins || 0) + '</b>' +
-      '<p>' + B.jarWhy.replace('{n}', CONFIG.bills.repair) + '</p><div class="jarrow"><button class="big" data-in' + (save.coins > 0 ? '' : ' disabled') + '>+ ' + step + '</button>' +
-      '<button class="big gold" data-out' + (save.jarCoins > 0 ? '' : ' disabled') + '>&minus; ' + step + '</button></div>' + coinsPill('coins') +
+    show('jarpage', '<div class="sheet full aw"><h1>' + B.jarTitle + '</h1><i class="rays"></i><i class="podium"></i>' + pic(jarPic(), 'bigjar') + '<b class="jarcount">' + pic('coin') + ' ' + (save.jarCoins || 0) + '</b>' +
+      '<div class="jarrow"><button class="big gold" data-out' + (save.jarCoins > 0 ? '' : ' disabled') + '>&minus; ' + step + '</button>' +
+      '<button class="big" data-in' + (save.coins > 0 ? '' : ' disabled') + '>+ ' + step + '</button></div><p>' + B.jarWhy.replace('{n}', CONFIG.bills.repair) + '</p>' + coinsPill('coins') +
       SPEAKER + '<button class="big" data-back>' + CHECK + TEXT.close + '</button></div>');
     on('[data-say]', function () { Sound.say(B.jarTitle + '. ' + B.jarWhy.replace('{n}', CONFIG.bills.repair)); });
     on('[data-in]', function () { if (Career.jarMove(CONFIG, save, 1)) { store(); Sound.play('coin'); } jarScreen(); });
@@ -455,27 +461,27 @@
     var B = TEXT.bills, parts = CONFIG.bills.city, n = Career.built(CONFIG, save), every = CONFIG.bills.cityEvery;
     var done = n >= parts.length, share = done ? 1 : ((save.taxPaid || 0) % every) / every;
     stopDay();
-    show('citypage', backdrop() + '<div class="sheet"><h1>' + B.cityTitle + '</h1><p>' + B.cityWhy + '</p><div class="cityview">' +
+    show('citypage', '<div class="sheet full"><i class="hill"></i><h1>' + B.cityTitle + '</h1><p class="why">' + B.cityWhy + '</p><div class="cityview">' +
       parts.map(function (id, i) { return '<figure class="' + (i < n ? 'up' : 'not') + '">' + pic('city_' + id) + '<figcaption>' + B.parts[id] + '</figcaption></figure>'; }).join('') + '</div>' +
-      '<p>' + (done ? B.allBuilt : B.next.replace('{p}', B.parts[parts[n]])) + '</p><div class="citybar"><i style="width:' + Math.round(share * 100) + '%"></i></div>' +
-      banker(B.citySays) + SPEAKER + '<button class="big" data-back>' + CHECK + TEXT.close + '</button></div>');
+      '<div class="nextup">' + pic('banker_happy') + '<p>' + (done ? B.allBuilt : B.next.replace('{p}', B.parts[parts[n]])) + '</p><div class="citybar"><i style="width:' + Math.round(share * 100) + '%"></i></div></div>' +
+      SPEAKER + '<button class="big" data-back>' + CHECK + TEXT.close + '</button></div>');
     on('[data-say]', function () { Sound.say(B.cityTitle + '. ' + B.cityWhy + ' ' + B.citySays); });
     on('[data-back]', hub);
   }
 
-  /* ---------- the price of her dish, picked each morning from level 24 ---------- */
+  /* ---------- the price of the player's dish, picked each morning from level 24 ---------- */
   var CHART = '<svg viewBox="0 0 48 44"><rect x="4" y="24" width="10" height="16" rx="3" fill="#e8455f"/><rect x="19" y="14" width="10" height="26" rx="3" fill="#f5a623"/>' +
     '<rect x="34" y="4" width="10" height="36" rx="3" fill="#35a35b"/></svg>';
   var FLYER = '<svg viewBox="0 0 48 44"><g transform="rotate(-9 24 22)"><rect x="11" y="3" width="27" height="37" rx="4" fill="#fff" stroke="#8a4b22" stroke-width="3"/>' +
     '<circle cx="24.5" cy="14" r="6" fill="#f5a623"/><path d="M16 26h17M16 33h12" stroke="#2f62c9" stroke-width="3.5" stroke-linecap="round"/></g></svg>';
 
-  /* What she kept on each of her last seven days, with a mark under the days she paid for help or flyers. */
+  /* What the player kept on each of the player's last seven days, with a mark under the days the player paid for help or flyers. */
   function chartScreen() {
     var M = TEXT.money, books = save.books || [];
     var top = Math.max.apply(null, books.map(function (b) { return b.kept; }).concat(1));
     var best = books.filter(function (b) { return b.kept === top; })[0];
     stopDay();
-    show('money', backdrop() + '<div class="sheet"><h1>' + M.title + '</h1><p>' + M.how + '</p><div class="mbars">' + books.map(function (b) {
+    show('money', '<div class="sheet full aw"><h1>' + M.title + '</h1><p class="why">' + M.how + '</p><div class="mbars">' + books.map(function (b) {
       return '<div class="mbar' + (b === best ? ' best' : '') + '"><b>' + b.kept + '</b><i style="height:' + Math.max(6, Math.round(Math.max(0, b.kept) / top * 260)) + 'px"></i><span>' +
         TEXT.dayWord + '<br>' + b.day + '</span><em>' + (b.dill ? pic('dill_face') : '') + (b.flyers ? FLYER : '') + '</em></div>';
     }).join('') + '</div>' + (best ? '<p class="bestday">' + M.best.replace('{d}', best.day).replace('{c}', best.kept) + '</p>' : '') +
@@ -530,7 +536,7 @@
     on('[data-go]', function () { store(); startDay(); });
   }
 
-  /* ---------- her own dish ---------- */
+  /* ---------- the player's own dish ---------- */
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function dishPic(id) { return 'p_' + id.split('+').join('_'); }
   function dishName() {
@@ -545,12 +551,12 @@
     }
     var id = [draft.base].concat(MENU.TOPS.filter(function (k) { return draft.tops.indexOf(k) >= 0; })).join('+');
     var bases = ['pancake'].concat(kit.waffle ? ['waffle'] : []);
-    show('dishes', backdrop() + '<div class="sheet top"><h1>' + TEXT.dishTitle + '</h1><p>' + TEXT.dishHow + '</p>' +
+    show('dishes', '<div class="sheet full aw"><h1>' + TEXT.dishTitle + '</h1><i class="rays"></i><i class="podium"></i>' +
       pic(dishPic(id), 'dishbig') +
       '<div class="picks2">' + bases.map(function (b) { return '<button class="chip' + (draft.base === b ? ' on' : '') + '" data-base="' + b + '">' + pic('p_' + b) + '</button>'; }).join('') + '</div>' +
-      '<div class="picks2">' + kit.toppings.map(function (k) { return '<button class="chip' + (draft.tops.indexOf(k) >= 0 ? ' on' : '') + '" data-top="' + k + '">' + pic('k_top_' + (k === 'pinkice' ? 'pink' : k)) + '</button>'; }).join('') + '</div>' +
-      '<div class="namerow"><input maxlength="18" autocomplete="off" aria-label="' + TEXT.dishName + '" value="' + esc(draft.name) + '"><button class="plain" data-shuffle>' + TEXT.dishShuffle + '</button></div>' +
-      '<div class="row"><button class="plain" data-stars>&#9733; ' + TEXT.recipeStars + '</button>' + SPEAKER + '</div>' +
+      '<div class="picks2 tops">' + kit.toppings.map(function (k) { return '<button class="chip' + (draft.tops.indexOf(k) >= 0 ? ' on' : '') + '" data-top="' + k + '">' + pic('k_top_' + (k === 'pinkice' ? 'pink' : k)) + '</button>'; }).join('') + '</div>' +
+      '<div class="namerow"><input maxlength="18" autocomplete="off" aria-label="' + TEXT.dishName + '" value="' + esc(draft.name) + '"><button class="plain" data-shuffle aria-label="' + TEXT.dishShuffle + '">&#127922;</button><button class="plain" data-stars aria-label="' + TEXT.recipeStars + '">&#9733;</button></div>' +
+      SPEAKER +
       '<button class="big" data-keep>' + CHECK + TEXT.dishSave + '</button></div>');
     var input = screen.querySelector('input');
     input.addEventListener('input', function () {                  // words only: stray symbols would look like a mistake in an order
@@ -644,11 +650,13 @@
   function challengeCard(level) {
     var goal = Career.target(CONFIG, save, level), R = TEXT.rivals[goal.rival], boss = goal.rival === 'boss';
     var words = R.intro + ' ' + battleRules(level);
-    show('card battle ' + goal.rival + (boss ? ' doom' : ''), backdrop() + '<div class="sheet"><div class="badge">' + (boss ? TEXT.challengeBadge : TEXT.battleBadge) + '</div>' +
-      '<div class="versus">' + petHtml(save.pet.wear, 'happy', 'vsrosy') + '<b>' + TEXT.versus + '</b>' + pic(faceOf(goal.rival), 'vsface') + '</div>' +
-      '<h1>' + R.name + '</h1><h2>' + R.title + '</h2>' + ruleTiles(level) +
-      '<div class="winrow">' + pic('trophy') + pic('s_chest_secret') + '<b>' + TEXT.winUp + '</b></div>' +
-      SPEAKER + '<button class="big" data-ok>' + CHECK + (boss ? TEXT.iAmReady : TEXT.bringItOn) + '</button></div>');
+    show('card battle faceoff ' + goal.rival + (boss ? ' doom' : ''), '<div class="sheet"><div class="half them"><i class="rays"></i></div><div class="half us"><i class="rays"></i></div>' +
+      (boss ? '<div class="badge">' + TEXT.challengeBadge + '</div>' : '') +
+      '<svg class="bolt" width="768" height="1024"><path d="M-10 652 L200 596 L186 622 L420 548 L404 576 L780 452" fill="none" stroke="#fff" stroke-width="18" stroke-linejoin="round"/></svg>' +
+      pic(faceOf(goal.rival), 'vsface') + '<div class="vsname them"><h1>' + R.name + '</h1><h2>' + R.title + '</h2></div>' +
+      petHtml(save.pet.wear, 'happy', 'vsrosy') + '<b class="vs">' + TEXT.versus + '</b>' + '<div class="vsname us"><h1>' + esc(save.name) + '</h1></div>' +
+      ruleTiles(level) +
+      SPEAKER + '<button class="big" data-ok>' + (boss ? TEXT.iAmReady : TEXT.bringItOn) + '</button></div>');
     on('[data-say]', function () { Sound.say(words); });
     on('[data-ok]', function () { save.tried = save.day; store(); hub(); });
     Sound.play('rival_' + goal.rival);
@@ -676,8 +684,9 @@
   function runningOut(f) {
     warned = save.day;
     var why = TEXT.shortHow.replace('{n}', f.fed).replace('{all}', f.people);
-    show('card short', backdrop() + '<div class="sheet"><h1>' + TEXT.shortTitle + '</h1>' + artRow(['coin', 'k_mix_pancake']) +
-      '<p class="lesson">' + why + '</p>' + SPEAKER + '<div class="row act"><button class="big gold" data-go>' + TEXT.buyFood + '</button>' +
+    show('card short', '<div class="sheet full"><i class="rays"></i><i class="pane"></i><h1>' + TEXT.shortTitle + '</h1>' + pic('k_mix_pancake', 'food') +
+      '<div class="eats"><b>' + TEXT.shortCount.replace('{n}', f.fed).replace('{all}', f.people) + '</b><span>' + TEXT.shortEat + '</span></div>' +
+      '<p class="lesson">' + TEXT.shortLeave.replace('{n}', f.people - f.fed) + '</p>' + SPEAKER + '<div class="row act"><button class="big gold" data-go>' + TEXT.buyFood + '</button>' +
       '<button class="plain" data-anyway>' + TEXT.openAnyway + '</button></div></div>');
     on('[data-say]', function () { Sound.say(why); });
     on('[data-go]', function () { supplies(); coach('[data-pickme]:not([disabled])'); });
@@ -688,17 +697,55 @@
   /* ---------- the sticker book of rare friends ---------- */
   function stickers() {
     var all = VISITORS.all, met = all.filter(function (id) { return save.met[id]; }).length;
-    show('book stickers', backdrop() + '<div class="sheet top"><h1>' + TEXT.stickers + '</h1><p>' + TEXT.stickerCount.replace('{n}', met).replace('{all}', all.length) + '</p><div class="grid">' +
-      all.map(function (id) {
-        var got = !!save.met[id];
-        return '<button class="friend' + (got ? '' : ' hidden') + '" data-friend="' + id + '">' + pic(got ? id + '_happy' : id) + '<span>' + (got ? TEXT.visitors[id].name : TEXT.secret) + '</span></button>';
-      }).join('') + '</div><p class="about"></p><button class="big" data-done>' + CHECK + TEXT.close + '</button></div>');
+    var card_ = function (id) {
+      var got = !!save.met[id];
+      return '<button class="friend' + (got ? '' : ' hidden') + '" data-friend="' + id + '">' + pic(got ? id + '_happy' : id) + '<span>' + (got ? TEXT.visitors[id].name : TEXT.secret) + '</span></button>';
+    };
+    var pages = [];
+    for (var p = 0; p < all.length; p += 9) pages.push('<div class="leaf">' + all.slice(p, p + 9).map(card_).join('') + '</div>');
+    show('book stickers', backdrop() + '<div class="sheet top"><h1>' + TEXT.stickers + '</h1><p>' + TEXT.stickerCount.replace('{n}', met).replace('{all}', all.length) + '</p>' +
+      '<div class="album"><div class="grid">' + pages.join('') + '</div></div>' +
+      '<div class="row turns"><button class="plain" data-leaf="-1">' + BACK + '</button><span class="dots">' + pages.map(function () { return '<i></i>'; }).join('') +
+      '</span><button class="plain" data-leaf="1">' + GO + '</button></div>' +
+      '<p class="about">' + TEXT.stickerHow + '</p><button class="big" data-done>' + CHECK + TEXT.close + '</button></div>');
+    var grid = screen.querySelector('.grid'), dots = screen.querySelectorAll('.turns .dots i'), leaf = 0;
+    function mark() {
+      leaf = Math.round(grid.scrollLeft / grid.clientWidth);
+      Array.prototype.forEach.call(dots, function (d, i) { d.className = i === leaf ? 'on' : ''; });
+    }
+    grid.addEventListener('scroll', mark);
+    var first = all.findIndex(function (id) { return save.met[id]; });
+    if (first >= 0) grid.scrollLeft = Math.floor(first / 9) * grid.clientWidth;      // opens where the player's stickers are
+    mark();
+    on('[data-leaf]', function (b) {
+      var to = (leaf + (+b.dataset.leaf) + pages.length) % pages.length;
+      grid.scrollTo({ left: to * grid.clientWidth, behavior: 'smooth' });
+      root.UI.anim(grid.children[to], 'turning', 500);
+    });
     on('[data-friend]', function (b) {
       var id = b.dataset.friend, got = !!save.met[id];
-      screen.querySelector('.about').textContent = got ? TEXT.visitors[id].power : TEXT.secret;
-      if (got) { Sound.play(id === 'unicorn' ? 'magic' : 'v_' + id); root.UI.anim(b, 'jump', 800); }
+      screen.querySelector('.about').textContent = got ? TEXT.stickerHow : TEXT.secret;
+      if (got) { Sound.play(id === 'unicorn' ? 'magic' : 'v_' + id); stickerBack(id); }
     });
     on('[data-done]', hub);
+  }
+
+  /* the back of a sticker: what that friend does for the player, in as few words as will say it */
+  function stickerBack(id) {
+    var v = VISITORS.byId[id], kind = id === 'pirate' ? 'chest' : v.power;
+    var art = { fast: 'k_cook_pancake', cook: 'k_cook_pancake', fill: 'p_lemonade', jars: 'p_lemonade', toppings: 'k_top_berry', rescue: 'p_pancake', beam: 'k_mix_pancake',
+      chest: 'chest_big', coins: 'coin', double: 'coin', honey: 'coin', colors: 'coin', royal: 'coin' }[kind];
+    var mark = { stars: '&#9733;', magic: '&#9733;', cool: '&#10052;', freeze: '&#9200;', boo: '&#9829;', rush: '&#128522;' }[kind] || '';
+    var line = TEXT.buffs[kind].replace('{n}', v.coins || v.stars || v.extra);
+    var wrap = document.createElement('div');
+    wrap.className = 'stickerback';
+    wrap.innerHTML = '<div class="back">' + pic(id + '_happy', 'who') + '<h2>' + TEXT.visitors[id].name + '</h2><small>' + TEXT.stickerGet + '</small>' +
+      '<div class="buff">' + (art ? pic(art) : '<i class="' + kind + '">' + mark + '</i>') + '<b>' + line + '</b>' +
+      (v.secs && kind !== 'cook' ? '<em>' + TEXT.buffSecs.replace('{n}', v.secs) + '</em>' : '') + '</div>' +
+      '<button class="big" data-turnback>' + CHECK + TEXT.close + '</button></div>';
+    screen.appendChild(wrap);
+    Sound.play('flip');
+    wrap.addEventListener('click', function (e) { if (e.target === wrap || e.target.closest('[data-turnback]')) wrap.remove(); });
   }
 
   /* ---------- buying food ---------- */
@@ -710,22 +757,24 @@
     if (lessonStep === 1 && save.coins < Career.packCost(CONFIG, 'batter')) lessonStep = 2;
     if (teaching || !bought.day || bought.day !== save.day) bought = { day: save.day };
     var count = Career.shop(CONFIG, save).plan.length;
-    var rows = Career.sells(CONFIG, save).map(function (k) {
-      var cost = Career.packCost(CONFIG, k);
+    var sells = Career.sells(CONFIG, save);
+    var cards = sells.map(function (k) {
+      var cost = Career.packCost(CONFIG, k), have = save.stock[k] || 0, low = have <= 2 * CONFIG.pack;
       var art = k === 'batter' ? 'k_mix_pancake' : k === 'lemon' ? 'k_jug_juice' : k === 'cocoa' ? 'k_jug_cocoa' : 'k_top_' + k;
       var picked = cart ? (cart[k] || 0) : 0;
-      return '<div class="supply">' + pic(art) + '<div class="name"><b>' + TEXT.foods[k] + '</b><span>' + TEXT.have.replace('{n}', save.stock[k] || 0) +
-        '</span>' + (CONFIG.spoils[k] ? '<em>' + TEXT.fruit + '</em>' : '') + '</div>' +
-        (cart ? '<b class="picked' + (picked ? '' : ' zero') + '">+' + picked * CONFIG.pack + '</b>' : '') +
-        '<button class="turn" data-less="' + k + '"' + ((cart ? picked : bought[k]) > 0 ? '' : ' disabled') + '>' + MINUS + '</button>' +
-        '<button class="buy" data-more="' + k + '"' + (save.coins - cartCost() >= cost ? '' : ' disabled') + '>+' + CONFIG.pack + '<small>' + pic('coin') + cost + '</small></button></div>';
+      return '<div class="supply' + (low ? ' low' : '') + '">' + pic(art) + '<div class="count"><b>' + have + '</b><span>' + TEXT.haveWord + '</span></div>' +
+        (low ? '<i class="lowtag">' + TEXT.low + '</i>' : '') + '<b class="what">' + TEXT.foods[k] + '</b>' + (CONFIG.spoils[k] ? '<em>' + TEXT.fruit + '</em>' : '') +
+        (picked ? '<b class="picked">+' + picked * CONFIG.pack + '</b>' : '') +
+        '<button class="turn" data-less="' + k + '"' + ((cart ? picked : bought[k]) > 0 ? '' : ' disabled') + '>&minus;</button>' +
+        '<button class="buy" data-more="' + k + '"' + (save.coins - cartCost() >= cost ? '' : ' disabled') + '><span>+' + CONFIG.pack + pic('coin') + cost + '</span></button></div>';
     }).join('');
-    show('supplies', backdrop() + '<div class="sheet top' + (Career.sells(CONFIG, save).length > 5 ? ' many' : '') + '"><div class="row head"><h1>' + TEXT.buyFood + '</h1>' + coinsPill() + '</div>' +
-      (lessonStep ? '<p class="guide">' + TEXT.buySteps[lessonStep - 1] + '</p>'
-        : '<p>' + (cart ? (cartCost() ? TEXT.pickNote : TEXT.pickEnough) : TEXT.customers.replace('{n}', count)) + '</p>') + rows +
+    show('supplies', '<div class="sheet top' + (sells.length > 9 ? ' many' : '') + '"><div class="row head"><h1>' + TEXT.buyFood + '</h1>' + coinsPill() + '</div>' +
+      '<div class="who">' + pic('grandma') + (lessonStep ? '<p class="guide">' + TEXT.buySteps[lessonStep - 1] + '</p>'
+        : '<p>' + (cart ? (cartCost() ? TEXT.pickNote : TEXT.pickEnough) : TEXT.customers.replace('{n}', count)) + '</p>') + '</div>' +
+      '<div class="pantry">' + cards + '</div>' +
       '<div class="row act">' + (cart ? '<button class="big gold" data-commit' + (cartCost() ? '' : ' disabled') + '>' + TEXT.buyThese + ' ' + pic('coin') + cartCost() + '</button>' +
         '<button class="plain" data-clear>' + TEXT.startOver + '</button>'
-        : '<button class="big gold" data-pickme' + (save.picked === save.day ? ' disabled' : '') + '>&#10024; ' + (save.picked === save.day ? TEXT.picked : TEXT.pickForMe) + '</button><button class="big" data-done>' + CHECK + TEXT.close + '</button>') + '</div></div>');
+        : '<button class="big gold" data-pickme' + (save.picked === save.day ? ' disabled' : '') + '>&#10024; ' + (save.picked === save.day ? TEXT.picked : TEXT.pickForMe) + '</button><button class="big" data-done>' + CHECK + TEXT.doneWord + '</button>') + '</div></div>');
     on('[data-more]', function (b) {
       var k = b.dataset.more;
       if (cart) { if (save.coins - cartCost() >= Career.packCost(CONFIG, k)) { cart[k] = (cart[k] || 0) + 1; supplies(false, true); } return; }
@@ -790,8 +839,10 @@
   function shop(tab, teaching) {
     if (tab === 'rosy') return dress('hat');
     var items = Career.offers(CONFIG, save);
-    show('shop', backdrop() + '<div class="sheet top">' + shopHead('kitchen') + items.map(itemCard).join('') +
+    var slid = screen && screen.querySelector('.shelves'), from = slid ? slid.scrollTop : 0;
+    show('shop', backdrop() + '<div class="sheet top">' + shopHead('kitchen') + '<div class="shelves">' + items.map(itemCard).join('') + '</div>' +
       '<button class="big" data-done>' + CHECK + TEXT.close + '</button></div>');
+    screen.querySelector('.shelves').scrollTop = from;
     on('[data-tab]', function (b) { shop(b.dataset.tab); });
     on('[data-done]', hub);
     on('[data-pin]', function (b) { save.pin = save.pin === b.dataset.pin ? '' : b.dataset.pin; store(); shop('kitchen'); });
@@ -823,6 +874,13 @@
     if (hid) return '<div class="pet small mystery ' + slot + '">' + pic('wear_' + slot + '_' + kind) + '</div>';
     return petHtml(wear, '', 'small ' + slot);
   }
+  /* the round picture on each kind of thing */
+  function catFace(k) {
+    if (k === 'bed') return pic('bed_teacup');
+    if (k === 'toy') return pic('toy_teddy');
+    if (k === 'trick') return '&#9733;';
+    return pic('kind_' + k);
+  }
   function dress(cat, pick) {
     if (!save.seen.pet) return card('pet', function () { seen('pet'); dress(cat, pick); });
     var it = pick && Career.petItem(CONFIG, save, cat + '.' + pick);
@@ -832,31 +890,47 @@
     var toys = Career.petList(save, 'toy');
     if (it && cat === 'toy' && !it.owned) toys = toys.concat(it.kind);
     var cats = Object.keys(CONFIG.pet).map(function (k) {
-      return '<button class="cat' + (k === cat ? ' on' : '') + '" data-cat="' + k + '">' + TEXT.cats[k] + '</button>';
+      return '<button class="cat' + (k === cat ? ' on' : '') + '" data-cat="' + k + '"><i class="face ' + k + '">' + catFace(k) + '</i>' + TEXT.cats[k] + '</button>';
     }).join('');
-    var things = Object.keys(CONFIG.pet[cat]).map(function (k) {
-      var x = Career.petItem(CONFIG, save, cat + '.' + k);
-      var tag = x.owned ? (x.worn ? CHECK : '<small>' + (cat === 'trick' || cat === 'toy' ? CHECK : TEXT.wear) + '</small>')
-        : x.secret ? '<small>' + TEXT.beatRival + '</small>' : x.prize && isGift(x.id) ? '<small>' + TEXT.giftTag + '</small>' : x.id === CONFIG.truck.gift && !x.owned ? '<small>' + TEXT.truck.tag + '</small>' : x.prize ? '<small>' + TEXT.prize + '</small>' : '<small>' + pic('coin') + x.price + '</small>';
+    var keys = Object.keys(CONFIG.pet[cat]), cards = keys.map(function (k) {
+      var x = Career.petItem(CONFIG, save, cat + '.' + k), sale = !x.owned && !x.prize;
+      var tag = x.owned ? '<em class="have' + (x.worn ? ' on' : '') + '">' + (x.worn ? CHECK : cat === 'trick' || cat === 'toy' ? CHECK : TEXT.wear) + '</em>'
+        : sale ? '' : '<em class="how">' + (x.secret ? TEXT.beatRival : isGift(x.id) ? TEXT.giftTag : giftTrip(x.id) ? tripWords(giftTrip(x.id)).tag : TEXT.prize) + '</em>';
       var name = x.secret && !x.owned ? '???' : TEXT.pet[k === 'galaxy' ? cat + 'galaxy' : k];
       var rar = x.rarity ? '<i class="rar ' + x.rarity + '">' + TEXT.rarity[x.rarity] + '</i>' : '';
-      return '<button class="wearable' + (pick === k ? ' on' : '') + (x.worn ? ' worn' : '') + (x.owned ? ' mine' : '') + '" data-thing="' + k + '">' +
-        rar + thumb(cat, k) + '<span>' + name + '</span>' + tag + '</button>';
-    }).join('');
-    var act = '';
-    if (it && !it.owned && !it.prize) act = '<button class="big gold' + (save.coins >= it.price ? '' : ' short') + '" data-get>' + TEXT.buy + ' ' + pic('coin') + it.price + '</button>' +
-      '<button class="pin' + (save.pin === 'pet.' + it.id ? ' on' : '') + '" data-pin>' + JAR + '<span>' + TEXT.saveFor + '</span></button>';
-    else if (it && !it.owned && it.secret) act = '<p class="small">' + TEXT.tips.secret[1] + '</p>';
-    else if (it && !it.owned && it.prize && isGift(it.id)) act = '<p class="small">' + TEXT.giftEarn + '</p>';
-    else if (it && !it.owned && it.id === CONFIG.truck.gift) act = '<p class="small">' + TEXT.truck.earn + '</p>';
-    else if (it && !it.owned && it.prize) act = '<p class="small">' + TEXT.prizeHow.replace('{theme}', TEXT.themes[Career.THEMES.filter(function (th) { return Career.SET_PRIZE[th] === cat + '.' + pick; })[0]]) + '</p>';
-    var slid = screen && screen.querySelector('.wearables'), from = slid && slid.dataset.cat === cat ? slid.scrollTop : 0;
-    show('dress', backdrop() + '<div class="sheet top">' + shopHead('rosy') +
-      '<div class="stagebox">' + goalBar() + pic(wear.bed || 'cushion', 'bedpic') + '<div class="petter">' + petHtml(wear, it && cat === 'trick' ? 'happy' : '') + '</div>' +
-      '<div class="toys">' + toys.map(function (k) { return pic('toy_' + k); }).join('') + '</div></div>' +
-      '<div class="cats">' + cats + '</div><div class="wearables' + (Object.keys(CONFIG.pet[cat]).length > 12 ? ' many' : '') + '" data-cat="' + cat + '">' + things + '</div>' +
-      '<div class="row act">' + act + '<button class="plain" data-done>' + CHECK + TEXT.close + '</button></div></div>');
-    screen.querySelector('.wearables').scrollTop = from;
+      var price = !sale ? '' : (pick === k ? '<button class="cost buy' + (save.coins >= x.price ? '' : ' short') + '" data-get>' + TEXT.buy + ' ' : '<em class="cost' + (save.coins >= x.price ? '' : ' short') + '">') +
+        pic('coin') + x.price + (pick === k ? '</button>' : '</em>');
+      return '<div class="slot"><div class="wearable ' + (x.rarity || '') + (pick === k ? ' on' : '') + (x.worn ? ' worn' : '') + (x.owned ? ' mine' : '') + '" data-thing="' + k + '" role="button">' +
+        rar + thumb(cat, k) + '<span>' + name + '</span>' + tag + '</div>' + price + '</div>';
+    });
+    var leaves = [];
+    for (var p = 0; p < cards.length; p += 3) leaves.push('<div class="leaf">' + cards.slice(p, p + 3).join('') + '</div>');
+
+    var how = '';
+    if (it && !it.owned && it.secret) how = TEXT.tips.secret[1];
+    else if (it && !it.owned && it.prize && isGift(it.id)) how = TEXT.giftEarn;
+    else if (it && !it.owned && giftTrip(it.id)) how = tripWords(giftTrip(it.id)).earn;
+    else if (it && !it.owned && it.prize) how = TEXT.prizeHow.replace('{theme}', TEXT.themes[Career.THEMES.filter(function (th) { return Career.SET_PRIZE[th] === cat + '.' + pick; })[0]]);
+    var shown = pick || Object.keys(CONFIG.pet[cat]).filter(function (k) { return Career.petItem(CONFIG, save, cat + '.' + k).worn; })[0];
+    var shownIt = shown && Career.petItem(CONFIG, save, cat + '.' + shown);
+    var label = shownIt && !(shownIt.secret && !shownIt.owned) ? '<b class="wearing">' + TEXT.pet[shown === 'galaxy' ? cat + 'galaxy' : shown] + (shownIt.owned ? ' ' + CHECK : '') + '</b>' : '';
+    var pinBtn = it && !it.owned && !it.prize ? '<button class="pin' + (save.pin === 'pet.' + it.id ? ' on' : '') + '" data-pin>' + JAR + '<span>' + TEXT.saveFor + '</span></button>' : '';
+
+    var slid = screen && screen.querySelector('.wearables'), from = slid && slid.dataset.cat === cat ? slid.scrollLeft : null;
+    show('dress', '<div class="sheet top">' + shopHead('rosy') +
+      '<button class="shut" data-done aria-label="' + TEXT.close + '">&#10005;</button>' +
+      '<div class="stagebox"><i class="rays"></i><i class="curtain left"></i><i class="curtain right"></i><i class="valance"></i><i class="round"></i><i class="twinkle">&#10022;</i>' +
+      pic(wear.bed || 'cushion', 'bedpic') + '<div class="petter">' + petHtml(wear, it && cat === 'trick' ? 'happy' : '') + '</div>' +
+      '<div class="toys">' + toys.map(function (k) { return pic('toy_' + k); }).join('') + '</div>' + label + pinBtn + (how ? '<p class="how">' + how + '</p>' : '') + '</div>' + goalBar() +
+      '<div class="cats">' + cats + '</div><div class="wearables" data-cat="' + cat + '">' + leaves.join('') + '</div>' +
+      '<button class="turn prev" data-leaf="-1">&#9664;</button><button class="turn next" data-leaf="1">&#9654;</button></div>');
+    var tray = screen.querySelector('.wearables'), at = shown ? Math.floor(keys.indexOf(shown) / 3) : 0;
+    tray.scrollLeft = from === null ? Math.max(0, at) * tray.clientWidth : from;
+    on('[data-leaf]', function (b) {
+      var here = Math.round(tray.scrollLeft / tray.clientWidth), to = (here + (+b.dataset.leaf) + leaves.length) % leaves.length;
+      tray.scrollTo({ left: to * tray.clientWidth, behavior: 'smooth' });
+    });
+    if (leaves.length < 2) Array.prototype.forEach.call(screen.querySelectorAll('.turn'), function (b) { b.style.display = 'none'; });
     on('.rar', function (b) { popup(b.classList.contains('secret') ? 'secret' : 'rarity'); });
     if (!save.seen.rarity && !NO_TIPS) { seen('rarity'); popup('rarity'); }
     if (it && cat === 'trick') root.UI.anim(screen.querySelector('.stagebox .petter'), it.kind, 1100);
@@ -866,7 +940,7 @@
     on('[data-cat]', function (b) { dress(b.dataset.cat); });
     on('[data-thing]', function (b) {
       var k = b.dataset.thing;
-      if (Career.petWear(CONFIG, save, cat + '.' + k)) store();      // hers already: on or off
+      if (Career.petWear(CONFIG, save, cat + '.' + k)) store();      // the player's already: on or off
       dress(cat, k);
       var x = Career.petItem(CONFIG, save, cat + '.' + k);
       if (x.secret && !x.owned) { Sound.play('mystery'); popup('secret'); }
@@ -891,7 +965,7 @@
 
   /* ---------- decorating ---------- */
   // the middle of each thing in room(): the star sits right on it (the lights hang lower once a set is bought)
-  var SPARK = { wall: [642, 318], lights: [150, 186], art: [384, 350], plant: [66, 512], counter: [150, 628], rosy: [500, 590] };
+  var SPARK = { wall: [642, 318], lights: [150, 186], art: [384, 350], plant: [66, 512], counter: [150, 556], rosy: [500, 590] };
   function decorate(teaching, spot, choice) {
     var look = { use: {} };
     Career.SPOTS.forEach(function (k) { look.use[k] = save.use[k] || 'cozy'; });
@@ -919,7 +993,7 @@
         '<svg viewBox="-8 -5 80 80"><path d="M32 8l7 20 20 7-20 7-7 20-7-20-20-7 20-7z"/></svg><span>' + TEXT.spots[k] + '</span></button>';
     }).join('');
     var row = screen && screen.querySelector('.tiles'), slid = row && row.dataset.row === spot ? row.scrollLeft : null;
-    show('deco', room(look) + sparks + '<div class="hubpills">' + coinsPill() + '</div>' +
+    show('deco', room(look) + sparks + '<h1 class="decotitle">' + TEXT.decorate + '</h1><div class="hubpills">' + coinsPill() + '</div>' +
       '<div class="dock">' + (tray ? '<div class="tiles" data-row="' + spot + '">' + tray + '</div>' : '<p class="hintline">' + TEXT.cardDecor + '</p>') +
       '<div class="row">' + (needBuy ? '<button class="big gold' + (save.coins >= price ? '' : ' short') + '" data-get>' + TEXT.buy + ' ' + pic('coin') + price + '</button>' : '') +
       '<button class="plain" data-done>' + CHECK + TEXT.close + '</button></div></div>');
@@ -978,7 +1052,14 @@
     rainbow: { text: 'cardRainbow', book: 'bookRainbow', art: ['k_top_sprinkle', 'k_top_vanilla', 'k_top_pink', 'p_pancake_sprinkle_vanilla_pinkice'], who: 'woman', want: ['pancake+sprinkle+vanilla+pinkice'] },
     split: { text: 'cardSplit', book: 'bookSplit', art: ['k_top_banana', 'k_top_vanilla', 'k_top_pink', 'p_waffle_banana_vanilla_pinkice'], who: 'man', want: ['waffle+banana+vanilla+pinkice'] },
     tower: { text: 'cardTower', book: 'bookTower', art: ['p_pancake', 'p_pancake', 'p_tower', 'p_tower_cream_blue'], who: 'cat', want: ['tower+cream+blue'] },
-    truck: { text: 'cardTruck', book: 'bookTruck', art: ['truck', 'k_mix_taco', 'k_jug_flip', 'p_taco_cheese'], who: 'girl', want: ['taco+cheese'], truck: true }
+    truck: { text: 'cardTruck', book: 'bookTruck', art: ['truck', 'k_mix_taco', 'k_jug_flip', 'p_taco_cheese'], who: 'girl', want: ['taco+cheese'], truck: true },
+    // the beach and the night market show one more move on each of the first three visits
+    beach1: { text: 'cardBeach1', book: 'bookBeach1', art: ['beach:k_tub_van', 'beach:p_waffle_van', 'beach:p_pancake_cream'], who: 'boy', want: ['waffle+van'], trip: 'beach', stage: 1 },
+    beach2: { text: 'cardBeach2', book: 'bookBeach2', art: ['beach:k_tub_van', 'beach:k_tub_straw', 'beach:p_waffle_van_straw'], who: 'girl', want: ['waffle+van+straw'], trip: 'beach', stage: 2 },
+    beach3: { text: 'cardBeach3', book: 'bookBeach3', art: ['beach:p_lemon', 'beach:k_tub_straw', 'beach:p_lemon_straw'], who: 'grandma', want: ['lemon+straw'], trip: 'beach', stage: 3 },
+    night1: { text: 'cardNight1', book: 'bookNight1', art: ['night:k_mix_pancake', 'night:p_pancake', 'night:p_waffle'], who: 'girl', want: ['pancake'], trip: 'night', stage: 1 },
+    night2: { text: 'cardNight2', book: 'bookNight2', art: ['night:p_waffle', 'night:p_waffle', 'night:p_waffle_two'], who: 'man', want: ['waffle+two'], trip: 'night', stage: 2 },
+    night3: { text: 'cardNight3', book: 'bookNight3', art: ['night:p_lemon', 'night:k_tub_jelly', 'night:p_lemon_jelly'], who: 'woman', want: ['lemon+jelly'], trip: 'night', stage: 3 }
   };
   // show picking a drink up first, then handing it over
   function pickUp() {
@@ -1011,11 +1092,15 @@
   };
   function lesson(key) { return LESSONS[key] || IDEAS[key]; }
 
-  /* What she owns, as it is in the shop at home, whatever today is. */
+  /* What the player owns, as it is in the shop at home, whatever today is. */
   function homeKit() { return Logic.kit(CONFIG, save.up, { level: Career.levelOf(CONFIG, save) }); }
 
   function pending() {
-    if (Career.truckDay(CONFIG, save)) return save.seen.truck ? [] : ['truck'];     // a truck day has its own lesson only
+    var trip = Career.tripDay(CONFIG, save);             // a trip has its own lessons only
+    if (trip) {
+      var mine = trip === 'truck' ? 'truck' : trip + Career.tripStage(save, trip);
+      return save.seen[mine] ? [] : [mine];
+    }
     var list = ['pancake', 'lemon'];
     if (save.daysPlayed >= 1) list.push('bin');
     ['cream', 'berry', 'blue', 'choc', 'banana', 'sprinkle'].forEach(function (k) { if (Career.on(CONFIG, save, k) || save.up[k]) list.push(k); });
@@ -1046,11 +1131,16 @@
     return '<div class="artrow n' + art.length + '">' + art.map(function (a) { return pic(a); }).join(icon('<path class="ln" d="M6 20h28M22 8l12 12-12 12"/>', 'arrow')) + '</div>';
   }
 
+  /* a card says it in a line or two; the speaker button reads the whole lesson */
+  function shortLines(key, full) {
+    var line = full === TEXT.bookGold ? full : TEXT.short[key] || full;
+    return '<p class="lesson' + (line.length > 60 ? ' long' : '') + '">' + line.replace(/([.!?]) /g, '$1<br>') + '</p>';
+  }
   function card(key, next) {
     var L = lesson(key);
     stopDay();
-    show('card', backdrop() + '<div class="sheet"><div class="badge">' + TEXT.newBadge + '</div>' + artRow(L.art) +
-      '<p class="lesson">' + TEXT[L.text] + '</p>' + SPEAKER + '<button class="big" data-ok>' + CHECK + TEXT.gotIt + '</button></div>');
+    show('card news11', '<div class="sheet full"><i class="rays"></i><i class="pane"></i><div class="badge">' + TEXT.newBadge + '</div>' + artRow(L.art) +
+      shortLines(key, TEXT[L.text]) + SPEAKER + '<button class="big" data-ok>' + CHECK + TEXT.gotIt + '</button></div>');
     on('[data-say]', function () { Sound.say(TEXT[L.text]); });
     on('[data-ok]', next);
     Sound.play('happy');
@@ -1064,10 +1154,13 @@
   function tryIt(key, next) {
     var L = LESSONS[key];
     clear();
-    var kit = L.truck ? Logic.kit(CONFIG, save.up, { level: Career.levelOf(CONFIG, save), truck: true }) : homeKit();
+    var kit = L.truck ? Logic.kit(CONFIG, save.up, { level: Career.levelOf(CONFIG, save), truck: true })
+      : L.trip ? Logic.kit(CONFIG, save.up, { level: Career.levelOf(CONFIG, save), trip: L.trip, tripStage: L.stage }) : homeKit();
+    root.TRIPS.skin(L.trip || '');
     var shop = new Logic.Shop(CONFIG, save.day, { practice: true, kit: kit, customers: [{ at: 0.2, who: L.who, want: L.want }] });
     if (L.setup) L.setup(shop);
-    if (L.truck) shop.truck = Career.truckDay(CONFIG, save) || CONFIG.truck.places[0];
+    if (L.truck) { shop.truck = Career.truckDay(CONFIG, save) || CONFIG.truck.places[0]; shop.trip = 'truck'; }
+    if (L.trip) shop.trip = L.trip;
     var done = false;
     view = new ShopView(stage, shop, {
       shopName: save.name, muted: save.muted, look: look(), onMenu: menu,
@@ -1094,11 +1187,13 @@
     stopDay();
     clear();
     day = Career.shop(CONFIG, save);
+    root.TRIPS.skin(day.trip === 'truck' ? '' : day.trip || '');
     if (taught && day.plan.length && Logic.available(day.kit, LESSONS[taught].want[0])) day.plan[0].want = LESSONS[taught].want.slice();
     if (save.patient) day.until.freeze = Infinity;     // cheat menu: nobody leaves
     if (save.noburn) day.until.cool = Infinity;        // cheat menu: nothing burns
     view = makeView(day);
     paused = false;
+    root.SHOW.opening(stage, TEXT.openWord);
     Sound.play('bell');
   }
 
@@ -1143,6 +1238,7 @@
   function stopDay() {
     if (view) view.destroy();
     view = null;
+    root.TRIPS.skin('');
     paused = false;
   }
 
@@ -1179,11 +1275,12 @@
     view.letGo();
     var counting = view.board.querySelector('.countdown');
     if (counting) counting.remove();
+    Array.prototype.forEach.call(view.board.querySelectorAll('.announce'), function (n) { n.remove(); });      // a banner must not cover the menu
     paused = true;
     Sound.sizzle(null);
     var st = view.shop.stats;
     function chip(art, value, label) { return '<div class="chip">' + art + '<b>' + value + '</b><span>' + label + '</span></div>'; }
-    var s = show('pause', '<div class="sheet"><h1>' + TEXT.paused + '</h1>' +
+    var s = show('pause', '<div class="sheet full"><i class="rays"></i><h1>' + TEXT.paused + '</h1>' +
       '<div class="medal">' + petHtml(save.pet.wear, 'nap', 'midrosy') + '</div>' +
       '<div class="chips">' + chip(pic('grandma_happy'), st.served + '/' + view.shop.plan.length, TEXT.servedShort) +
       chip(pic('coin'), st.moneyIn, TEXT.earned) + chip('<i class="bigstar">&#9733;</i>', st.stars, TEXT.stars) + '</div>' +
@@ -1201,7 +1298,7 @@
       b.querySelector('span').textContent = TEXT.sure;
     });
   }
-  /* Three, two, one, so nothing burns while she finds her place. */
+  /* Three, two, one, so nothing burns while the player finds the player's place. */
   function resume() {
     clear();
     if (!view || view.shop.practice) { paused = false; return; }
@@ -1222,18 +1319,19 @@
 
   /* The picture book of everything unlocked so far. */
   function book(back) {
-    var keys = ['pancake', 'cream', 'lemon', 'bin', 'berry', 'waffle', 'spot', 'blue', 'choc', 'cocoa', 'banana', 'sprinkle', 'ice', 'muffin', 'cupcake', 'smoothie', 'helper', 'chart', 'flyers', 'truck', 'berrycloud', 'choconana', 'dream', 'rainbow', 'split', 'tower', 'stars', 'sheet', 'shop', 'pet', 'decor', 'supplies', 'hints', 'goals', 'stickers', 'pick', 'party', 'dish', 'price', 'rent', 'taxes', 'jar', 'gift'];
+    var keys = ['pancake', 'cream', 'lemon', 'bin', 'berry', 'waffle', 'spot', 'blue', 'choc', 'cocoa', 'banana', 'sprinkle', 'ice', 'muffin', 'cupcake', 'smoothie', 'helper', 'chart', 'flyers', 'truck', 'beach1', 'beach2', 'beach3', 'night1', 'night2', 'night3', 'berrycloud', 'choconana', 'dream', 'rainbow', 'split', 'tower', 'stars', 'sheet', 'shop', 'pet', 'decor', 'supplies', 'hints', 'goals', 'stickers', 'pick', 'party', 'dish', 'price', 'rent', 'taxes', 'jar', 'gift'];
     var pages = keys.filter(function (k) { return k === 'pancake' || k === 'cream' || k === 'lemon' || k === 'stars' || save.seen[k]; });
     var at = 0;
     function page() {
       var key = pages[at], L = lesson(key), canTry = !!LESSONS[key];
-      show('book', '<div class="sheet"><h2>' + TEXT.help + '</h2><h1>' + TEXT[L.book] + '</h1>' + artRow(L.art) +
-        (key === 'pancake' ? '<div class="colors">' + pic('k_cook_raw') + pic('k_cook_pancake') + pic('k_cook_dark') + pic('k_cook_burnt') + '</div><p>' + TEXT.bookGold + '</p>' : '') +
-        '<p class="lesson">' + TEXT[L.text] + '</p>' + SPEAKER +
+      var steps = key === 'pancake' ? TEXT.bookSteps : [];
+      show('book', '<div class="sheet full aw"><h1>' + TEXT[L.book] + '</h1><h2>' + TEXT.help + '</h2><div class="steps n' + L.art.length + '">' +
+        L.art.map(function (a, i) { return '<figure><span>' + pic(a) + '</span>' + (steps[i] ? '<figcaption>' + (i + 1) + '. ' + steps[i] + '</figcaption>' : '') + '</figure>'; }).join('') + '</div>' +
+        '<div class="tip">' + shortLines(key, key === 'pancake' ? TEXT.bookGold : TEXT[L.text]) + '</div>' + SPEAKER +
         '<div class="row"><button class="turn" data-prev>' + BACK + '</button>' + (canTry ? '<button class="plain" data-try>' + GO + TEXT.tryIt + '</button>' : '') +
         '<button class="turn" data-next>' + GO + '</button></div>' +
         '<button class="big" data-close>' + CHECK + TEXT.close + '</button></div>');
-      on('[data-say]', function () { Sound.say(TEXT[L.text]); });
+      on('[data-say]', function () { Sound.say((key === 'pancake' ? TEXT.bookGold + ' ' : '') + TEXT[L.text]); });
       on('[data-prev]', function () { at = (at + pages.length - 1) % pages.length; page(); });
       on('[data-next]', function () { at = (at + 1) % pages.length; page(); });
       on('[data-close]', back);
@@ -1267,12 +1365,20 @@
     return B.plain;
   }
 
+  var LEVEL_EXTRAS = { 9: ['jukebox', 'chart'], 10: ['aquarium'], 11: ['register'], 16: ['eggtimer'], 18: ['mixer'], 19: ['juicer', 'dill_face'], 20: ['jar_2'], 23: ['popper'] };
   function levelUp(from, to, then) {
-    var box = document.createElement('div'), rows = '';
-    for (var n = from + 1; n <= to; n++) rows += '<div class="unlock">' + pic(TEXT.levelGifts[n - 1][0]) + '<span><small>' + TEXT.newBadge + '</small>' + TEXT.levelGifts[n - 1][1] + '</span></div>';
+    var box = document.createElement('div'), art = '', words = '';
+    for (var n = from + 1; n <= to; n++) {
+      art += pic(TEXT.levelGifts[n - 1][0]);
+      var said = TEXT.levelGifts[n - 1][1].replace(/!$/, ''), cut = said.match(/^(.*?)(,| and )\s*(.*)$/);
+      words += '<p>' + (cut ? cut[1] : said) + '!</p>' + (cut ? '<span>+ ' + cut[3].replace(/^(the|your|a|an) /, '').replace(/ and (your |the |a |an )?/g, ' + ') + '</span>' : '');
+    }
     box.className = 'meet popup lvup';
-    box.innerHTML = '<div class="sheet tipbox"><h1>' + TEXT.levelUpTitle + '</h1><div class="medal"><i></i><b>' + to + '</b></div>' + rows +
-      '<button class="big" data-yay>' + CHECK + TEXT.yay + '</button></div>';
+    var sides = (to - from === 1 ? LEVEL_EXTRAS[to] || [] : []).map(function (k, i) {
+      return k === 'chart' ? '<span class="chart"><i></i><i></i><i></i></span>' : pic(k, 'extra ' + (i ? 'right' : 'left'));
+    }).join('');
+    box.innerHTML = '<i class="rays"></i><h1>' + TEXT.levelWord + '</h1><b class="lvnum">' + to + '</b><span class="shade"></span><div class="podium"></div><span class="glow"></span>' +
+      '<div class="prizeart' + (to - from > 1 ? ' two' : '') + '">' + art + '</div>' + sides + '<div class="lvwhat">' + words + '</div><button class="big" data-yay>' + TEXT.yay + '</button>';
     screen.appendChild(box);
     box.addEventListener('click', function (e) { e.stopPropagation(); });
     box.querySelector('[data-yay]').addEventListener('click', function () { Sound.play('pop'); box.remove(); then(); });
@@ -1320,18 +1426,26 @@
       return '<div class="line ' + cls + '"><span class="op">' + sign + '</span>' + art + '<span class="label">' + label +
         '</span><b data-count="' + value + '">0</b></div>';
     }
-    var had = Math.max(0, save.coins - Math.max(0, r.trip ? r.kept : r.moneyIn));   // her wallet before today
+    var had = Math.max(0, save.coins - Math.max(0, r.trip ? r.kept : r.moneyIn));   // the player's wallet before today
     var share = st.served / Math.max(1, r.total), rating = share >= 0.9 ? 3 : share >= 0.65 ? 2 : 1;
-    var medals = [1, 2, 3].map(function (n) { return '<i class="' + (n <= rating ? 'on' : '') + '">&#9733;</i>'; }).join('');
+    var medals = [1, 2, 3].map(function (n) { return '<i class="' + (n <= rating ? 'on' : '') + '"><svg viewBox="0 0 100 100"><path d="M50 6 62 37 95 39 69 60 78 92 50 74 22 92 31 60 5 39 38 37Z"/></svg></i>'; }).join('');
     var left = r.kept - r.bills.paid - (r.helper ? r.helper.pay : 0) - (r.flyers ? r.flyers.pay : 0);
-    var s = show('closing', backdrop() + '<div class="sheet clip"><div class="clamp"></div><div class="daytop"><h1>' + TEXT.dayDone.replace('{n}', r.day) +
-      '</h1><div class="rating">' + medals + '</div></div>' +
+    var lamps = ['#ffd23f', '#ff7d9c', '#7be0ff', '#ffd23f', '#a5f08a', '#ff7d9c', '#ffd23f', '#7be0ff'].map(function (c, i) {   // the string of lights
+      var x = 40 + i * 98, y = Math.round(34 + 66 * (1 - Math.pow((x - 384) / 384, 2)));
+      return '<g fill="' + c + '"><circle cx="' + x + '" cy="' + y + '" r="26" opacity=".28"/><circle cx="' + x + '" cy="' + y + '" r="12"/></g>';
+    }).join('');
+    var news = r.stickers.length ? '<div class="stickernews">' + r.stickers.map(function (id) { return pic(id + '_happy'); }).join('') + '<span><em>' + TEXT.sticker + '</em><b>' +
+      (r.stickers.length === 1 ? TEXT.visitors[r.stickers[0]].name : '') + '</b></span></div>' : '';
+    var sky = '';
+    for (var k = 0; k < 50; k++) sky += '<u style="left:' + (k * 157) % 760 + 'px;top:' + (k * 89 + (k % 7) * 23) % 300 + 'px"></u>';
+    var s = show('closing', '<div class="evening">' + sky + pic('city_skyline', 'skyline') + '<span class="counter"></span><i class="rays"></i><svg width="768" height="140"><path d="M-10 20 Q384 150 780 20" fill="none" stroke="#3a2050" stroke-width="5"/>' + lamps + '</svg></div>' + backdrop() + '<div class="daytop"><div class="rating">' + medals + '</div><h1>' + TEXT.dayDone.replace('{n}', r.day) +
+      '</h1></div><div class="sheet clip">' +
       row('in', pic('coin'), '', TEXT.moneyIn, r.moneyIn) +
-      row('out', pic(r.trip ? 'k_mix_taco' : 'k_mix_pancake'), '&minus;', TEXT.onFood, r.food) +
+      row('out', pic(!r.trip ? 'k_mix_pancake' : r.trip.kind === 'truck' ? 'k_mix_taco' : r.trip.kind + ':k_mix_pancake'), '&minus;', TEXT.onFood, r.food) +
       billRows(r, row) +
       (r.helper ? row('out', pic('dill_face'), '&minus;', TEXT.helper.wage, r.helper.pay) : '') +
       (r.flyers ? row('out', FLYER, '&minus;', TEXT.flyer.wage, r.flyers.pay) : '') +
-      (left < 0 ? row('keep', JAR, '', r.bills.paid || r.helper || r.flyers ? TEXT.bills.paidOut : TEXT.stocked, -left) : row('keep', JAR, '=', TEXT.keep, left)) +
+      (left < 0 ? row('keep', JAR, '', r.bills.paid || r.helper || r.flyers ? TEXT.bills.paidOut : TEXT.stocked, -left) : row('keep', pic('jar_3', 'bigjar'), '', TEXT.keep, left)) +
       (r.gift ? row('in', pic('coin'), '+', TEXT.gift, r.gift) : '') +
       '<div class="tally"><span class="starsum">&#9733; ' + TEXT.stars + ' +<b>0</b></span><span class="jarsum">' + pic('coin') + ' ' + TEXT.jar + ' <b>' + had + '</b></span></div>' +
       (r.goalDone ? '<div class="goalwin">&#9733; ' + TEXT.goalDone + '</div>' : '') +
@@ -1345,20 +1459,19 @@
       (r.flyers ? '<div class="trophyline">' + FLYER + '<span>' + TEXT.flyer.came.replace('{n}', r.flyers.more) + (r.flyers.usual === null ? '' : ' ' +
         (r.flyers.missed - r.flyers.usual >= 3 ? TEXT.flyer.tooBusy : TEXT.flyer.paid)) + '</span></div>' : '') +
       (r.priced ? '<div class="trophyline priceline">' + pic(dishPic(r.priced.id)) + '<span>' + TEXT.price.result.replace('{p}', TEXT.price[r.priced.pick]).replace('{n}', r.priced.sold).replace('{c}', r.priced.coins) + '</span></div>' : '') +
-      (r.stickers.length ? '<div class="newstickers"><span>' + TEXT.sticker + '</span>' + r.stickers.map(function (id) { return pic(id + '_happy'); }).join('') + '</div>' : '') +
-      (r.trip ? '<div class="trophyline tripline">' + pic('truck') + '<span>' + (r.trip.won ? TEXT.truck.won : r.trip.chest ? TEXT.truck.full : r.trip.good ? TEXT.truck.good : TEXT.truck.missed.replace('{n}', r.trip.need)) + '</span></div>' + stampCard(r.trip.won || r.trip.chest ? CONFIG.truck.stamps : r.trip.stamps, r.trip.won) : '') +
+      (r.trip ? '<div class="trophyline tripline">' + pic(TRIP_PIC[r.trip.kind]) + '<span>' + (r.trip.won ? tripWords(r.trip.kind).won : r.trip.chest ? tripWords(r.trip.kind).full : r.trip.good ? tripWords(r.trip.kind).good : tripWords(r.trip.kind).missed.replace('{n}', r.trip.need)) + '</span></div>' + stampCard(r.trip.kind, r.trip.won || r.trip.chest ? CONFIG.truck.stamps : r.trip.stamps, r.trip.won) : '') +
       (r.gifts ? '<div class="levelup giftwon">' + TEXT.giftWon + '</div>' : '') +
       (r.recipes.length ? '<div class="newstickers"><span>' + TEXT.recipeNew.replace('{n}', r.recipes.reduce(function (a, q) { return a + q.coins; }, 0)) + '</span>' +
         r.recipes.slice(0, 4).map(function (q) { return pic(dishPic(q.id)); }).join('') + '</div>' : '') +
       (r.levelNow > r.levelBefore ? '<div class="levelup">' + TEXT.levelWord + ' ' + r.levelNow + '!</div>' : '') +
-      '</div><div class="banker' + (r.best ? ' dancing' : '') + '">' + pic(r.perfect ? 'banker_happy' : 'banker') +
+      '</div>' + news + '<div class="banker' + (news ? ' hasnews' : '') + (r.best ? ' dancing' : '') + '">' + pic(r.perfect ? 'banker_happy' : 'banker') +
       '<p>' + line.replace(/(^|\D)1 coins/, '$11 coin') + '</p></div>' +
       petHtml(save.pet.wear, r.perfect ? 'happy' : '', 'closerosy' + (r.best ? ' dancing' : '')) +
       (r.best ? '<div class="papers">' + new Array(15).join('<i></i>') + '</div>' : '') +
       '<div class="row bottom"><button class="plain rest" data-done><i>&#9790;</i><span>' + TEXT.done + '<small>' + TEXT.saved + '</small></span></button>' +
       '<button class="big nextbig" data-next>' + GO + TEXT.nextDay.replace('{n}', save.day) + '</button></div>');
 
-    fitAbove(s.querySelector('.sheet'), 660);           // a day full of news must not hide behind the banker
+    fitAbove(s.querySelector('.sheet'), 756);           // a day full of news must not hide behind the banker
     var nums = Array.prototype.slice.call(s.querySelectorAll('[data-count]')), at = 0;
     var paid = false;
     function payIn() {                                   // today's coins and stars float home and are counted as they land
@@ -1382,7 +1495,8 @@
         if (!n) num.textContent = start + total;
       }
       send(s.querySelector('.line.in b'), s.querySelector('.jarsum'), pic('coin'), had, save.coins - had, 14, 'land');
-      send(s.querySelector('.rating'), s.querySelector('.starsum'), '<b class="bigstar">&#9733;</b>', 0, r.stars, 8, 'starland');
+      s.querySelector('.starsum b').textContent = r.stars;
+      Sound.play('starland');
     }
     function count() {
       if (screen !== s) return;
@@ -1408,61 +1522,86 @@
     var won = [];
     if (r.challenge && r.challenge.prize) won.push({ got: r.challenge.prize, why: TEXT.challengeWon });
     if (r.regular && r.regular.prize) won.push({ got: r.regular.prize, why: TEXT.regularGift.replace('{n}', r.regular.name) });
-    if (r.trip && r.trip.chest) won.push({ got: r.trip.chest, why: TEXT.truck.full });
+    if (r.trip && r.trip.chest) won.push({ got: r.trip.chest, why: tripWords(r.trip.kind).full });
     on('[data-next]', function () { prizes(won.slice(), function () { comingNext(hub); }); });
     on('[data-done]', function () { prizes(won.slice(), title); });
   }
 
-  /* ---------- coming next: a slow roll up the levels to hers, then on to what she unlocks ---------- */
+  /* ---------- coming next: a slow roll up the levels to the player's, then on to what the player unlocks ---------- */
   function comingNext(then) {
     stopDay();
     var lv = Career.levelOf(CONFIG, save), top = CONFIG.levels.length, goal = Math.min(lv + 1, top);
-    var rows = '';
+    var GAP = 142, TALL = top * GAP + 600;
+    function at_(n) { return [n % 2 ? (n % 4 === 1 ? 220 : 244) : (n % 4 === 2 ? 540 : 525), TALL - 224 - (n - 1) * GAP]; }
+    function path(to) {
+      var d = 'M 60 ' + (TALL + 20) + ' C 60 ' + (TALL - 70) + ' 120 ' + (at_(1)[1] + 20) + ' ' + at_(1).join(' ');
+      for (var n = 2; n <= to; n++) {
+        var a = at_(n - 1), b = at_(n);
+        d += ' C ' + (a[0] + (a[0] < 384 ? -20 : 20)) + ' ' + (a[1] - 100) + ' ' + b[0] + ' ' + (b[1] + 105) + ' ' + b.join(' ');
+      }
+      return d;
+    }
+    var rows = '', scenery = '';
     for (var n = top; n >= 1; n--) {
-      var g = TEXT.levelGifts[n - 1];
-      rows += '<div class="stop' + (n < lv ? ' had' : n === lv ? ' mine' : ' locked') + '" data-lv="' + n + '"><b>' + n + '</b>' + (CONFIG.challenges[n] ? '<img class="cup' + (save.trophies[n] ? '' : ' no') + '" src="assets/' + faceOf(CONFIG.challenges[n].rival || 'boss') + '.webp" alt="">' : '') + '<div class="gives">' + pic(g[0]) + '<span>' + g[1] + '</span></div>' +
-        (n < lv ? '<i class="tick">' + CHECK + TEXT.gotLevel + '</i>' : n > goal ? '<i class="lock"></i>' : '') + '</div>';
+      var g = TEXT.levelGifts[n - 1], p = at_(n), left_ = p[0] < 384, rival = CONFIG.challenges[n];
+      var face = rival ? '<img class="boss" src="assets/' + faceOf(rival.rival || 'boss') + '.webp" alt="">' : '';
+      rows += '<div class="stop' + (left_ ? ' west' : ' east') + (rival ? ' rival' : '') + (n < lv ? ' had' : n === lv ? ' mine' : ' locked') + (n > goal ? ' far' : '') + '" data-lv="' + n + '" style="top:' + (p[1] - 80) + 'px">' +
+        '<div class="node" style="left:' + p[0] + 'px">' + (rival ? '<span class="podium"></span>' + face : pic(g[0], 'art')) + '<b>' + n + '</b>' + (n < lv ? '<i class="tick">' + CHECK + '</i>' : '') +
+        (n === goal && n !== lv ? '<span class="gives"><small>' + TEXT.nextUp + '</small>' + g[1] + '</span>' : '') + '</div></div>';
+      [[left_ ? 690 : 80, 36], [left_ ? 420 : 400, 118]].forEach(function (t, k) {
+        if (k && n % 3) return;
+        scenery += '<i class="tree" style="left:' + (t[0] + (n * 17) % 30 - 15) + 'px;top:' + (p[1] + t[1]) + 'px"></i>';
+      });
     }
     var left = lv < top ? CONFIG.levels[lv] - save.stars : 0;
-    var s = show('road', backdrop() + '<div class="sheet top"><h1>' + TEXT.soon + '</h1><div class="track"><div class="stops">' + rows + '</div></div>' +
-      '<p class="togo">&nbsp;</p><button class="big" data-onward>' + GO + TEXT.onward + '</button></div>');
-    var track = s.querySelector('.track'), list = s.querySelector('.stops'), timers = [], landed = false;
+    var s = show('road', '<div class="track"><svg class="hills" width="768" height="1024" viewBox="0 0 768 1024"><ellipse cx="640" cy="430" rx="420" ry="190" fill="#8fd6a0"/><ellipse cx="80" cy="520" rx="460" ry="210" fill="#79cb8d"/>' +
+      '<ellipse cx="640" cy="740" rx="560" ry="250" fill="#62bd79"/><ellipse cx="120" cy="960" rx="620" ry="270" fill="#4eac68"/></svg><div class="stops" style="height:' + TALL + 'px">' + scenery +
+      '<svg width="768" height="' + TALL + '" viewBox="0 0 768 ' + TALL + '"><path class="edge" d="' + path(top) + '"/><path class="way" d="' + path(top) + '"/><path class="dash" d="' + path(top) + '"/><path class="walked" d="' + path(1) + '"/></svg>' +
+      rows + '<div class="walker">' + petHtml(save.pet.wear, 'happy', 'roadrosy') + '</div></div></div>' +
+      '<p class="togo">&nbsp;</p><button class="big" data-onward>' + GO + TEXT.onward + '</button>');
+    var track = s.querySelector('.track'), list = s.querySelector('.stops'), walker = s.querySelector('.walker'), timers = [], landed = false;
     function stop(n) { return list.querySelector('[data-lv="' + n + '"]'); }
     function centre(n) {
-      var row = stop(n);
-      var y = track.clientHeight / 2 - row.offsetTop - row.offsetHeight / 2;
-      y = Math.max(track.clientHeight - list.offsetHeight - 8, Math.min(0, y));      // no empty space past either end
+      var y = track.clientHeight * 0.78 - at_(n)[1];
+      y = Math.max(track.clientHeight - TALL, Math.min(0, y));      // no empty space past either end
       list.style.transform = 'translateY(' + y + 'px)';
+    }
+    function walk(n) {                                              // Rosy stands beside the stop she has reached
+      var p = at_(n);
+      walker.style.left = (p[0] < 384 ? p[0] - 205 : p[0] + 70) + 'px';
+      walker.style.top = (p[1] - 110) + 'px';
+      s.querySelector('.walked').setAttribute('d', path(n));
+      root.UI.anim(walker, 'hopping', 500);
     }
     function later(ms, fn) { timers.push(setTimeout(function () { if (screen === s) fn(); }, ms)); }
     function arrive() {
-      var here = stop(lv);
-      here.classList.add('here');
-      here.insertAdjacentHTML('beforeend', '<em class="tag">\u25BC ' + TEXT.here + '</em>' + petHtml(save.pet.wear, 'happy', 'roadrosy'));
+      walk(lv);
+      stop(lv).classList.add('here');
       Sound.play('arrive');
     }
     function reveal() {
       if (landed) return;
       landed = true;
-      s.querySelector('.togo').textContent = lv >= top ? TEXT.topLevel : left === 1 ? TEXT.oneStar : TEXT.starsToGo.replace('{n}', left);
+      s.querySelector('.togo').textContent = '\u2605 ' + (lv >= top ? TEXT.topLevel : left === 1 ? TEXT.oneStar : TEXT.starsToGo.replace('{n}', left)).replace(/!$/, '');
       if (lv < top) {
         var next = stop(goal);
         next.classList.add('next');
-        next.insertAdjacentHTML('beforeend', '<em class="tag">\u2605 ' + TEXT.nextUp + '</em>');
-        next.insertAdjacentHTML('afterbegin', '<i class="point"></i>');
-        centre(goal);
         Sound.play('reveal');
         root.UI.party(screen, 'confetti', 36);
       }
     }
-    var at = Math.max(1, lv - 4), pace = 620;            // only the last few steps, however high she is
+    var at = Math.max(1, lv - 4), pace = 620;            // only the last few steps, however high the player is
     for (var had = 1; had < at; had++) stop(had).classList.add('lit');
     list.style.transition = 'none';
+    walker.style.transition = 'none';
     centre(at);
+    walk(at);
     void list.offsetHeight;
     list.style.transition = '';
+    walker.style.transition = '';
     function climb() {
       centre(at);
+      walk(at);
       stop(at).classList.add('lit');
       Sound.play('step', Math.pow(2, (at - 1) / 12));
       if (at < lv) { at++; later(pace, climb); }
@@ -1473,17 +1612,18 @@
       if (landed) return;
       timers.forEach(clearTimeout);
       for (var n = 1; n <= lv; n++) stop(n).classList.add('lit');
+      centre(lv);
       if (!stop(lv).classList.contains('here')) arrive();
       reveal();
     });
-    on('.cup', function () { popup('trophy'); });
+    on('.stop.rival .node', function () { popup('trophy'); });
     on('[data-onward]', function () { timers.forEach(clearTimeout); then(); });
   }
 
   /* ---------- Rosy's present after a hard day ---------- */
   function present() {
     var got = Career.openBox(CONFIG, save);
-    store();                                             // it is hers already, however long she looks at it
+    store();                                             // it is the player's already, however long the player looks at it
     var s = show('present', backdrop());
     root.UI.chestBox(s, got, { coins: save.coins - got.coins, stars: save.stars - got.stars, why: TEXT.chestWhy.rosy, opened: function (box) {
       var end = document.createElement('div');
@@ -1511,11 +1651,11 @@
   }
 
   function settings() {
-    var s = show('settings', backdrop() + '<div class="sheet top">' + sheetHead(TEXT.adultTitle) +
-      '<div class="item notes"><div><h2>' + TEXT.newTitle + '</h2>' + TEXT.notes.map(function (n) {
-        return '<h3>' + TEXT.version.replace('{n}', n[0]) + '</h3><ul>' + n[1].map(function (line) { return '<li>' + line + '</li>'; }).join('') + '</ul>';
+    var s = show('settings', '<div class="sheet full">' + sheetHead(TEXT.adultTitle) +
+      '<h2 class="newt">' + TEXT.newTitle + '</h2><div class="item notes"><div>' + TEXT.notes.map(function (n) {
+        return '<h3>' + TEXT.version.replace('{n}', n[0]) + '</h3><ul class="now">' + n[1].map(function (line) { return '<li>' + line + '</li>'; }).join('') + '</ul>';
       }).join('') + '</div><i class="more">&#9662;</i></div>' +
-      '<div class="row"><button class="plain" data-part="music">' + soundLabel('music') + '</button><button class="plain" data-part="fx">' + soundLabel('fx') + '</button></div>' +
+      '<div class="row sounds"><button class="plain" data-part="music">' + soundLabel('music') + '</button><button class="plain" data-part="fx">' + soundLabel('fx') + '</button></div>' +
       holdButton('data-reset', 'danger', TRASH + TEXT.reset) +
       '<button class="big" data-close>' + CHECK + TEXT.close + '</button></div>');
     holdFor(s.querySelector('[data-reset]'), 2000, function () {
@@ -1626,12 +1766,12 @@
   document.addEventListener('visibilitychange', hidden);
   addEventListener('pagehide', function () { Sound.pause(); });
   document.addEventListener('pointerdown', function () { Sound.unlock(); }, true);
-  document.addEventListener('touchmove', function (e) { if (!(e.target.closest && e.target.closest('.wearables, .notes, .grownups .sheet, .deco .tiles'))) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) { if (!(e.target.closest && e.target.closest('.wearables, .shelves, .notes, .grownups .sheet, .deco .tiles'))) e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-  /* A new version downloads in the background; she is offered it between days, never in the middle of one. */
+  /* A new version downloads in the background; the player is offered it between days, never in the middle of one. */
   var waiting = null, asked = false;
   function offerUpdate() {
     if (!waiting || !screen || !/\b(title|hub)\b/.test(screen.className) || screen.querySelector('.updatebar')) return;

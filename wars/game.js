@@ -219,12 +219,12 @@
       return p.base === 'waffle' ? this.cfg.price.waffle + 3 * Math.max(0, p.tops.length - 1) : platePrice.call(this, p);
     };
     shop.canAdd = function (base, tops, t) { return base === 'pancake' && canAdd.call(this, base, tops, t); };    // sauces are for hot dogs, nothing else
-    /* A scoop goes on the cone in her hand; else on the cone someone is waiting for; else it starts a new one. */
+    /* A scoop goes on the cone in the player's hand; else on the cone someone is waiting for; else it starts a new one. */
     shop.scoop_ = function (f) {
       var self = this, i = -1, fresh = false;
       if (this.hand && this.hand.kind === 'mix') this.hand = null;
       var held = this.holding('plate') && this.plates[this.hand.i];
-      /* a full slush in her hand, or one somebody is waiting for, takes a scoop and becomes a float */
+      /* a full slush in the player's hand, or one somebody is waiting for, takes a scoop and becomes a float */
       var cup = -1, early = false;
       if (this.holding('cup')) {
         if (!this.isFull(this.hand.i) || this.cups[this.hand.i].tops.length) return this.emit('bounce', { top: 'scoop_' + f });
@@ -319,7 +319,7 @@
   function build() {
     clearPanes();
     var tops = kitFor(0).toppings, list = queue(tops);
-    var patience = Math.max(0.8, 1.22 - run.round * 0.024);
+    var patience = Math.max(0.8, 1.36 - run.round * 0.036);
     kitchens = [0, 1].map(function (n) {
       var me = run.sides[n], mine = list.map(function (c) { return { at: c.at, who: c.who, want: c.want.slice() }; });
       mine.sort(function (a, b) { return a.at - b.at; });
@@ -392,7 +392,7 @@
         me.meter++;
         if (me.meter === FULL) {
           drum(1047, 0, 0.16); drum(1319, 0.1, 0.16);
-          if (!save.seen.trick && !k.dill) { save.seen.trick = true; keep(); setTimeout(function () { if (playing) explain(assetPic('gull', 'tall'), 'Your trick is ready!', 'Tap the glowing button at the top of your stall to send it to the other side.', function () {}); }, 0); }
+          if (!save.seen.trick && !k.dill) { save.seen.trick = true; keep(); setTimeout(function () { if (playing && !stage.querySelector('.over')) explain(assetPic('gull', 'tall'), 'Your trick is ready!', 'Tap the glowing button at the top of your stall to send it to the other side.', function () {}); }, 0); }
         }
         paintMeters();
       }
@@ -423,6 +423,7 @@
     var d = document.createElement('div');
     d.className = 'flash' + (big ? ' big' : '');
     d.textContent = text;
+    Array.prototype.forEach.call(k.inner.parentNode.querySelectorAll('.flash'), function (x) { x.remove(); });    // one message at a time
     k.inner.parentNode.appendChild(d);
     setTimeout(function () { d.remove(); }, 2400);
   }
@@ -468,7 +469,7 @@
   function explain(picture, title, text, done, go) {
     if (AUTO) return done();
     hold();
-    var d = over('card', '<div class="sheet">' + picture + '<h1>' + title + '</h1><p>' + text + '</p><div class="btns">' + SPEAK +
+    var d = over('card spotlight', '<i class="rays"></i><div class="sheet"><div class="stand">' + picture + '</div><h1>' + title + '</h1><p>' + text + '</p><div class="btns">' + SPEAK +
       '<button class="go" data-ok>' + (go || 'Got it!') + '</button></div></div>');
     on(d, '[data-say]', function () { Sound.say(title + '. ' + text); });
     on(d, '[data-ok]', function () { closeOver(d); done(); resume(); });
@@ -605,7 +606,7 @@
     s.plan.splice(s.next, 0, { at: s.t + 1 + Math.random() * 2, who: any(CROWD.people), want: [order(s.kit.toppings)] });
     s.closed = false;
   }
-  /* the other stall served the visitor first: she waves and goes */
+  /* the other stall served the visitor first: the player waves and goes */
   function grabbed(k, who) {
     var s = k.shop;
     for (var i = s.next; i < s.plan.length; i++) if (s.plan[i].who === who) s.plan[i].who = any(CROWD.people);
@@ -684,7 +685,8 @@
       var s = steps.shift();
       if (s) return explain(s[0], s[1], s[2], show);
       SFX.horn();
-      banner('Round ' + run.round, 'Who will earn the most?');
+      if (run.round === 1) root.SHOW.opening(stage, 'Open!', 2);
+      setTimeout(function () { if (playing) root.SHOW.round(stage, 'Round ' + run.round, run.event ? EVENTS[run.event].title : 'Who will earn the most?', run.event === 'showdown' ? 'hot' : ''); }, run.round === 1 && !AUTO ? 1100 : 0);
       weather();
       if (AUTO) resume(); else setTimeout(resume, 0);
     })();
@@ -707,15 +709,15 @@
   }
 
   var GOODS = [
-    { id: 'spot', max: 1, price: 60, pic: 'k_cook_pancake', name: 'Another grill', text: 'Cook one more at a time.' },
-    { id: 'taps', max: 1, price: 60, pic: 'k_fill_juice_3', name: 'Another cup stand', text: 'Pour two slushies at once.' },
-    { id: 'plates', max: 1, price: 45, pic: 'k_plate', name: 'More trays', text: 'Keep more food ready.' },
-    { id: 'fast', max: 3, price: 70, pic: 'k_cook_raw', name: 'Hotter grill', text: 'Food cooks faster.' },
-    { id: 'warm', max: 2, price: 55, pic: 'k_cook_pancake', name: 'Warmer', text: 'Food waits longer before it burns.' },
-    { id: 'jug', max: 2, price: 50, pic: 'k_jug_juice', name: 'Faster slush', text: 'Cups fill faster.' },
-    { id: 'sofa', max: 3, price: 65, pic: 'chair', name: 'Beach chairs', text: 'Customers wait longer.' },
-    { id: 'tipjar', max: 3, price: 55, pic: 'coin', name: 'Tip jar', text: 'Bigger tips when quick.' },
-    { id: 'heart', max: 99, price: 80, pic: null, name: 'Get a heart back', text: 'One more chance.' }
+    { id: 'spot', max: 1, price: 60, pic: 'k_cook_pancake', name: 'One more grill' },
+    { id: 'taps', max: 1, price: 60, pic: 'k_fill_juice_3', name: 'Cup stand' },
+    { id: 'plates', max: 1, price: 45, pic: 'k_plate', name: 'More trays' },
+    { id: 'fast', max: 3, price: 70, pic: 'k_cook_raw', name: 'Hotter grill' },
+    { id: 'warm', max: 2, price: 55, pic: 'k_cook_pancake', name: 'Warmer' },
+    { id: 'jug', max: 2, price: 50, pic: 'k_jug_juice', name: 'Faster slush' },
+    { id: 'sofa', max: 3, price: 65, pic: 'chair', name: 'Beach chairs' },
+    { id: 'tipjar', max: 3, price: 55, pic: 'coin', name: 'Tip jar' },
+    { id: 'heart', max: 99, price: 80, pic: null, name: 'Heart back' }
   ];
   function price(n, g) { return Math.round(g.price * (1 + 0.6 * (run.sides[n].ups[g.id] || 0))); }
   function offersFor(n) {
@@ -735,21 +737,20 @@
     var bought = [[], []], ready = [false, false];
     if (AUTO) { botShop(0, offers[0]); botShop(1, offers[1]); return nextRound(); }
     if (run.mode === 'dill') { botShop(1, offers[1]); ready[1] = true; }
-    var d = over('shop', '');
-    var head = winner < 0 ? 'Round ' + run.round + ': a tie!' : (run.mode === 'dill' ? ['You win', 'Mr. Dill wins'][winner] : nameOf(winner) + ' wins') + ' round ' + run.round + '!';
+    var d = over('shop beach', '');
+    var head = winner < 0 ? 'A tie!' : run.mode === 'dill' ? ['You win!', 'Mr. Dill wins!'][winner] : nameOf(winner) + ' wins!';
     function column(n) {
-      var me = run.sides[n];
-      if (run.mode === 'dill' && n === 1) return '<div class="col dillcol">' + assetPic('dill_face', 'bigface') + '<h2>Mr. Dill</h2><p>Earned ' + earned[n] + '.<br>He has done his shopping. He will not say what he bought.</p></div>';
-      function item(pic, name, note, cost, attr, got) {
-        return '<div class="row' + (got ? ' done' : '') + '">' + (pic ? assetPic(pic) : '<span class="bigheart">&#10084;</span>') + '<span><b>' + name + '</b>' + (note ? '<em>' + note + '</em>' : '') + '</span>' +
-          '<button class="pay" ' + attr + (got || ready[n] || me.coins < cost ? ' disabled' : '') + '>' + (got ? '&#10003;' : assetPic('coin', 'coin') + cost) + '</button></div>';
-      }
-      return '<div class="col c' + n + '"><h2>' + nameOf(n) + '</h2><p>Earned ' + earned[n] + '. You have <b>' + me.coins + '</b> ' + assetPic('coin', 'coin') + '</p><h3>For your stall</h3>' +
-        offers[n].map(function (g, i) { return item(g.pic, g.name, g.text, price(n, g), 'data-buy="' + n + ':' + i + '"', bought[n].indexOf(g.id) >= 0); }).join('') +
-        '<button class="go' + (ready[n] ? ' soft' : '') + '" data-ready="' + n + '">' + (ready[n] ? 'Waiting…' : 'Ready!') + '</button></div>';
+      var me = run.sides[n], secret = run.mode === 'dill' && n === 1;
+      var top = '<i class="awn"></i><div class="body"><h2>' + nameOf(n) + '</h2><div class="money"><span class="purse">' + assetPic('coin', 'coin') + '<b>' + (secret ? '?' : me.coins) + '</b></span><em>+' + earned[n] + '</em></div>';
+      if (secret) return '<div class="col c1">' + top + '<div class="secret">' + assetPic('dill', 'who') + '<p>Secret shopping&hellip; &#129323;</p></div><p class="isready">Mr. Dill is ready &#10003;</p></div></div>';
+      return '<div class="col c' + n + '">' + top + '<div class="tiles">' + offers[n].map(function (g, i) {
+        var got = bought[n].indexOf(g.id) >= 0, cost = price(n, g), can = !got && !ready[n] && me.coins >= cost;
+        return '<div class="tile' + (can ? ' can' : '') + (got ? ' done' : '') + '"><i class="glow"></i>' + (g.pic ? assetPic(g.pic) : '<span class="bigheart">&#10084;</span>') + '<b>' + g.name + '</b>' +
+          '<button class="pay" data-buy="' + n + ':' + i + '"' + (can ? '' : ' disabled') + '>' + (got ? '&#10003;' : assetPic('coin', 'coin') + cost) + '</button></div>';
+      }).join('') + '</div><button class="go' + (ready[n] ? ' soft' : '') + '" data-ready="' + n + '">' + (ready[n] ? 'Waiting&hellip;' : '&#10003; Ready!') + '</button></div></div>';
     }
     function paint() {
-      d.innerHTML = '<div class="sheet wide"><h1>' + head + '</h1><div class="cols">' + column(0) + column(1) + '</div></div>';
+      d.innerHTML = '<div class="shore"><i class="rays"></i>' + assetPic(hero(0), 'face left') + assetPic(hero(1), 'face right') + '<h3>Round ' + run.round + '</h3><h1' + (head.length > 9 ? ' class="long"' : '') + '>' + head + '</h1>' + column(0) + column(1) + '</div>';
       on(d, '[data-buy]', function (b) {
         var p = b.dataset.buy.split(':'), n = +p[0], g = offers[n][+p[1]];
         buy(n, g); bought[n].push(g.id); SFX.buy(); paint(); paintTop();
@@ -761,6 +762,7 @@
       });
     }
     paint();
+    if (winner >= 0 && root.UI) root.UI.party(d, 'confetti', 50);
   }
 
   function gameOver() {
@@ -773,9 +775,10 @@
     keep();
     SFX.clear();
     var title = run.mode === 'dill' ? ['You win!', 'Mr. Dill wins!'][winner] : nameOf(winner) + ' wins!';
-    var d = over('card', '<div class="sheet">' + (run.mode === 'dill' && winner === 1 ? assetPic('dill_face') : assetPic('crab_happy', 'tall')) + '<h1>' + title + '</h1><p>' + nameOf(1 - winner) + ' ran out of hearts in <b>round ' + run.round +
+    var d = over('card finale', '<i class="rays"></i><div class="sheet"><div class="champ">' + assetPic('trophy', 'cup') + assetPic(hero(winner), 'who') + assetPic('trophy', 'cup') + '</div><h1>' + title + '</h1><p>' + nameOf(1 - winner) + ' ran out of hearts in <b>round ' + run.round +
       '</b>.<br>Stars: ' + nameOf(0) + ' ' + a.stars + ', ' + nameOf(1) + ' ' + b.stars + '.</p><div class="btns"><button class="go" data-again>Rematch</button><button class="go soft" data-home>Home</button></div></div>');
     for (var i = 0; i < 5; i++) setTimeout(firework, i * 280);
+    if (root.UI) root.UI.party(d, 'confetti', 70);
     on(d, '[data-again]', function () { closeOver(d); start(run.mode); });
     on(d, '[data-home]', function () { closeOver(d); title_(); });
   }
@@ -784,8 +787,18 @@
     Array.prototype.forEach.call(stage.querySelectorAll('.over, .banner'), function (n) { n.remove(); });
     run = newRun(mode);
     playing = true;
-    nextRound();
+    faceOff(nextRound);
   }
+
+  /* Who is against whom, before the first round. */
+  function faceOff(go) {
+    if (AUTO) return go();
+    function half(n, art) { return '<div class="half p' + n + '"><i class="rays"></i>' + assetPic(art, 'vsart') + '<h1>' + nameOf(n) + '</h1></div>'; }
+    var d = over('card vsover', half(0, 'surfmonkey_happy') + half(1, run.mode === 'dill' ? 'dill' : 'crab_happy') + '<b class="vsbig">VS</b><button class="go" data-ok>Ready!</button>');
+    SFX.horn();
+    on(d, '[data-ok]', function () { closeOver(d); go(); });
+  }
+  function hero(n) { return n === 0 ? 'surfmonkey_happy' : run.mode === 'dill' ? 'dill' : 'crab_happy'; }
 
   var HOW = [
     [['k_mix_pancake', 'k_cook_pancake'], 'Hot dogs', 'Tap the sausages, then a grill. When they turn golden, tap the grill to put one in a bun. Leave them too long and they burn!'],

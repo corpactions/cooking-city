@@ -34,7 +34,7 @@ SPRITES.update(city.SPRITES)
 WEAR = ['hat.' + k for k in ('party', 'chef', 'crown', 'wizard', 'flowers', 'sunhat', 'pirate', 'horn', 'tiara', 'cowboy', 'propeller')] + \
     ['glasses.' + k for k in ('round', 'hearts', 'stars', 'shades')] + ['bow.pink', 'bow.daisy', 'bow.rainbow', 'bow.tie'] + \
     ['back.' + k for k in ('cape', 'wings')] + ['paws.socks', 'paws.boots'] + \
-    ['hat.' + k for k in ('bunny', 'viking', 'headphones', 'halo', 'strawberry', 'frog', 'winter')] + \
+    ['hat.' + k for k in ('bunny', 'viking', 'headphones', 'halo', 'strawberry', 'frog', 'winter', 'surf', 'lantern')] + \
     ['glasses.' + k for k in ('flower', 'goggles', 'pixel')] + ['bow.' + k for k in ('bee', 'moon', 'clover', 'comet')] + ['hat.galaxy', 'hat.phoenix', 'glasses.diamond', 'back.dragon']
 for f in characters.FURS:
     SPRITES['pet-' + f] = SPRITES['rosy']

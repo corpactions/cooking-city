@@ -206,7 +206,7 @@ def taco(*names, plate=None):
         FILL[n](1.18 + i * 0.13 if len(names) > 1 else 1.26, rnd, 1.14 - i * 0.04)
     HEAP[0] = 0.0
     bpy.context.view_layer.update()
-    for o in set(bpy.data.objects) - under:      # forward, so it sits in the middle of the plate as she sees it
+    for o in set(bpy.data.objects) - under:      # forward, so it sits in the middle of the plate as the player sees it
         o.location.y -= 0.42
 
 

@@ -51,26 +51,38 @@ FLAVOURS = {'soda': ('#e0353a', '#7a1c20', 'SODA'), 'lemonade': ('#ffd21f', '#8a
 
 def glass(level=None, full=False, seed=6, flavour='soda'):
     """The fountain glass. level: how much is in it (0..1); full: heaped with ice."""
-    shell = mat('#dff2ff', 0.02, coat=1, alpha=0.10)
+    shell = mat('#dff2ff', 0.02, coat=1, alpha=0.17)
     lathe([(0, 0.02)] + [(r, z) for z, r in SHAPE], shell, seg=96)
     lathe([(0, 0.02), (0.47, 0.02), (0.475, 0.11), (0.41, 0.12), (0, 0.12)], mat('#cfe6f2', 0.05, coat=1, alpha=0.55), seg=96)
     tube([(math.cos(i * math.pi / 48) * 0.66, math.sin(i * math.pi / 48) * 0.66, TALL) for i in range(96)], 0.030, mat('#f4fbff', 0.05, coat=1), cyclic=True)
+    for dx, lo, hi, thick in ((-0.92, 0.62, 1.42, 0.013),):     # shine lines, so the rim belongs to a glass
+        pts = []
+        for i in range(9):
+            h = lo + (hi - lo) * i / 8
+            r = radius(h) + 0.004
+            pts.append((math.sin(dx) * r, -math.cos(dx) * r, h))
+        tube(pts, thick, mat('#ffffff', 0.2, emit=0.45, alpha=0.35))
     if level is None:
         return
     cola_drink = flavour == 'soda'
     z = TALL * (0.07 + 0.81 * level)
     rnd = random.Random(seed)
-    liquid = mat(COLA, 0.06, coat=1, emit=0.10, mottle=LIGHT, mottle_scale=3.2) if cola_drink else mat('#ffd61a', 0.06, coat=1, emit=0.30, mottle='#ffee6e', mottle_scale=3.2)
+    liquid = mat(COLA, 0.06, coat=1, emit=0.10, mottle=LIGHT, mottle_scale=3.2) if cola_drink else mat('#ffd61a', 0.06, coat=1, emit=0.30, mottle='#ffee6e', mottle_scale=3.2, alpha=0.78)
     lathe([(0, 0.12)] + [(radius(h) - 0.02, h) for h in [0.12 + (z - 0.12) * i / 14 for i in range(15)]] + [(0, z)], liquid, seg=96)
-    for _ in range(int(3 + 7 * level)):                     # ice glimpsed through the drink
-        a, h = rnd.uniform(math.pi * 1.12, math.pi * 1.88), rnd.uniform(0.28, max(0.30, z - 0.14))
-        r = radius(h) - 0.075
-        box((math.cos(a) * r, math.sin(a) * r, h), (rnd.uniform(0.16, 0.25), 0.11, rnd.uniform(0.12, 0.2)), mat('#c4752c' if cola_drink else '#fff6b0', 0.08, coat=1, emit=0.15, alpha=0.42), 0.04,
-            (rnd.uniform(-30, 30), rnd.uniform(-35, 35), math.degrees(a) + 90))
-    for _ in range(int(14 + 40 * level)):                   # fizz
-        a, h = rnd.uniform(math.pi * 1.1, math.pi * 1.9), rnd.uniform(0.18, max(0.22, z - 0.05))
-        r = radius(h) - 0.005
-        ball((math.cos(a) * r, math.sin(a) * r, h), rnd.uniform(0.008, 0.017), mat('#f7dcae' if cola_drink else '#ffffff', 0.2, coat=1, emit=0.45), seg=10)
+    if cola_drink:
+        for _ in range(int(3 + 7 * level)):                 # ice glimpsed through the drink
+            a, h = rnd.uniform(math.pi * 1.12, math.pi * 1.88), rnd.uniform(0.28, max(0.30, z - 0.14))
+            r = radius(h) - 0.075
+            box((math.cos(a) * r, math.sin(a) * r, h), (rnd.uniform(0.16, 0.25), 0.11, rnd.uniform(0.12, 0.2)), mat('#c4752c', 0.08, coat=1, emit=0.15, alpha=0.42), 0.04,
+                (rnd.uniform(-30, 30), rnd.uniform(-35, 35), math.degrees(a) + 90))
+    fizz = mat('#f7dcae' if cola_drink else '#fffdf0', 0.2, coat=1, emit=0.6)
+    for stream, lean in enumerate((1.28, 1.52, 1.70)):      # fizz rising in three strings, well inside the drink
+        h = 0.22 + 0.07 * stream
+        while h < z - 0.10:
+            a = math.pi * lean + rnd.uniform(-0.05, 0.05)
+            r = radius(h) - 0.10
+            ball((math.cos(a) * r, math.sin(a) * r, h), 0.011 + 0.018 * h / TALL, fizz, seg=12)
+            h += rnd.uniform(0.13, 0.21)
     top = z + (0.13 if cola_drink else 0.05)
     foam = mat(FOAM, 0.6, bump=0.6, bump_scale=30, sss=0.04) if cola_drink else mat('#fff3a8', 0.3, coat=0.8, emit=0.12)
     lathe([(radius(z) - 0.022, z), (radius(top) - 0.018, top), (0, top + 0.015)], foam, seg=96, wobble=0.006)
