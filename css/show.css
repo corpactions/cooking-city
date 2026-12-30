@@ -873,3 +873,6 @@
 .screen.settings .sheet.full .row.sounds button[data-part="fx"]::before { content: "\1F514"; margin-right: 10px; }
 .fx .shout { top: 78px; }   /* under the help, sound and pause buttons */
 .screen.gift.choose button[data-takeit]:disabled { opacity: 1; background: #d8cfc2; color: #fff; border-color: #b5a793; box-shadow: 0 8px 0 #a39682; }
+.road .togo:not(.on) { visibility: hidden; }   /* no empty box while Rosy is still walking */
+#stage:has(> .screen) .announce, #stage:has(> .screen) .shout { visibility: hidden; }   /* a kitchen banner never covers a menu */
+.hub .news.compact { max-height: 156px; padding: 8px 16px 11px; row-gap: 7px; }   /* room to breathe with three lines and a goal */

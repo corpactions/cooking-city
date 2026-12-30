@@ -120,3 +120,4 @@ img.coin { width: 24px; height: 24px; vertical-align: -5px; }
 .cooker.canturn::after { content: "\21BB"; position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 50px; height: 50px; border-radius: 50%; background: #fff; color: #e8455c; border: 4px solid #e8455c; font: 900 34px/48px "Trebuchet MS", sans-serif; text-align: center; pointer-events: none; animation: turnme 1s linear infinite; z-index: 5; }
 @keyframes turnme { to { transform: translateX(-50%) rotate(360deg); } }
 .want img[src*="p_waffle_van_"], .want img[src*="p_waffle_straw_"], .want img[src*="p_waffle_choco_"] { transform: scale(1.22); transform-origin: 50% 72%; }   /* stacks are tall: a little more room */
+.over.card .sheet .btns .go { min-width: 0; padding: 0 24px; font-size: 25px; white-space: nowrap; }   /* three buttons must stay on the card */

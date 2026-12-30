@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var CONFIG = {
-    version: 14,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
+    version: 15,   // shown in Settings; raise it, and TEXT.whatsNew, with each release
 
     price: { lemonade: 4, soda: 4, lemon: 4, cocoa: 5, pancake: 6, waffle: 9, cream: 3, berry: 3, blue: 4, choc: 4, banana: 4, sprinkle: 5, vanilla: 8, pinkice: 8, taco: 9, beans: 4, lettuce: 3, tomato: 3, cheese: 4, muffin: 9, milk: 8, tower: 14, melt: 0, cupcake: 14, fpink: 0, fblue: 0, fyellow: 0, cherry: 0, star: 0, candle: 0 },   // toppings are added on top
     cost: { lemonade: 1, soda: 1, lemon: 1, cocoa: 1, pancake: 2, waffle: 3, cream: 1, berry: 1, blue: 1, choc: 1, banana: 1, sprinkle: 1, vanilla: 2, pinkice: 2, taco: 3, beans: 1, lettuce: 1, tomato: 1, cheese: 1, muffin: 2, milk: 2, tower: 4, melt: 2, cupcake: 3, fpink: 0, fblue: 0, fyellow: 0, cherry: 0, star: 0, candle: 0 },

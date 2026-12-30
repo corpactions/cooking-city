@@ -216,7 +216,7 @@
   function dishId(base, tops) { return [base].concat(root_menu().TOPS.filter(function (t) { return tops.indexOf(t) >= 0; })).join('+'); }
   function root_menu() { return typeof module !== 'undefined' ? require('./menu.js') : root.MENU; }
   function setDish(cfg, save, base, tops, name) {
-    var k = kit(cfg, save);
+    var k = Logic.kit(cfg, save.up, { level: levelOf(cfg, save) });   // the shop at home, even on a day away
     if (!on(cfg, save, 'dish') || (base !== 'pancake' && base !== 'waffle') || (base === 'waffle' && !k.waffle)) return false;
     if (!tops.length || tops.length > 2 || !tops.every(function (t) { return k.toppings.indexOf(t) >= 0; })) return false;
     var id = dishId(base, tops);

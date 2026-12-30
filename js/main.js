@@ -734,7 +734,7 @@
   function stickerBack(id) {
     var v = VISITORS.byId[id], kind = id === 'pirate' ? 'chest' : v.power;
     var art = { fast: 'k_cook_pancake', cook: 'k_cook_pancake', fill: 'p_lemonade', jars: 'p_lemonade', toppings: 'k_top_berry', rescue: 'p_pancake', beam: 'k_mix_pancake',
-      chest: 'chest_big', coins: 'coin', double: 'coin', honey: 'coin', colors: 'coin', royal: 'coin' }[kind];
+      chest: 's_chest_big', coins: 'coin', double: 'coin', honey: 'coin', colors: 'coin', royal: 'coin' }[kind];
     var mark = { stars: '&#9733;', magic: '&#9733;', cool: '&#10052;', freeze: '&#9200;', boo: '&#9829;', rush: '&#128522;' }[kind] || '';
     var line = TEXT.buffs[kind].replace('{n}', v.coins || v.stars || v.extra);
     var wrap = document.createElement('div');
@@ -1134,7 +1134,7 @@
   /* a card says it in a line or two; the speaker button reads the whole lesson */
   function shortLines(key, full) {
     var line = full === TEXT.bookGold ? full : TEXT.short[key] || full;
-    return '<p class="lesson' + (line.length > 60 ? ' long' : '') + '">' + line.replace(/([.!?]) /g, '$1<br>') + '</p>';
+    return '<p class="lesson' + (line.length > 60 ? ' long' : '') + '">' + line.replace(/(\S+) /g, function (m, w) { return /[.!?]$/.test(w) && !/^(Mr|Mrs|Ms|Dr)\.$/.test(w) ? w + '<br>' : m; }) + '</p>';
   }
   function card(key, next) {
     var L = lesson(key);
@@ -1283,7 +1283,7 @@
     var s = show('pause', '<div class="sheet full"><i class="rays"></i><h1>' + TEXT.paused + '</h1>' +
       '<div class="medal">' + petHtml(save.pet.wear, 'nap', 'midrosy') + '</div>' +
       '<div class="chips">' + chip(pic('grandma_happy'), st.served + '/' + view.shop.plan.length, TEXT.servedShort) +
-      chip(pic('coin'), st.moneyIn, TEXT.earned) + chip('<i class="bigstar">&#9733;</i>', st.stars, TEXT.stars) + '</div>' +
+      chip(pic('coin'), st.moneyIn, TEXT.earned) + chip('<i class="bigstar">&#9733;</i>', st.stars, st.stars === 1 ? TEXT.pauseStar : TEXT.pauseStars) + '</div>' +
       '<button class="big" data-resume>' + GO + TEXT.resume + '</button>' +
       '<div class="row duo"><button class="tile how" data-how><i>?</i><span>' + TEXT.help + '</span></button>' +
       '<button class="tile snd" data-part="music"><i>&#9835;</i><span>' + soundLabel('music') + '</span></button>' +
@@ -1325,7 +1325,7 @@
     function page() {
       var key = pages[at], L = lesson(key), canTry = !!LESSONS[key];
       var steps = key === 'pancake' ? TEXT.bookSteps : [];
-      show('book', '<div class="sheet full aw"><h1>' + TEXT[L.book] + '</h1><h2>' + TEXT.help + '</h2><div class="steps n' + L.art.length + '">' +
+      show('book', '<div class="sheet full aw"><h1>' + TEXT[L.book] + '</h1><h2>' + (canTry ? TEXT.help : TEXT.helpOther) + '</h2><div class="steps n' + L.art.length + '">' +
         L.art.map(function (a, i) { return '<figure><span>' + pic(a) + '</span>' + (steps[i] ? '<figcaption>' + (i + 1) + '. ' + steps[i] + '</figcaption>' : '') + '</figure>'; }).join('') + '</div>' +
         '<div class="tip">' + shortLines(key, key === 'pancake' ? TEXT.bookGold : TEXT[L.text]) + '</div>' + SPEAKER +
         '<div class="row"><button class="turn" data-prev>' + BACK + '</button>' + (canTry ? '<button class="plain" data-try>' + GO + TEXT.tryIt + '</button>' : '') +
@@ -1340,7 +1340,11 @@
         if (!held) return tryIt(key, function () { stopDay(); hub(); });
         held.board.style.display = 'none';
         view = null;
-        tryIt(key, function () { clear(); view = held; held.board.style.display = ''; paused = false; });
+        tryIt(key, function () {
+          clear();
+          root.TRIPS.skin(held.shop.trip === 'truck' ? '' : held.shop.trip || '');    // the stall gets its own pictures back
+          view = held; held.board.style.display = ''; paused = false;
+        });
       });
     }
     page();
@@ -1582,6 +1586,7 @@
     function reveal() {
       if (landed) return;
       landed = true;
+      s.querySelector('.togo').classList.add('on');
       s.querySelector('.togo').textContent = '\u2605 ' + (lv >= top ? TEXT.topLevel : left === 1 ? TEXT.oneStar : TEXT.starsToGo.replace('{n}', left)).replace(/!$/, '');
       if (lv < top) {
         var next = stop(goal);

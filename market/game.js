@@ -528,8 +528,7 @@
       done = true;
       run.coins += prize.coins;
       closeOver(d);
-      resume();
-      if (then) then();
+      if (then) then(); else resume();          // the shop that follows stays paused
     }
     root.UI.chestBox(d.firstChild, { tier: prize.tier, coins: prize.coins, stars: 0, src: 'streak' },
       { coins: coins, stars: 0, why: why, close: close, opened: function () { setTimeout(close, 4200); } });
@@ -700,6 +699,7 @@
       return nextRound();
     }
     function price(g) { return Math.round(g.price * (1 + 0.6 * (run.ups[g.id] || 0))); }
+    hold();                                     // the finished round must not end a second time behind the shop
     var d = over('shop stalls', '');
     var lamps = '<svg class="wire" width="1024" height="130"><path d="M-10 8 Q512 110 1034 8"/></svg>';
     for (var i = 0; i < 9; i++) {
@@ -718,6 +718,7 @@
         }).join('') + '</div><button class="go" data-go>&#9654; Round ' + (run.round + 1) + ' &middot; ' + hourName(run.round + 1) + '</button></div>';
       on(d, '[data-buy]', function (n) {
         var g = offers[+n.dataset.buy];
+        if (run.coins < price(g) || bought.indexOf(g.id) >= 0) return;
         run.coins -= price(g);
         bought.push(g.id);
         if (g.id === 'heart') run.hearts++; else run.ups[g.id]++;
@@ -733,7 +734,7 @@
   function gameOver() {
     hold();
     playing = false;
-    var best = run.round > save.best;
+    var best = run.round > save.best && run.served > 0;   // serving nobody is not a record
     save.best = Math.max(save.best, run.round);
     save.served = Math.max(save.served, run.served);
     keep();

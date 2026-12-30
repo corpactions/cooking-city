@@ -171,6 +171,7 @@
     saved: 'your shop is saved',
     servedShort: 'served',
     earned: 'coins',
+    pauseStar: 'star', pauseStars: 'stars',
     sure: 'Tap again to restart',
     shortCount: '{n} of {all}',
     shortEat: 'people can eat',
@@ -194,6 +195,9 @@
     },
     newTitle: 'What\u2019s new',
     notes: [                                             // newest first; big changes only, a picture and a few words each
+      [15, [
+        '🛠️ Big bug fixes'
+      ]],
       [14, [
         '🏖️ New trips: beach and night market',
         '✨ A fresh new look',
@@ -541,7 +545,7 @@
       juice: ['Juice day', 'Each drink pays 2 more', 'Lots of pouring'],
       toppings: ['Topping day', 'Each topping pays 1 more', 'Bigger orders'],
       friend: ['Friend day', 'A rare friend visits', 'They like big orders'],
-      chest: ['Chest day', '4 quick ones wins a chest', 'You have to be fast'],
+      chest: ['Chest day', '4 quick ones win a chest', 'You have to be fast'],
       waffles: ['Waffle day', 'Each waffle pays 2 more', 'Waffles take longer'],
       treats: ['Treat day', 'Each treat pays 2 more', 'Lots of treats to make']
     },
@@ -649,6 +653,7 @@
     },
     // help book
     help: 'How to cook',
+    helpOther: 'How it works',
     close: 'Close',
     bookPancake: 'Pancake',
     bookCream: 'Whipped cream',
